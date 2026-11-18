@@ -14,7 +14,7 @@
 
   const PRESETS = [
     { id: 'iqra1', title: 'Sounds with fatḥa', sub: 'Iqra 1 · بَ تَ ثَ → {baa:a} {taa:a} {thaa:a}', preset: { mode: 'sounds', marks: ['a'] }, book: 1 },
-    { id: 'iqra2', title: 'Joined letters', sub: 'Iqra 2 · بَتَثَ → {baa:a}-{taa:a}-{thaa:a}', preset: { mode: 'joined', marks: ['a'] }, book: 2 },
+    { id: 'iqra2', title: 'Joined letters', sub: 'Iqra 2 · كَتَبَ → kataba', preset: { mode: 'w-read', wLevel: 2 }, book: 2 },
     { id: 'iqra3', title: 'Fatḥa, kasra, ḍamma', sub: 'Iqra 3 · بَ بِ بُ → {baa:a} {baa:i} {baa:u}', preset: { mode: 'sounds', marks: ['a', 'i', 'u'] }, book: 3 },
     { id: 'iqra4', title: 'Add tanwīn', sub: 'Iqra 4 · بً بٍ بٌ → {baa:an} {baa:in} {baa:un}', preset: { mode: 'sounds', marks: ['a', 'i', 'u', 'an', 'in', 'un'] }, book: 4 },
     { id: 'q-sound', title: 'Quiz: letter → sound', sub: 'خَ → {khaa:a}? {Haa:a}? {jeem:a}? The site checks it', preset: { mode: 'q-sound' } },
@@ -91,7 +91,7 @@
         weak.length ? h('button', { class: 'btn', type: 'button', onclick: () => { Q.store.setPractice('focus', 'weak'); Q.go('practice'); } }, 'Practise the tricky ones') : null));
 
     const tools = h('section', { class: 'card tools-row' },
-      !usesLetters ? h('a', { href: '#practice' }, h('b', null, 'Learn the Arabic letters'), h('span', { class: 'small muted' }, 'Read the Quran without transliteration, one letter at a time')) : null,
+      !usesLetters ? h('a', { href: '#practice' }, h('b', null, 'Learn to read Arabic'), h('span', { class: 'small muted' }, 'Letters, then real words from the Quran, the Iqra way')) : null,
       h('a', { href: '#review' }, h('b', null, 'Revise'), h('span', { class: 'small muted' }, 'Recite surahs you know')),
       h('a', { href: '#progress' }, h('b', null, 'Your progress'), h('span', { class: 'small muted' }, 'Streak, surahs and stats')));
 

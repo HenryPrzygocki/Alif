@@ -257,17 +257,23 @@
     { n: 6, title: 'Tajwīd and real verses', covers: 'Noon sākin and tanwīn rules, the long madd, the opening letters of some sūrahs, and reading Quranic verses.', mode: 'joined', marks: ['a', 'i', 'u', 'an', 'in', 'un'] },
   ];
 
-  /* Practice modes */
-  /* kind: 'read' = you say it aloud and mark yourself · 'quiz' = the site checks your answer
-     uses: which settings apply (marks = vowel marks, len = row length, words = groups per row) */
+  /* Practice modes
+     unit: 'letters' or 'words' · how: 'read' (say it aloud and mark yourself), 'pick' (choose the answer),
+     'type' (type the reading) · kind: 'read' = you mark yourself, 'quiz' = the site checks it
+     uses: which settings apply (marks = vowel marks, len = row length, words = items per row, level, wlen) */
   Q.MODES = [
-    { id: 'names', kind: 'read', label: 'Letter names', short: 'Names', desc: 'See a letter, say its name.', uses: ['len'] },
-    { id: 'sounds', kind: 'read', label: 'Read the sounds', short: 'Sounds', desc: 'Letters with vowels. Say {baa:a}, {baa:i}, {baa:u}…', uses: ['marks', 'len'], sound: true },
-    { id: 'joined', kind: 'read', label: 'Joined letters', short: 'Joined', desc: 'Short joined groups, syllable by syllable.', uses: ['marks', 'words'], sound: true },
-    { id: 'q-sound', kind: 'quiz', label: 'Letter → sound', short: 'Letter→sound', desc: 'See صَ, pick its transliteration: {Saad:a}.', uses: ['marks'], sound: true },
-    { id: 'q-letter', kind: 'quiz', label: 'Sound → letter', short: 'Sound→letter', desc: 'See “{khaa:a}”, pick the right letter.', uses: ['marks'], sound: true },
-    { id: 'quiz', kind: 'quiz', label: 'Letter ↔ name', short: 'Names quiz', desc: 'Names both ways: ب is {name:baa}.', uses: [] },
+    { id: 'sounds', unit: 'letters', how: 'read', kind: 'read', label: 'Read the sounds', short: 'Sounds', desc: 'Letters with vowels. Say {baa:a}, {baa:i}, {baa:u}…', uses: ['marks', 'len'], sound: true },
+    { id: 'names', unit: 'letters', how: 'read', kind: 'read', label: 'Letter names', short: 'Names', desc: 'See a letter, say its name.', uses: ['len'] },
+    { id: 'q-sound', unit: 'letters', how: 'pick', kind: 'quiz', label: 'Letter → sound', short: 'Letter→sound', desc: 'See صَ, pick its transliteration: {Saad:a}.', uses: ['marks'], sound: true },
+    { id: 'q-letter', unit: 'letters', how: 'pick', kind: 'quiz', label: 'Sound → letter', short: 'Sound→letter', desc: 'See “{khaa:a}”, pick the right letter.', uses: ['marks'], sound: true },
+    { id: 'quiz', unit: 'letters', how: 'pick', kind: 'quiz', label: 'Letter ↔ name', short: 'Names quiz', desc: 'Names both ways: ب is {name:baa}.', uses: [] },
+    { id: 'w-read', unit: 'words', how: 'read', kind: 'read', label: 'Read words', short: 'Words', desc: 'Real words from the Quran. Read them aloud, reveal, mark what you missed.', uses: ['level', 'wlen', 'words'] },
+    { id: 'w-pick', unit: 'words', how: 'pick', kind: 'quiz', label: 'Words: pick the reading', short: 'Words pick', desc: 'See a word, choose how it reads.', uses: ['level', 'wlen'] },
+    { id: 'w-type', unit: 'words', how: 'type', kind: 'quiz', label: 'Words: type the reading', short: 'Words type', desc: 'See a word, type how it sounds. Spelling can be rough.', uses: ['level', 'wlen'] },
+    { id: 'joined', unit: 'words', how: 'read', kind: 'read', label: 'Letter drills', short: 'Drills', desc: 'Made-up joined groups, Iqra 2 style: {baa:a}-{taa:a}-{thaa:a}.', uses: ['marks', 'words'], sound: true },
   ];
+  /* the two choices on top of the practice page: what (letters / words) and how (read / pick / type) */
+  Q.MODE_FOR = { letters: { read: 'sounds', pick: 'q-sound' }, words: { read: 'w-read', pick: 'w-pick', type: 'w-type' } };
   Q.MODE = Object.fromEntries(Q.MODES.map(m => [m.id, m]));
 
   /* Arabic fonts the user can switch between. */

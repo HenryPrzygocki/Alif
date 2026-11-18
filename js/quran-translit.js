@@ -49,7 +49,7 @@
     return out;
   }
 
-  /* Turn one word into sound tokens: { c: letter id | null, v: 'a'|'i'|'u'|null, long, dbl, tan, sun, art } */
+  /* Turn one word into sound tokens: { c: letter id | null, v: 'a'|'i'|'u'|null, long, dbl, tan, sun, art, u: index of its letter } */
   function tokens(word, first) {
     const U = units(word);
     const T = [];
@@ -87,7 +87,7 @@
       if (b === 'ٱ') {
         if (i === 0 && first) {
           const helper = U[1] && U[1].b === 'ل' ? 'a' : (U[2] && U[2].m.includes(D) ? 'u' : 'i');
-          T.push({ c: null, v: helper, helper: true });
+          T.push({ c: null, v: helper, helper: true, u: i });
         }
         continue;
       }
@@ -96,10 +96,10 @@
         if (t && t.tan) continue;                               // seat of tanween fatḥ
         if (t && t.v === 'a') { t.long = true; continue; }      // long ā
         if (t && t.long) continue;
-        T.push({ c: null, v: 'a', long: true });
+        T.push({ c: null, v: 'a', long: true, u: i });
         continue;
       }
-      if (b === 'آ') { T.push({ c: 'hamza', v: 'a', long: true }); continue; }
+      if (b === 'آ') { T.push({ c: 'hamza', v: 'a', long: true, u: i }); continue; }
       if (b === 'ى' && (dag || !v)) { lengthen(T, 'a'); continue; }
       if (b === 'و' && dag && !v) { lengthen(T, 'a'); continue; }       // ṣalāh: waaw read as ā
       if ((b === 'و' || b === 'ي') && !v && !shad && !suk) {
@@ -115,7 +115,7 @@
         sunNext = !!(U[i - 1] && U[i - 1].b === 'ٱ');
         continue;
       }
-      const tok = { c, v, dbl: shad, tan };
+      const tok = { c, v, dbl: shad, tan, u: i };
       if (sunNext) { tok.sun = true; sunNext = false; }
       if (b === 'ل' && suk && U[i - 1] && U[i - 1].b === 'ٱ') tok.art = true;
       if (b === 'ن' && has(MEEM_HIGH) && !v) tok.c = 'meem';   // noon iqlab
@@ -148,9 +148,11 @@
     if (L.v && !L.long) L.v = null;
   }
 
-  function render(T, scheme, wordStart) {
+  function render(T, scheme, wordStart) { return pieces(T, scheme, wordStart).join(''); }
+  /* one piece of text per sound token (render joins them) */
+  function pieces(T, scheme, wordStart) {
     const S = SPELL[scheme];
-    let out = '';
+    const out = [];
     let firstCons = true;
     let prev = null;
     for (const t of T) {
@@ -175,7 +177,7 @@
       }
       let tan = '';
       if (t.tan) tan = t.tanAssim != null ? t.tanAssim : (t.tan === 'm' ? 'm' : 'n') + (t.tanWasl ? 'i' : '');
-      out += cons + vow + tan + (t.art ? '-' : '');
+      out.push(cons + vow + tan + (t.art ? '-' : ''));
       prev = t;
     }
     return out;
@@ -205,6 +207,16 @@
     if (toks[0] && toks[0][0] && toks[0][0].dbl && toks[0][0].c) toks[0][0].dbl = false;
     if (toks.length) waqf(toks[toks.length - 1]);
     return toks.map((T, i) => disjoined(words[i], scheme) || render(T, scheme, true));
+  };
+
+  /* One word read on its own, every vowel as written (the Iqra way: كَتَبَ → kataba, no stop).
+     → { text, tokens, parts } where parts[i] is the spelling of tokens[i] */
+  Q.wordUnits = units;
+  Q.wordReading = function (word, scheme = 'en') {
+    const T = tokens(word, true);
+    if (T[0] && T[0].dbl && T[0].c) T[0].dbl = false;
+    const parts = pieces(T, scheme, true);
+    return { text: parts.join(''), tokens: T, parts };
   };
 
   /* The disjoined letters that open 29 surahs (الٓمٓ, حمٓ, يسٓ…) are recited by their names */

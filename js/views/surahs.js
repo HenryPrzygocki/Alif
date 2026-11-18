@@ -141,8 +141,14 @@
     const toggle = (label, key) => h('label', { class: 'toggle' },
       h('input', { type: 'checkbox', id: 'qp-' + key, checked: !!p[key], onchange: e => { store().setQPref(key, e.target.checked); onChange(key); } }), label);
     const reciter = h('div', { class: 'field' }, h('label', { class: 'label', for: 'qp-reciter' }, 'Reciter'),
-      h('select', { id: 'qp-reciter', class: 'input', onchange: e => { store().setQPref('reciter', e.target.value); onChange('reciter'); } },
-        Q.RECITERS.map(r => h('option', { value: r.id, selected: r.id === p.reciter }, r.label + ' — ' + r.sub))));
+      h('select', { id: 'qp-reciter', class: 'input', onchange: e => {
+        const id = e.target.value;
+        store().setQPref('reciter', id);
+        if (!Q.RECITER[id].chapter) store().setQPref('verseReciter', id);
+        onChange('reciter');
+      } },
+        Q.RECITER_GROUPS.map(g => h('optgroup', { label: g.label },
+          Q.RECITERS.filter(r => r.group === g.id).map(r => h('option', { value: r.id, selected: r.id === p.reciter }, r.label + ' — ' + r.sub))))));
     return h('div', { class: 'qbar-controls' },
       seg('Text', 'text', [['translit', 'Transliteration'], ['both', 'Both'], ['arabic', 'Arabic']]),
       h('div', { class: 'field' }, h('span', { class: 'label' }, 'Translation'),
@@ -158,12 +164,92 @@
   }
 
   /* ---------------- library ---------------- */
+  /* The usual path for a new Muslim: Al-Fātiḥah, the short surahs used most in prayer,
+     then the rest of Juz ʿAmma from the end, then surahs many people love to know */
+  const PATH = [...Q.STARTER_SURAHS, ...Array.from({ length: 27 }, (_, i) => 104 - i), 67, 36, 55, 56, 18, 32, 76, 62, 63];
+  const isKnown = n => { const m = Q.quran.meta(n); if (!m) return false; const x = store().qSummary(n, m.verses); return !!store().qDone(n) || x.mem === x.count; };
+
+  /* how much of a surah's wording you already know, from the surahs you have memorized */
+  let vocab = null, vocabLoading = null;
+  function loadVocab() {
+    if (vocab) return Promise.resolve(vocab);
+    if (!vocabLoading) {
+      vocabLoading = fetch(Q.asset('data/quran/vocab.json')).then(r => { if (!r.ok) throw new Error('vocab'); return r.json(); }).then(json => {
+        vocab = {};
+        Object.entries(json.surahs).forEach(([n, str]) => {
+          vocab[n] = str.split(' ').map(t => { const [id, c] = t.split('*'); return [parseInt(id, 36), Number(c || 1)]; });
+        });
+        return vocab;
+      }).catch(e => { vocabLoading = null; throw e; });
+    }
+    return vocabLoading;
+  }
+  /* surahs you know (or know most of) → share of each other surah's words that you have seen */
+  function familiarity(index) {
+    const known = index.filter(m => { const x = store().qSummary(m.n, m.verses); return store().qDone(m.n) || x.mem >= Math.max(1, x.count / 2); });
+    if (!known.length || !vocab) return null;
+    const seen = new Set();
+    known.forEach(m => (vocab[m.n] || []).forEach(([id]) => seen.add(id)));
+    const out = {};
+    index.forEach(m => {
+      const rows = vocab[m.n] || [];
+      let all = 0, got = 0;
+      rows.forEach(([id, c]) => { all += c; if (seen.has(id)) got += c; });
+      out[m.n] = all ? got / all : 0;
+    });
+    return { known, share: out };
+  }
+
+  /* "I already know some": tap the surahs you know by heart; they go straight to revision */
+  function knownPicker(index, onDone) {
+    const list = [1, ...Array.from({ length: 37 }, (_, i) => 114 - i), 67, 36, 55, 56, 18, 32, 76, 62, 63, 2].map(n => index.find(m => m.n === n)).filter(Boolean);
+    const others = index.filter(m => isKnown(m.n) && !list.includes(m));
+    const chosen = new Set(index.filter(m => isKnown(m.n)).map(m => m.n));
+    const before = new Set(chosen);
+    const dlg = h('dialog', { class: 'sheet known-sheet', 'aria-label': 'Surahs you already know' });
+    const chip = m => h('button', { type: 'button', class: 'kchip', 'aria-pressed': String(chosen.has(m.n)), onclick: e => {
+      chosen.has(m.n) ? chosen.delete(m.n) : chosen.add(m.n);
+      e.currentTarget.setAttribute('aria-pressed', String(chosen.has(m.n)));
+      count.textContent = chosen.size ? `${chosen.size} selected` : 'None selected';
+    } }, h('span', { class: 'snum' }, m.n), h('b', null, m.name), h('span', { class: 'ar' }, m.ar));
+    const count = h('span', { class: 'small muted' }, chosen.size ? `${chosen.size} selected` : 'None selected');
+    const close = () => { dlg.close(); dlg.remove(); };
+    const save = () => {
+      const added = [...chosen].filter(n => !before.has(n));
+      const removed = [...before].filter(n => !chosen.has(n));
+      if (removed.length && !confirm(`Take ${removed.length === 1 ? Q.quran.meta(removed[0]).name : removed.length + ' surahs'} off your memorized list? Their revision history goes too.`)) return;
+      added.forEach(n => store().qMemorizeSurah(n, Q.quran.meta(n).verses));
+      removed.forEach(n => store().qUnmemorizeSurah(n, Q.quran.meta(n).verses));
+      close();
+      if (added.length) Q.toast(`Mā shāʾ Allāh. ${added.length} ${added.length === 1 ? 'surah' : 'surahs'} added to what you know`);
+      onDone();
+    };
+    dlg.append(
+      h('div', { class: 'sheet-head' },
+        h('div', null, h('h2', null, 'Surahs you already know'), h('p', { class: 'small muted' }, 'Tap the ones you can recite by heart. They go straight to revision, and suggestions use their words.')),
+        h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': 'Close', onclick: close }, '✕')),
+      h('div', { class: 'sheet-body' },
+        h('div', { class: 'kchips' }, list.map(chip)),
+        others.length ? [h('div', { class: 'eyebrow', style: { marginTop: '14px' } }, 'Also marked'), h('div', { class: 'kchips' }, others.map(chip))] : null,
+        h('p', { class: 'small muted', style: { marginTop: '12px' } }, 'Know another one? Open it from the list and press “I’ve memorized this surah”.')),
+      h('div', { class: 'sheet-foot' }, count, h('div', { class: 'row' },
+        h('button', { class: 'btn ghost', type: 'button', onclick: close }, 'Cancel'),
+        h('button', { class: 'btn primary', type: 'button', onclick: save }, 'Save'))));
+    dlg.addEventListener('cancel', e => { e.preventDefault(); close(); });
+    dlg.addEventListener('click', e => { if (e.target === dlg) close(); });
+    document.body.append(dlg);
+    dlg.showModal();
+  }
+
   Q.views.surahs = function (root) {
     loading(root);
     let alive = true;
     Q.quran.loadIndex().then(index => { if (alive) render(index); }).catch(e => alive && failed(root, e));
     let sort = Q.storage.get('huruf.surahSort2', 'mushaf');
     let filter = '';
+    let pick = Q.storage.get('huruf.nextBy', 'suggested');
+    let topic = Q.storage.get('huruf.nextTopic', 'tawhid');
+    let more = 0;
 
     function card(meta) {
       const sum = store().qSummary(meta.n, meta.verses);
@@ -175,8 +261,63 @@
         h('span', { class: 'small' }, sum.mem === sum.count ? '✓ Memorized' : `${sum.mem} of ${sum.count} memorized`));
     }
 
+    /* one suggestion: name, what it is about, and why it is suggested */
+    function suggestion(meta, why) {
+      const info = Q.SURAH_INFO[meta.n] || {};
+      return h('a', { class: 'sugg', href: '#surah-' + meta.n },
+        h('span', { class: 'snum' }, meta.n),
+        h('span', { class: 'sugg-main' },
+          h('span', { class: 'sugg-title' }, h('b', null, meta.name), h('span', { class: 'small muted' }, `${Q.quran.metaName(meta)} · ${meta.verses} verses`)),
+          info.about ? h('span', { class: 'sugg-about' }, info.about) : null,
+          why ? h('span', { class: 'sugg-why' }, why) : null),
+        h('span', { class: 'ar sname' }, meta.ar));
+    }
+
+    function nextPanel(index) {
+      const box = h('section', { class: 'card stack next-panel' });
+      const draw = () => {
+        const open = index.filter(m => !isKnown(m.n));
+        const fam = familiarity(index);
+        let items = [], note = null;
+        if (pick === 'suggested') {
+          const order = [...PATH, ...index.slice().sort((a, b) => a.words - b.words).map(m => m.n)];
+          items = [...new Set(order)].map(n => index.find(m => m.n === n)).filter(m => m && !isKnown(m.n))
+            .map(m => [m, (Q.SURAH_INFO[m.n] || {}).why || (m.n >= 78 ? 'Juz ʿAmma, the last part: where most people start' : `${m.words} words`)]);
+        } else if (pick === 'short') {
+          items = open.slice().sort((a, b) => a.words - b.words).map(m => [m, `${m.words} words`]);
+        } else if (pick === 'familiar') {
+          if (!vocab) {
+            note = h('p', { class: 'muted' }, 'Loading…');
+            loadVocab().then(() => { if (alive) draw(); }).catch(() => { note.textContent = 'Could not load the word lists. Check your connection.'; });
+          } else if (!fam) {
+            note = h('div', { class: 'stack', style: { gap: '8px' } }, h('p', { class: 'muted' }, 'Once you know a surah or two, this shows which surahs use the most words you have already learned.'),
+              h('button', { class: 'btn', type: 'button', onclick: () => knownPicker(index, () => render(index)) }, 'Mark surahs you know'));
+          } else {
+            items = open.slice().sort((a, b) => (fam.share[b.n] - fam.share[a.n]) || a.words - b.words)
+              .map(m => [m, `${Math.round(fam.share[m.n] * 100)}% of its words are in surahs you know`]);
+          }
+        } else {
+          items = open.filter(m => ((Q.SURAH_INFO[m.n] || {}).t || []).includes(topic)).sort((a, b) => a.words - b.words).map(m => [m, null]);
+          if (!items.length) note = h('p', { class: 'muted' }, 'You know every surah on this topic. Mā shāʾ Allāh.');
+        }
+        const shown = items.slice(0, 6 + more);
+        const by = h('div', { class: 'seg', role: 'group', 'aria-label': 'Suggest by' }, [['suggested', 'Suggested'], ['short', 'Shortest'], ['familiar', 'Words you know'], ['topic', 'By topic']].map(([id, label]) =>
+          h('button', { type: 'button', 'aria-pressed': String(pick === id), onclick: () => { pick = id; more = 0; Q.storage.set('huruf.nextBy', id); draw(); } }, label)));
+        const topics = pick === 'topic' ? h('div', { class: 'chips topic-chips' }, Q.SURAH_TOPICS.map(t =>
+          h('button', { type: 'button', class: 'chip', 'aria-pressed': String(topic === t.id), onclick: () => { topic = t.id; more = 0; Q.storage.set('huruf.nextTopic', t.id); draw(); } }, t.label))) : null;
+        box.replaceChildren(
+          h('div', { class: 'card-head' }, h('h2', null, 'What to memorize next'),
+            h('button', { class: 'btn sm', type: 'button', onclick: () => knownPicker(index, () => render(index)) }, 'I already know some')),
+          by, topics,
+          note,
+          shown.length ? h('div', { class: 'suggs' }, shown.map(([m, why]) => suggestion(m, why))) : null,
+          items.length > shown.length ? h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { more += 6; draw(); } }, `Show more (${items.length - shown.length})`) : null);
+      };
+      draw();
+      return box;
+    }
+
     function render(index) {
-      const list = store().state.quran.list.map(n => index.find(x => x.n === n)).filter(Boolean);
       const revise = store().qReviseList();
       const memorizedAny = Object.keys(store().state.quran.v).length > 0;
       const reviewCard = !memorizedAny ? null : h('section', { class: 'card review-cta' + (revise.length ? ' has-due' : '') },
@@ -185,12 +326,10 @@
           h('span', { class: 'small muted' }, 'Recite what you have memorized, so it stays.')),
         h('a', { class: 'btn' + (revise.length ? ' primary' : ''), href: '#review' }, 'Revise'));
 
-      const mine = list.length
-        ? h('section', { class: 'stack' }, h('h2', null, 'Memorizing'), h('div', { class: 'scard-grid' }, list.map(card)))
-        : h('section', { class: 'stack' },
-          h('h2', null, 'Good first surahs to memorize'),
-          h('p', { class: 'muted', style: { maxWidth: '64ch' } }, 'Al-Fātiḥah comes first, since every prayer needs it. Then the short surahs most people learn next.'),
-          h('div', { class: 'scard-grid' }, Q.STARTER_SURAHS.slice(0, 6).map(n => index.find(x => x.n === n)).filter(Boolean).map(card)));
+      // surahs you started and have not finished
+      const going = store().state.quran.list.map(n => index.find(x => x.n === n)).filter(m => m && !isKnown(m.n) && store().qSummary(m.n, m.verses).mem + store().qSummary(m.n, m.verses).learning > 0);
+      const mine = going.length ? h('section', { class: 'stack' }, h('h2', null, 'Memorizing'), h('div', { class: 'scard-grid' }, going.map(card))) : null;
+      const knownCount = index.filter(m => isKnown(m.n)).length;
 
       const rows = h('div', { class: 'srows' });
       const renderRows = () => {
@@ -218,15 +357,16 @@
       root.replaceChildren(h('div', { class: 'page quran-page' },
         h('div', { class: 'page-head' }, h('div', null,
           h('h1', null, 'Quran'),
-          h('p', null, 'Read and listen to any surah, with transliteration and meaning. Memorize one line at a time.'))),
+          h('p', null, knownCount ? `You know ${knownCount} ${knownCount === 1 ? 'surah' : 'surahs'} by heart. Mā shāʾ Allāh.` : 'Read and listen to any surah, with transliteration and meaning. Memorize one line at a time.'))),
         reviewCard,
         mine,
+        nextPanel(index),
         h('section', { class: 'card stack' },
           h('div', { class: 'card-head' }, h('h2', null, 'All 114 surahs')),
           h('div', { class: 'row', style: { justifyContent: 'space-between' } }, search, sortSeg),
           rows)));
     }
-    return () => { alive = false; };
+    return () => { alive = false; document.querySelectorAll('dialog.known-sheet').forEach(d => d.remove()); };
   };
 
   /* ---------------- one surah ---------------- */
@@ -286,12 +426,14 @@
             segBar(sum),
             h('span', { class: 'small' }, `${sum.mem} of ${count} verses memorized`),
             h('button', { class: 'btn sm', type: 'button', onclick: mark }, 'I’ve memorized this surah'));
+        const info = Q.SURAH_INFO[n] || {};
         head.replaceChildren(
           h('a', { class: 'back', href: '#surahs' }, '← Quran'),
           h('div', { class: 'surah-title' },
             h('div', null,
               h('h1', null, doc.name, h('span', { class: 'ar title-ar' }, doc.ar)),
-              h('p', { class: 'muted' }, `${Q.quran.name(doc)} · ${count} verses`)),
+              h('p', { class: 'muted' }, `${Q.quran.name(doc)} · ${count} verses`),
+              info.about ? h('p', { class: 'surah-about' }, info.about, info.why ? h('span', { class: 'sugg-why' }, ' · ' + info.why) : null) : null),
             state));
       }
 
@@ -308,7 +450,7 @@
         if (key === 'scheme') renderHead();
         if (key === 'reciter' && run) { run.cancel(); run = null; }
         bar.replaceChildren(displayBar(onPref));
-        if (key !== 'speed' && key !== 'reciter') {
+        if (key !== 'speed') {
           if (tabCleanup && tabCleanup.redraw) tabCleanup.redraw(); else renderBody(true);
         }
       }
@@ -320,7 +462,7 @@
         tabCleanup = null;
         body.replaceChildren();
         if (tab === 'listen') tabCleanup = listenTab(doc, body, r => { run = r; });
-        else if (tab === 'learn') tabCleanup = learnTab(doc, body, r => { run = r; }, keepState);
+        else if (tab === 'learn') tabCleanup = learnTab(doc, body, r => { run = r; }, keepState, () => renderHead());
         else tabCleanup = testTab(doc, body, r => { run = r; }, () => { renderHead(); });
         renderHead();
       }
@@ -353,9 +495,29 @@
     const focus = wordFocus(doc);
     function drawFollow() {
       const f = Q.audio.following(n, prefs().reciter);
-      followNote.textContent = f === 'word' ? 'Following each word as it is recited' : f === 'verse' ? 'Following the words approximately (exact timings did not load)' : '';
+      followNote.textContent = f === 'word' ? 'Following each word as it is recited' : f === 'verse' ? 'Following the words approximately' : '';
     }
-    const playBtn = h('button', { class: 'btn primary', type: 'button', onclick: () => run ? stopRun() : playFrom(pos) });
+    /* reciters with whole-surah recordings only: play the surah from start to end, with pause and resume */
+    const whole = () => Q.RECITER[prefs().reciter] && Q.RECITER[prefs().reciter].chapter ? Q.RECITER[prefs().reciter] : null;
+    let resumeAt = 0;
+    const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+    const playBtn = h('button', { class: 'btn primary', type: 'button', onclick: () => run ? stopRun() : whole() ? playWhole() : playFrom(pos) });
+    async function playWhole() {
+      stopRun();
+      run = makeRun(); setRun(run);
+      const tok = run;
+      drawButton();
+      const tick = setInterval(() => { const q = Q.audio.position(); if (q.d && run === tok) status.textContent = `${clock(q.t)} / ${clock(q.d)}`; }, 400);
+      try {
+        do { await Q.audio.surah(n, prefs().reciter, resumeAt); resumeAt = 0; } while (prefs().loop && !tok.stopped);
+      } catch (e) {
+        if (isStop(e)) resumeAt = Q.audio.position().t; else audioProblem(e);
+      } finally {
+        clearInterval(tick);
+        if (run === tok) { run = null; setRun(null); }
+        drawButton();
+      }
+    }
 
     function drawVerses() {
       list.replaceChildren();
@@ -367,7 +529,7 @@
       }
       doc.verses.forEach(verse => {
         list.append(h('div', { class: 'qverse', 'data-verse': verse.n },
-          verseBadge(verse.n, { onclick: () => playFrom(verse.n), title: 'Play from verse ' + verse.n }),
+          verseBadge(verse.n, { onclick: () => whole() ? Q.toast(whole().label + ' is recorded as whole surahs only. Press play.') : playFrom(verse.n), title: 'Play from verse ' + verse.n }),
           h('div', { class: 'qverse-main' },
             wordLine(doc, verse.n, { onWord: i => { stopRun(); focus.show(verse.n, i); } }),
             prefs().trans ? h('p', { class: 'qtrans' }, Q.quran.translation(verse)) : null)));
@@ -395,6 +557,7 @@
       setRun(run);
       const tok = run;
       drawButton();
+      Q.audio.prepare(n, prefs().reciter).then(() => { if (run === tok) drawFollow(); });
       try {
         do {
           for (let v = start; v <= count; v++) {
@@ -434,7 +597,9 @@
       highlightWord(list, 0, -1);
       drawButton();
     }
-    function drawButton() { playBtn.replaceChildren(run ? '❚❚ Pause' : (pos > 1 ? `▶ Play from verse ${pos}` : '▶ Play surah')); }
+    function drawButton() {
+      playBtn.replaceChildren(run ? '❚❚ Pause' : whole() ? (resumeAt ? '▶ Resume' : '▶ Play surah') : (pos > 1 ? `▶ Play from verse ${pos}` : '▶ Play surah'));
+    }
 
     const opt = (label, key, values) => h('div', { class: 'field' }, h('span', { class: 'label' }, label),
       h('div', { class: 'seg' }, values.map(([val, text]) => h('button', {
@@ -449,13 +614,31 @@
       optsBtn.setAttribute('aria-expanded', String(optsOpen)); optsBtn.textContent = optsOpen ? 'Hide ▾' : 'Options ▴';
       player.querySelector('.qplayer-opts').hidden = !optsOpen;
     } }, optsOpen ? 'Hide ▾' : 'Options ▴');
+    const prevBtn = h('button', { class: 'btn ghost', type: 'button', 'aria-label': 'Previous verse', onclick: () => { pos = Math.max(1, pos - 1); if (run) playFrom(pos); else { mark(pos, true); drawButton(); } } }, '⏮');
+    const nextBtn = h('button', { class: 'btn ghost', type: 'button', 'aria-label': 'Next verse', onclick: () => { pos = Math.min(count, pos + 1); if (run) playFrom(pos); else { mark(pos, true); drawButton(); } } }, '⏭');
+    const wholeNote = h('p', { class: 'player-note', hidden: true });
+    /* a whole-surah reciter: no verse steps, no repeat options, and a word on the different reading */
+    function drawMode() {
+      const r = whole();
+      prevBtn.hidden = nextBtn.hidden = !!r;
+      optsBtn.hidden = !!r;
+      player.querySelector('.qplayer-opts').hidden = !!r || !optsOpen;
+      wholeNote.hidden = !r;
+      if (r) {
+        const v = Q.RECITER[Q.verseReciter(r.id)];
+        wholeNote.replaceChildren(
+          h('b', null, r.label + ': '), 'whole surahs',
+          ...(r.riwaya ? [', in the ', h('b', null, r.riwaya), ' reading, so some words differ from the Ḥafṣ text shown'] : []),
+          `. The words don’t light up; Memorize uses ${v.label}.`);
+        status.textContent = resumeAt ? `Paused at ${clock(resumeAt)}` : 'Whole surah';
+        followNote.textContent = '';
+      } else { resumeAt = 0; mark(pos, false); }
+      drawButton();
+    }
     const player = h('div', { class: 'qplayer' },
       focus.el,
-      h('div', { class: 'row' },
-        h('button', { class: 'btn ghost', type: 'button', 'aria-label': 'Previous verse', onclick: () => { pos = Math.max(1, pos - 1); if (run) playFrom(pos); else { mark(pos, true); drawButton(); } } }, '⏮'),
-        playBtn,
-        h('button', { class: 'btn ghost', type: 'button', 'aria-label': 'Next verse', onclick: () => { pos = Math.min(count, pos + 1); if (run) playFrom(pos); else { mark(pos, true); drawButton(); } } }, '⏭'),
-        status, followNote, optsBtn),
+      wholeNote,
+      h('div', { class: 'row' }, prevBtn, playBtn, nextBtn, status, followNote, optsBtn),
       h('div', { class: 'row qplayer-opts', hidden: !optsOpen },
         opt('Each verse', 'repeat', [[1, '1×'], [2, '2×'], [3, '3×'], [5, '5×']]),
         opt('Pause for you to repeat', 'gap', [[false, 'Off'], [true, 'On']]),
@@ -466,38 +649,46 @@
       h('p', { class: 'hint-line' }, 'Tap any word to hear it alone. Tap a verse number to start there. ', h('span', { class: 'kb-only' }, h('kbd', { class: 'key' }, 'Space'), ' play or pause, ', h('kbd', { class: 'key' }, '↑'), h('kbd', { class: 'key' }, '↓'), ' change verse.')),
       list, player);
     drawVerses();
-    drawButton();
+    drawMode();
 
     function onKey(e) {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const t = e.target;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return;
-      if (e.key === ' ') { e.preventDefault(); run ? stopRun() : playFrom(pos); }
+      if (e.key === ' ') { e.preventDefault(); run ? stopRun() : whole() ? playWhole() : playFrom(pos); }
+      else if (whole()) return;
       else if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); pos = Math.min(count, pos + 1); run ? playFrom(pos) : (mark(pos, true), drawButton()); }
       else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); pos = Math.max(1, pos - 1); run ? playFrom(pos) : (mark(pos, true), drawButton()); }
     }
     document.addEventListener('keydown', onKey);
     const cleanup = () => { document.removeEventListener('keydown', onKey); stopRun(); };
-    cleanup.redraw = () => { drawVerses(); focus.redraw(); };
+    cleanup.redraw = () => { drawVerses(); focus.redraw(); drawMode(); };
     return cleanup;
   }
 
-  /* ---------- 2 Learn ---------- */
-  const LEVELS = [
-    { id: 0, label: 'All words', hide: () => 'show' },
-    { id: 1, label: 'Some hidden', hide: i => (i % 2 === 1 ? 'cue' : 'show') },
-    { id: 2, label: 'First letters', hide: () => 'cue' },
-    { id: 3, label: 'Hidden', hide: () => 'blank' },
+  /* ---------- 2 Memorize: one verse at a time, the way hifẓ is taught ----------
+     1 Listen and repeat (talqīn): the reciter says it, you say it back in the pause, 3–20 times
+     2 Say it from memory: three rounds, more words hidden each time you get it right
+     3 Join it to the verses before, so the surah stays in one piece
+     Then revision brings it back the next day, in a few days, a week, a month. */
+  const FADE = [
+    null,
+    { label: 'some words hidden', hide: i => (i % 2 === 1 ? 'cue' : 'show') },
+    { label: 'only first letters', hide: () => 'cue' },
+    { label: 'all hidden', hide: () => 'blank' },
   ];
+  const REPS = [3, 5, 10, 20];
 
-  function learnTab(doc, body, setRun, keepState) {
+  function learnTab(doc, body, setRun, keepState, onProgress) {
     const n = doc.n, count = doc.verses.length;
-    const st = learnState[n] || (learnState[n] = { v: firstUnlearned(), step: 'listen', level: 1 });
-    if (!keepState && !learnState[n].touched) Object.assign(st, { v: firstUnlearned(), step: 'listen', level: 1 });
+    const st = learnState[n] || (learnState[n] = { v: firstUnlearned(), step: 'listen', level: 1, heard: 0 });
+    if (!keepState && !st.touched) Object.assign(st, { v: firstUnlearned(), step: 'listen', level: 1, heard: 0 });
     let run = null;
     let peek = new Set();
     let checked = false;
     const rec = Q.recorder ? Q.recorder() : null;
+    const reps = () => (REPS.includes(prefs().reps) ? prefs().reps : 3);
+    const reciter = () => Q.RECITER[Q.verseReciter(prefs().reciter)];
 
     function firstUnlearned() {
       for (let v = 1; v <= count; v++) if (store().qStatus(n + ':' + v) === 'new') return v;
@@ -507,40 +698,45 @@
     function stopRun() { if (run) { run.cancel(); run = null; setRun(null); } focus.stop(); }
     function startRun() { stopRun(); run = makeRun(); setRun(run); return run; }
 
+    const guide = h('details', { class: 'how-to', open: !prefs().guideSeen, ontoggle: e => { if (!e.target.open) store().setQPref('guideSeen', true); } },
+      h('summary', null, 'How this works'),
+      h('ol', null,
+        h('li', null, h('b', null, 'Listen and repeat. '), 'The reciter says the verse, you say it back in the pause. Copy his sounds and rhythm, not only the words.'),
+        h('li', null, h('b', null, 'Say it from memory. '), 'Three rounds: each time you get it right, more words hide. Tap a hidden word if you need a peek.'),
+        h('li', null, h('b', null, 'Join it to the verses before, '), 'so the surah stays in one piece.'),
+        h('li', null, h('b', null, 'Revise. '), 'What you memorize comes back the next day, then after a few days, a week, a month. Reciting it in your prayers is the best revision.')));
     const picker = h('div', { class: 'vpicker' });
     const steps = h('div', { class: 'lsteps' });
     const stage = h('div', { class: 'frame lstage' });
     const controls = h('div', { class: 'lcontrols' });
-    body.append(
-      h('div', { class: 'row', style: { justifyContent: 'space-between' } }, picker),
-      steps, stage, focus.el, controls);
+    body.append(guide, picker, steps, stage, focus.el, controls);
 
     function go(v, step) {
       stopRun();
       if (rec && v !== st.v) rec.reset();
+      if (v !== st.v || step === 'listen') st.heard = 0;
       st.v = v; st.step = step || 'listen'; st.touched = true;
       peek = new Set(); checked = false;
-      if (st.step === 'recall' && st.level === 0) st.level = 1;
+      if (st.step === 'recall' && !(st.level >= 1 && st.level <= 3)) st.level = 1;
       draw();
     }
 
     function draw() {
-      // verse picker
       picker.replaceChildren(h('span', { class: 'small muted' }, 'Verse'), ...doc.verses.map(verse => {
         const s = store().qStatus(verse.key);
-        return h('button', { type: 'button', class: 'vdot ' + s + (verse.n === st.v ? ' on' : ''), title: `Verse ${verse.n}: ${s}`, onclick: () => go(verse.n, 'listen') }, verse.n);
+        return h('button', { type: 'button', class: 'vdot ' + s + (verse.n === st.v && st.step !== 'done' ? ' on' : ''), title: `Verse ${verse.n}: ${s}`, 'aria-label': `Verse ${verse.n}, ${s}`, onclick: () => go(verse.n, 'listen') }, verse.n);
       }));
-      // steps
-      const list = [['listen', 'Listen & repeat'], ['recall', 'Say it from memory']];
-      if (st.v > 1) list.push(['connect', 'Join it to the verses before']);
+      if (st.step === 'done') { steps.replaceChildren(); drawDone(); return; }
+      const list = [['listen', 'Listen and repeat'], ['recall', 'From memory']];
+      if (st.v > 1) list.push(['connect', 'Join']);
+      const at = list.findIndex(x => x[0] === st.step);
       steps.replaceChildren(...list.map(([id, label], i) => h('button', {
-        type: 'button', class: 'lstep' + (st.step === id ? ' on' : '') + (list.findIndex(x => x[0] === st.step) > i ? ' done' : ''),
+        type: 'button', class: 'lstep' + (st.step === id ? ' on' : '') + (at > i ? ' done' : ''), 'aria-current': st.step === id ? 'step' : null,
         onclick: () => go(st.v, id),
-      }, h('span', { class: 'lstep-num' }, i + 1), label)));
+      }, h('span', { class: 'lstep-num' }, at > i ? '✓' : i + 1), label)));
       if (st.step === 'listen') drawListen();
       else if (st.step === 'recall') drawRecall();
-      else if (st.step === 'connect') drawConnect();
-      else drawDone();
+      else drawConnect();
     }
 
     function verseBlock(v, hide, size) {
@@ -558,65 +754,100 @@
           prefs().trans && (!hide || checked) ? h('p', { class: 'qtrans' }, Q.quran.translation(verse)) : null));
     }
 
+    /* play verses from → to; with gap, a pause after each for you to say it; onRep(k) before each round */
     async function playVerses(from, to, opts = {}) {
       const tok = startRun();
+      const kids = !!reciter().repeats;
       try {
         for (let rep = 0; rep < (opts.times || 1); rep++) {
+          if (opts.onRep) opts.onRep(rep);
           for (let v = from; v <= to; v++) {
             await Q.audio.verse(n, v, prefs().reciter, (w, p) => highlightWord(stage, v, w, p));
             if (tok.stopped) return;
-            if (opts.gap) {
+            if (opts.gap && !kids) {
               const ms = Math.round(Q.audio.lastDuration() * 1000 / prefs().speed * 1.15 + 700);
               const t = stage.querySelector('.your-turn-big');
-              if (t) { t.hidden = false; t.querySelector('i').style.animationDuration = ms + 'ms'; t.querySelector('i').classList.remove('go'); void t.offsetWidth; t.querySelector('i').classList.add('go'); }
+              if (t) { t.hidden = false; const bar = t.querySelector('i'); bar.style.animationDuration = ms + 'ms'; bar.classList.remove('go'); void bar.offsetWidth; bar.classList.add('go'); }
               await Q.wait(ms, tok);
               if (t) t.hidden = true;
               if (tok.stopped) return;
+            } else if (opts.gap) {
+              await Q.wait(500, tok);
+              if (tok.stopped) return;
             }
           }
+          if (opts.onRepDone) opts.onRepDone(rep + 1);
         }
+        if (opts.onDone) opts.onDone();
       } catch (e) { audioProblem(e); }
-      finally { if (run === tok) { run = null; setRun(null); } highlightWord(stage, 0, -1); }
+      finally { if (run === tok) { run = null; setRun(null); } highlightWord(stage, 0, -1); const t = stage.querySelector('.your-turn-big'); if (t) t.hidden = true; }
+    }
+
+    function reciterNote() {
+      const chosen = Q.RECITER[prefs().reciter], used = reciter();
+      if (chosen && chosen.chapter) return h('p', { class: 'small muted' }, `${chosen.label} is recorded as whole surahs, so verse by verse you hear ${used.label}.`);
+      return null;
     }
 
     function drawListen() {
-      const v = st.v;
+      const v = st.v, N = reps();
+      const counter = h('div', { class: 'rep-count', 'aria-live': 'polite' });
+      const drawCount = (k, playing) => counter.replaceChildren(
+        h('span', { class: 'rep-dots', 'aria-hidden': 'true' }, Array.from({ length: Math.min(N, 20) }, (_, i) => h('i', { class: i < k ? 'done' : i === k && playing ? 'now' : '' }))),
+        h('span', { class: 'small muted' }, st.heard >= N ? `Done: ${N} times. Now try it from memory.` : playing ? `Time ${Math.min(k + 1, N)} of ${N}` : st.heard ? `${st.heard} of ${N} times` : `${N} times`));
+      drawCount(st.heard, false);
       stage.replaceChildren(
         h('div', { class: 'eyebrow' }, `Verse ${v} of ${count}`),
         verseBlock(v, null, 'xl'),
-        h('div', { class: 'your-turn-big', hidden: true }, h('span', null, 'Your turn: say it out loud'), h('i')));
+        h('div', { class: 'your-turn-big', hidden: true }, h('span', null, 'Your turn: say it out loud'), h('i')),
+        counter);
+      const kids = !!reciter().repeats;
+      const listenBtn = h('button', { class: 'btn lg' + (st.heard < N ? ' primary' : ''), type: 'button', onclick: () => {
+        if (!prefs().guideSeen) store().setQPref('guideSeen', true);   // the guide starts folded next time
+        const startAt = st.heard >= N ? 0 : st.heard;
+        if (startAt === 0) st.heard = 0;
+        playVerses(v, v, {
+          times: N - startAt, gap: true,
+          onRep: k => drawCount(startAt + k, true),
+          onRepDone: k => { st.heard = startAt + k; drawCount(st.heard, true); },
+          onDone: () => { drawCount(st.heard, false); drawListen(); },
+        });
+      } }, st.heard && st.heard < N ? `▶ Keep going (${st.heard}/${N})` : `▶ Listen and repeat ×${N}`);
+      const times = h('div', { class: 'field inline' }, h('span', { class: 'label' }, 'Times'),
+        h('div', { class: 'seg' }, REPS.map(x => h('button', { type: 'button', 'aria-pressed': String(N === x), onclick: () => { store().setQPref('reps', x); drawListen(); } }, x))));
       controls.replaceChildren(
-        h('p', { class: 'muted' }, 'Listen, then repeat in the pause. Copy the reciter’s sounds and rhythm, not just the words.'),
-        h('div', { class: 'row' },
-          h('button', { class: 'btn primary lg', type: 'button', onclick: () => playVerses(v, v, { times: 3, gap: true }) }, '▶ Listen and repeat ×3'),
+        h('p', { class: 'muted' }, kids ? 'The children repeat each verse after the reciter. Say it together with them.' : 'Listen, then say it in the pause. Copy the reciter’s sounds and rhythm, not only the words.'),
+        reciterNote(),
+        h('div', { class: 'row' }, listenBtn,
           h('button', { class: 'btn', type: 'button', onclick: () => playVerses(v, v) }, 'Play once'),
-          h('button', { class: 'btn ghost', type: 'button', onclick: stopRun }, 'Stop')),
+          h('button', { class: 'btn ghost', type: 'button', onclick: stopRun }, 'Stop'),
+          times),
         recorderBlock(v),
         h('div', { class: 'row', style: { justifyContent: 'flex-end' } },
-          h('button', { class: 'btn primary', type: 'button', onclick: () => go(v, 'recall') }, 'Next: say it from memory →')));
+          h('button', { class: 'btn' + (st.heard >= N ? ' primary lg' : ''), type: 'button', onclick: () => go(v, 'recall') }, 'Next: from memory →')));
     }
 
     function drawRecall() {
       const v = st.v;
-      const lvl = LEVELS[st.level];
+      const lvl = FADE[st.level] || FADE[1];
       const hide = i => (checked || peek.has(v + ':' + i)) ? 'show' : lvl.hide(i);
-      stage.replaceChildren(h('div', { class: 'eyebrow' }, `Verse ${v} of ${count}`), verseBlock(v, hide, 'xl'));
-      const levelSeg = h('div', { class: 'seg' }, LEVELS.map(L => h('button', {
-        type: 'button', 'aria-pressed': String(st.level === L.id), onclick: () => { st.level = L.id; peek = new Set(); checked = false; draw(); },
-      }, L.label)));
+      const rounds = h('div', { class: 'rep-count' },
+        h('span', { class: 'rep-dots', 'aria-hidden': 'true' }, [1, 2, 3].map(k => h('i', { class: k < st.level ? 'done' : k === st.level ? 'now' : '' }))),
+        h('span', { class: 'small muted' }, `Round ${st.level} of 3: ${lvl.label}`));
+      stage.replaceChildren(h('div', { class: 'eyebrow' }, `Verse ${v} of ${count}`), verseBlock(v, hide, 'xl'), rounds);
       controls.replaceChildren(
-        h('div', { class: 'row', style: { justifyContent: 'space-between' } },
-          h('p', { class: 'muted' }, checked ? 'How did it go?' : 'Say the whole verse out loud. Tap a hidden word if you need a peek.'),
-          levelSeg),
+        h('p', { class: 'muted' }, checked ? 'How did it go?' : 'Say the whole verse out loud. Tap a hidden word if you need a peek.'),
         checked
           ? h('div', { class: 'row' },
             h('button', { class: 'btn', type: 'button', onclick: () => { checked = false; peek = new Set(); draw(); } }, 'Not yet, try again'),
             h('button', { class: 'btn primary lg', type: 'button', onclick: () => {
-              if (st.level < 3) { st.level++; checked = false; peek = new Set(); Q.toast('Good. Now with fewer words showing'); draw(); return; }
+              if (st.level < 3) { st.level++; checked = false; peek = new Set(); draw(); return; }
               store().qLearned(doc.verses[v - 1].key);
-              Q.toast('Verse ' + v + ' learned');
-              if (v > 1) go(v, 'connect'); else if (v < count) { st.level = 1; go(v + 1, 'listen'); } else go(v, 'done');
-            } }, st.level < 3 ? 'I said it right: hide more' : 'I said it right'))
+              if (onProgress) onProgress();
+              st.level = 1;
+              Q.toast(v < count ? `Verse ${v} memorized` : `Verse ${v} memorized: that was the last one`);
+              if (v > 1) go(v, 'connect'); else if (v < count) go(v + 1, 'listen'); else go(v, 'done');
+            } }, st.level < 3 ? 'I said it right: hide more' : 'I said it right', h('kbd', null, 'Space')))
           : h('div', { class: 'row' },
             h('button', { class: 'btn primary lg', type: 'button', onclick: () => { checked = true; draw(); playVerses(v, v); } }, 'Check: show and play', h('kbd', null, 'Space')),
             h('button', { class: 'btn ghost', type: 'button', onclick: () => go(v, 'listen') }, '← Listen again')),
@@ -624,30 +855,38 @@
     }
 
     function drawConnect() {
-      const v = st.v, from = Math.max(1, v - 2);
+      const v = st.v;
+      const all = prefs().join === 'all';
+      const from = all ? 1 : Math.max(1, v - 2);
       const blocks = [];
       for (let x = from; x <= v; x++) blocks.push(verseBlock(x, i => (checked || peek.has(x + ':' + i)) ? 'show' : (i === 0 ? 'cue' : 'blank'), 'lg'));
-      stage.replaceChildren(h('div', { class: 'eyebrow' }, `Verses ${from}–${v}, joined`), ...blocks);
+      stage.replaceChildren(h('div', { class: 'eyebrow' }, from === v - 1 ? `Verses ${from} and ${v}, joined` : `Verses ${from} to ${v}, joined`), ...blocks);
+      const joinSeg = v > 3 ? h('div', { class: 'field inline' }, h('span', { class: 'label' }, 'Join with'),
+        h('div', { class: 'seg' }, [['prev', 'the 2 verses before'], ['all', 'every verse so far']].map(([id, label]) => h('button', {
+          type: 'button', 'aria-pressed': String((prefs().join === 'all' ? 'all' : 'prev') === id), onclick: () => { store().setQPref('join', id); checked = false; peek = new Set(); draw(); },
+        }, label)))) : null;
       controls.replaceChildren(
         h('p', { class: 'muted' }, checked ? 'Did you get them all, in order?' : `Say verses ${from} to ${v} in one go, from memory. Only the first letter of each verse is shown.`),
         checked
           ? h('div', { class: 'row' },
             h('button', { class: 'btn', type: 'button', onclick: () => { checked = false; peek = new Set(); draw(); } }, 'Not yet, try again'),
-            h('button', { class: 'btn primary lg', type: 'button', onclick: () => { st.level = 1; if (v < count) go(v + 1, 'listen'); else go(v, 'done'); } }, v < count ? `Yes. On to verse ${v + 1} →` : 'Yes. Finish'))
+            h('button', { class: 'btn primary lg', type: 'button', onclick: () => { if (v < count) go(v + 1, 'listen'); else go(v, 'done'); } }, v < count ? `Yes. On to verse ${v + 1} →` : 'Yes. Finish', h('kbd', null, 'Space')))
           : h('div', { class: 'row' },
-            h('button', { class: 'btn primary lg', type: 'button', onclick: () => { checked = true; draw(); playVerses(from, v); } }, 'Check: show and play', h('kbd', null, 'Space'))));
+            h('button', { class: 'btn primary lg', type: 'button', onclick: () => { checked = true; draw(); playVerses(from, v); } }, 'Check: show and play', h('kbd', null, 'Space')),
+            joinSeg));
     }
 
     function drawDone() {
-      picker.replaceChildren();
-      steps.replaceChildren();
+      store().qAdd(n);
+      const sum = store().qSummary(n, count);
       stage.replaceChildren(h('div', { class: 'summary' },
         h('div', { class: 'big' }, 'Mā shāʾ Allāh'),
-        h('p', null, `You worked through all ${count} verses of ${doc.name}. They are now in your review schedule and will come back tomorrow.`)));
+        h('p', null, sum.mem === count
+          ? `All ${count} verses of ${doc.name} are memorized. Recite the whole surah once from memory to seal it, then revise it in the coming days.`
+          : `You went through to the end. ${sum.mem} of ${count} verses are memorized; the others are marked in the verse row above.`)));
       controls.replaceChildren(h('div', { class: 'row' },
         h('button', { class: 'btn', type: 'button', onclick: () => go(1, 'listen') }, 'Go through it again'),
-        h('button', { class: 'btn primary lg', type: 'button', onclick: () => { store().qSetLast({ n, tab: 'test' }); Q.go('surah-' + n); } }, 'Test the whole surah')));
-      store().qAdd(n);
+        h('button', { class: 'btn primary lg', type: 'button', onclick: () => { store().qSetLast({ n, tab: 'test' }); Q.go('surah-' + n); } }, 'Recite the whole surah', h('kbd', null, 'Space'))));
     }
 
     function recorderBlock(v) {

@@ -15,6 +15,7 @@
       practice: {
         mode: 'sounds', groups: Q.GROUPS.map(g => g.id), marks: ['a'], rowLen: 4, words: 2,
         rounds: 12, focusWeak: true, lookalikes: true, showKeys: true, showSetup: false, focus: 'all',
+        wLevel: 0, wLen: '3-4',   // words: Iqra level (0 = follow your Iqra book) and letters per word
       },
       letters: {},     // id -> { n, w, last, hist }
       modes: {},       // mode -> { n, w }
@@ -31,7 +32,8 @@
     return {
       list: [],        // surahs you are learning, most recent first
       v: {},           // "surah:verse" -> { s: stage 1-6, due: YYYY-MM-DD, n: reviews, miss: lapses, last }
-      prefs: { text: 'translit', meaning: false, trans: true, reciter: 'husary', speed: 1, repeat: 1, gap: false, loop: false, basmala: true, transLang: 'en', remind: true },
+      prefs: { text: 'translit', meaning: false, trans: true, reciter: 'husary', verseReciter: 'husary', speed: 1, repeat: 1, gap: false, loop: false, basmala: true, transLang: 'en', remind: true,
+        reps: 3, join: 'prev', guideSeen: false },   // memorize: times to listen and repeat, join with the 2 verses before or all
       done: {},        // surah -> { at } when you said "I've memorized this surah"
       last: null,      // { n, tab, verse }
     };

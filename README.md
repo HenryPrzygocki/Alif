@@ -1,6 +1,6 @@
 # Alif
 
-Learn to read the Quran from zero: the Arabic letters first, then short surahs by ear and by heart. Made for new Muslims. It follows the six-book **Iqra** method for the alphabet (optional) and counts down to Ramadan.
+Read, listen and memorize the Quran, even if you don't read Arabic yet: every word comes with its transliteration and meaning, and lights up as the reciter says it. Made for new Muslims and anyone memorizing without speaking Arabic. Learning to read the letters (the **Iqra** method) is there too, for when you want it.
 
 **Open it:** <https://henryprzygocki.github.io/Alif/>. Free, no account. Works on a computer or a phone (add it to your home screen and it opens like an app).
 
@@ -8,18 +8,20 @@ Learn to read the Quran from zero: the Arabic letters first, then short surahs b
 
 | Page | What it does |
 |---|---|
-| **Surahs** | Al-Fātiḥah and all of Juz ʿAmma. Each surah has three steps: **Listen** (Al-Ḥuṣarī verse by verse, tap any word to hear it, repeat each verse, pause for you to repeat, loop), **Learn** (one verse at a time: listen & repeat, say it from memory while words fade away, then join it to the verses before; record yourself and compare) and **Test** (say it from memory, put the words in order, what comes next). Transliteration first by default, or both, or Arabic only |
-| **Review** | Spaced review of every verse you have learned: back after 1 day, 3, 7, 14, 30, 60. Say it, reveal, grade yourself |
-| **Today** | A short welcome on the first visit, Ramadan countdown (first taraweeh Sun 7 Feb 2027, first fast Mon 8 Feb), your Iqra book and pace, today's goal, your weak spots, quick-start drills |
-| **Practice** | *Read aloud* (you mark yourself): Letter names, Read the sounds (fatḥa / kasra / ḍamma / tanwīn), Joined letters. Say the row, reveal, click what you missed. *Quiz* (the site checks): Letter → sound, Sound → letter, Letter ↔ name, with look-alike distractors and an explanation when you miss. Transliteration in **English** (ṣa, sha, kha; the default) or **Português (Brasil)** (só, chá, rhó; Iqra style), switchable anywhere. *Weak spots* focuses on the letters you miss and the ones you mix them up with, always within the letters you selected. Weak letters come up more often. Keyboard: `Space` reveal/next, `1`–`9` mark or answer, `O` hide options |
-| **Letters** | All 28 letters + hamza grouped by shape, with name, sound, pronunciation tip, positional forms, vowels, look-alikes and your record. Vowel-mark reference |
-| **Keyboard** | Type Arabic with Latin keys, using the [Lexilogos Quranic keyboard](https://www.lexilogos.com/keyboard/arabic_quranic.htm) layout (`t'` → ث, `=a` → fatḥa…). Every Latin letter types something Arabic (also `i`/`e` → ي, `u`/`o` → و, `p` → ب, `v` → ف, `c` → ك, `x` → ش; capitals like small letters except H S D T Z Y), and a letter takes one vowel at a time. Shows each letter by name as you type. Switch between Uthmani (Madani), Indo-Pak and other fonts |
-| **Progress** | Practice calendar up to Ramadan, 30-day trends (volume, accuracy, seconds per letter), mastery of every letter, mix-ups, hardest syllables, sessions |
-| **Setup** | Iqra book (or none), daily goal, optional Ramadan date override, font, theme, backup / restore |
+| **Quran** | All 114 surahs. **What to memorize next**: a suggested path (Al-Fātiḥah, the short surahs used most in prayer, then Juz ʿAmma), the shortest surahs, the ones that use the most words you already know, or by topic, each with a line on what it is about. **I already know some**: tick the surahs you know by heart and they go straight to revision |
+| **A surah** | **Read**: verse by verse with any reciter, words lighting up as they are recited, tap a word to hear it alone, repeat each verse, pause for you to repeat, loop. **Memorize**, one verse at a time, the way hifẓ is taught: listen and repeat 3–20 times, say it from memory in three rounds as the words fade, then join it to the verses before; record yourself and compare. **Test**: say it from memory, put the words in order, what comes next. **I've memorized this surah** marks it in one tap, with a recording of yourself as a keepsake. Transliteration, both, or Arabic only |
+| **Revise** | Recite whole surahs you know, verse by verse, and check yourself. A surah comes back the next day, then after a few days, a week, a month (reminders can be turned off) |
+| **Reciters** | 23, grouped: for learning (Al-Ḥuṣarī's teaching recitation, Al-Minshāwī with children repeating after him), murattal, mujawwad, and other readings: Noreen Muḥammad Ṣiddīq in the riwāyah of ad-Dūrī ʿan Abī ʿAmr (whole surahs; the text shown is Ḥafṣ, so some words differ) |
+| **Today** | Where to continue, what to revise, and an optional Ramadan countdown |
+| **Alphabet → Practice** | Pick **Letters** or **Words**, then **Read aloud** (you say it, reveal, mark what you missed), **Pick the answer**, or **Type it**. Words are real words from the Quran, graded like the Iqra books: fatḥa only (Iqra 2), all vowels (3), tanwīn and sukūn (4), shadda and al- (5), any word (6), 2 to 6 letters long, each with its meaning and where it appears. Typed answers are checked loosely on spelling (ḥ or h, ā or aa, ʿ or nothing) but strictly on letters and vowels. Letters: read the sounds, letter names, and quizzes with look-alike choices. Practice stays within the letters you select. Transliteration in **English** (the default) or **Português (Brasil)**, Iqra style |
+| **Alphabet → All letters** | All 28 letters + hamza by shape, with name, sound, pronunciation tip, forms, vowels and look-alikes |
+| **Alphabet → Keyboard** | Type Arabic with Latin keys on the [Lexilogos Quranic keyboard](https://www.lexilogos.com/keyboard/arabic_quranic.htm) layout. Every Latin letter types something Arabic |
+| **Progress** | Streak, surahs, practice calendar, letter mastery, mix-ups |
+| **Setup** (gear) | Iqra book (or none), Ramadan countdown, revision reminders, font, theme, backup / restore |
 
 Progress and every setting are saved in the browser (`localStorage`), per device: nothing is sent anywhere. Use **Setup → Download backup** to move to another device.
 
-On phones the main pages sit in a bar at the bottom (Today, Surahs, Review, Practice) and the rest under **More**.
+On phones the four pages (Today, Quran, Alphabet, Progress) sit in a bar at the bottom; the gear at the top opens Setup.
 
 ## Run it
 
@@ -79,18 +81,18 @@ Then ▶ Hear buttons appear on the Letters page, after revealing a practice row
 
 ## Ideas for next modules
 
-- Long vowels (بَا بِي بُو) and sukūn pairs (أَبْ) for Iqra 2–4
-- Shadda, sun and moon letters, the name Allah (Iqra 5)
-- Real words from Juz ʿAmma, with Quran.com word-by-word audio
-- Typing practice on the Lexilogos layout
+- Long verses in parts (memorize Āyat al-Kursī phrase by phrase, split at the pause marks)
+- Pages laid out like the Iqra books, row by row
 - Tajwīd colour-coding
+- Works offline, as an installable app
 
 ## Credits
 
 - Quran text: Uthmani script from [QuranEnc](https://quranenc.com) via the `quran-cloud` package (CC BY 4.0), English translation Saheeh International
 - Word-by-word meanings: [Quran.com](https://quran.com) (via `@kmaslesa/holy-quran-word-by-word-full-data`)
 - Portuguese translation: Helmi Nasr, via [fawazahmed0/quran-api](https://github.com/fawazahmed0/quran-api)
-- Recitation: Mahmoud Khalil Al-Ḥuṣarī (murattal and muʿallim) streamed from [EveryAyah](https://everyayah.com) and Quran.com; word timings from the Quran.com API when it is reachable
+- Recitations streamed from [Quran.com](https://quran.com) (with word timings), [EveryAyah](https://everyayah.com) and [QuranicAudio](https://quranicaudio.com) (Noreen Ṣiddīq, from Naqaa Studio), with [mp3quran.net](https://mp3quran.net) as a backup
+- Practice words and the "words you know" lists are built from the same Quran text by `tools/build_words.py` and `tools/build_vocab.py`
 
 - **KFGQPC Uthmanic Script Hafs** font by the King Fahd Glorious Quran Printing Complex, and the **IndoPak Nastaleeq** font, both as distributed by [Quran.com](https://github.com/quran/quran.com-frontend-next). For letter practice, `fonts/uthmanic-hafs-letters.woff2` is the same font with the two dots drawn under a final or lone ي (the mushaf leaves them off); made with `tools/make_letters_font.py`. The surah pages use the original
 - Amiri Quran, Scheherazade New, Noto Naskh Arabic, Literata, Instrument Sans and JetBrains Mono via Google Fonts. `fonts/translit-marks-*.woff2` holds Literata's ʿ and ʾ with tighter spacing (SIL Open Font License), made with `tools/tighten_marks.py`

@@ -6,23 +6,52 @@
 
   const pad = (n, l = 3) => String(n).padStart(l, '0');
 
-  /* Every recitation on Quran.com: all have word timings, so the words light up as they are recited.
-     qcom = Quran.com recitation id; everyayah = backup folder when Quran.com's files don't load */
+  /* Reciters, in groups.
+     qcom      = Quran.com recitation: has word timings, so each word lights up as it is recited
+     qdc       = only on Quran.com's newer audio service (skip the older API)
+     everyayah = per-verse files on EveryAyah: a backup, or the only source (then the highlight is estimated)
+     chapter   = whole-surah files only: no verse by verse, so line-by-line practice uses another reciter
+     repeats   = children repeat each verse after the reciter (the old way of teaching: talqīn) */
+  Q.RECITER_GROUPS = [
+    { id: 'learn', label: 'For learning' },
+    { id: 'murattal', label: 'Murattal · steady pace' },
+    { id: 'mujawwad', label: 'Mujawwad · melodic and slow' },
+    { id: 'other', label: 'Other readings (not Ḥafṣ)' },
+  ];
   Q.RECITERS = [
-    { id: 'husary', label: 'Al-Ḥuṣarī', sub: 'steady and clear', everyayah: 'Husary_128kbps', qcom: 6 },
-    { id: 'muallim', label: 'Al-Ḥuṣarī · teaching', sub: 'slow, made for learners', everyayah: 'Husary_Muallim_128kbps', qcom: 12 },
-    { id: 'minshawi', label: 'Al-Minshāwī', sub: 'murattal', everyayah: 'Minshawy_Murattal_128kbps', qcom: 9 },
-    { id: 'minshawi-mj', label: 'Al-Minshāwī', sub: 'mujawwad, melodic and slow', everyayah: 'Minshawy_Mujawwad_192kbps', qcom: 8 },
-    { id: 'abdulbasit', label: 'ʿAbd al-Bāsiṭ ʿAbd aṣ-Ṣamad', sub: 'murattal', everyayah: 'Abdul_Basit_Murattal_192kbps', qcom: 2 },
-    { id: 'abdulbasit-mj', label: 'ʿAbd al-Bāsiṭ ʿAbd aṣ-Ṣamad', sub: 'mujawwad, melodic and slow', everyayah: 'Abdul_Basit_Mujawwad_128kbps', qcom: 1 },
-    { id: 'afasy', label: 'Mishārī al-ʿAfāsī', sub: 'murattal', everyayah: 'Alafasy_128kbps', qcom: 7 },
-    { id: 'sudais', label: 'ʿAbd ar-Raḥmān as-Sudais', sub: 'imam of the Grand Mosque, Makkah', everyayah: 'Abdurrahmaan_As-Sudais_192kbps', qcom: 3 },
-    { id: 'shuraym', label: 'Saʿūd ash-Shuraym', sub: 'imam of the Grand Mosque, Makkah', everyayah: 'Saood_ash-Shuraym_128kbps', qcom: 10 },
-    { id: 'shatri', label: 'Abū Bakr ash-Shāṭirī', sub: 'murattal', everyayah: 'Abu_Bakr_Ash-Shaatree_128kbps', qcom: 4 },
-    { id: 'rifai', label: 'Hānī ar-Rifāʿī', sub: 'murattal', everyayah: 'Hani_Rifai_192kbps', qcom: 5 },
-    { id: 'tablawi', label: 'Muḥammad aṭ-Ṭablāwī', sub: 'murattal', everyayah: 'Mohammad_al_Tablaway_128kbps', qcom: 11 },
+    { id: 'muallim', group: 'learn', label: 'Al-Ḥuṣarī · teaching', sub: 'slow, made for learners', everyayah: 'Husary_Muallim_128kbps', qcom: 12 },
+    { id: 'minshawi-kids', group: 'learn', label: 'Al-Minshāwī · with children', sub: 'children repeat each verse after him', qcom: 168, qdc: true, everyayah: 'Minshawy_Murattal_128kbps', repeats: true },
+    { id: 'husary', group: 'learn', label: 'Al-Ḥuṣarī', sub: 'steady and clear', everyayah: 'Husary_128kbps', qcom: 6 },
+    { id: 'minshawi', group: 'murattal', label: 'Al-Minshāwī', sub: 'murattal', everyayah: 'Minshawy_Murattal_128kbps', qcom: 9 },
+    { id: 'abdulbasit', group: 'murattal', label: 'ʿAbd al-Bāsiṭ ʿAbd aṣ-Ṣamad', sub: 'murattal', everyayah: 'Abdul_Basit_Murattal_192kbps', qcom: 2 },
+    { id: 'afasy', group: 'murattal', label: 'Mishārī al-ʿAfāsī', sub: 'murattal', everyayah: 'Alafasy_128kbps', qcom: 7 },
+    { id: 'sudais', group: 'murattal', label: 'ʿAbd ar-Raḥmān as-Sudais', sub: 'imam of the Grand Mosque, Makkah', everyayah: 'Abdurrahmaan_As-Sudais_192kbps', qcom: 3 },
+    { id: 'shuraym', group: 'murattal', label: 'Saʿūd ash-Shuraym', sub: 'imam of the Grand Mosque, Makkah', everyayah: 'Saood_ash-Shuraym_128kbps', qcom: 10 },
+    { id: 'dossary', group: 'murattal', label: 'Yāsir ad-Dawsarī', sub: 'imam of the Grand Mosque, Makkah', everyayah: 'Yasser_Ad-Dussary_128kbps', qcom: 97, qdc: true },
+    { id: 'muaiqly', group: 'murattal', label: 'Māhir al-Muʿayqlī', sub: 'imam of the Grand Mosque, Makkah', everyayah: 'MaherAlMuaiqly128kbps' },
+    { id: 'juhany', group: 'murattal', label: 'ʿAbdullāh al-Juhanī', sub: 'imam of the Grand Mosque, Makkah', everyayah: 'Abdullaah_3awwaad_Al-Juhaynee_128kbps' },
+    { id: 'hudhaify', group: 'murattal', label: 'ʿAlī al-Ḥudhayfī', sub: 'imam of the Prophet’s Mosque, Madinah', everyayah: 'Hudhaify_128kbps' },
+    { id: 'ayyub', group: 'murattal', label: 'Muḥammad Ayyūb', sub: 'former imam of the Prophet’s Mosque', everyayah: 'Muhammad_Ayyoub_128kbps' },
+    { id: 'ghamdi', group: 'murattal', label: 'Saʿd al-Ghāmidī', sub: 'murattal', everyayah: 'Ghamadi_40kbps' },
+    { id: 'ajmi', group: 'murattal', label: 'Aḥmad al-ʿAjamī', sub: 'murattal', everyayah: 'ahmed_ibn_ali_al_ajamy_128kbps' },
+    { id: 'qatami', group: 'murattal', label: 'Nāṣir al-Qaṭāmī', sub: 'murattal', everyayah: 'Nasser_Alqatami_128kbps' },
+    { id: 'tunaiji', group: 'murattal', label: 'Khalīfah aṭ-Ṭunayjī', sub: 'murattal', everyayah: 'khalefa_al_tunaiji_64kbps', qcom: 161, qdc: true },
+    { id: 'shatri', group: 'murattal', label: 'Abū Bakr ash-Shāṭirī', sub: 'murattal', everyayah: 'Abu_Bakr_Ash-Shaatree_128kbps', qcom: 4 },
+    { id: 'rifai', group: 'murattal', label: 'Hānī ar-Rifāʿī', sub: 'murattal', everyayah: 'Hani_Rifai_192kbps', qcom: 5 },
+    { id: 'tablawi', group: 'murattal', label: 'Muḥammad aṭ-Ṭablāwī', sub: 'murattal', everyayah: 'Mohammad_al_Tablaway_128kbps', qcom: 11 },
+    { id: 'minshawi-mj', group: 'mujawwad', label: 'Al-Minshāwī', sub: 'mujawwad', everyayah: 'Minshawy_Mujawwad_192kbps', qcom: 8 },
+    { id: 'abdulbasit-mj', group: 'mujawwad', label: 'ʿAbd al-Bāsiṭ ʿAbd aṣ-Ṣamad', sub: 'mujawwad', everyayah: 'Abdul_Basit_Mujawwad_128kbps', qcom: 1 },
+    { id: 'noreen', group: 'other', label: 'Noreen Muḥammad Ṣiddīq', sub: 'ad-Dūrī ʿan Abī ʿAmr · whole surahs', riwaya: 'ad-Dūrī ʿan Abī ʿAmr',
+      chapter: ['https://download.quranicaudio.com/quran/noreen_siddiq/{n}.mp3', 'https://cdn.mp3quran.net/audio/noreen-siddiq/r1/{n}.mp3'] },
   ];
   Q.RECITER = Object.fromEntries(Q.RECITERS.map(r => [r.id, r]));
+  /* a reciter with whole-surah files can't play one verse: verse by verse, the last verse-by-verse reciter you chose plays */
+  Q.verseReciter = function (id) {
+    const r = Q.RECITER[id];
+    if (r && !r.chapter) return r.id;
+    const alt = Q.store && Q.store.qPrefs().verseReciter;
+    return Q.RECITER[alt] && !Q.RECITER[alt].chapter ? alt : 'husary';
+  };
   Q.BASMALA = 'بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ';
 
   /* Suggested first surahs for a new Muslim: needed for prayer, short, very common */
@@ -80,6 +109,7 @@
      2. api.qurancdn.com (what Quran.com's own player uses): whole-surah file + verse and word timings
      Whatever answers is used; without either, per-verse audio from EveryAyah still plays. */
   const timingMem = {};
+  const timingWait = {};    // requests on their way, so two plays don't fetch the same timings twice
   const fetchJSON = async (url, ms = 7000) => {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), ms);
@@ -98,9 +128,13 @@
     if (timingMem[key] !== undefined) return timingMem[key];
     const cached = Q.storage.get(key, null);
     if (cached && Date.now() - cached.t < 30 * 86400000) return (timingMem[key] = cached.d);
-    timingMem[key] = null;
+    if (!timingWait[key]) timingWait[key] = fetchTimings(r, n, key).finally(() => { delete timingWait[key]; });
+    return timingWait[key];
+  }
+  async function fetchTimings(r, n, key) {
     let d = null;
     try {
+      if (r.qdc) throw new Error('newer service only');
       const json = await fetchJSON(`https://api.quran.com/api/v4/recitations/${r.qcom}/by_chapter/${n}?per_page=300&fields=segments`);
       d = {};
       (json.audio_files || []).forEach(f => {
@@ -240,7 +274,7 @@
     get playing() { return !!current && !audio.paused; },
     /* play one verse; onWord(index, progress 0–1 inside the word) fires as words are recited */
     async verse(n, v, reciterId, onWord) {
-      const r = Q.RECITER[reciterId] || Q.RECITERS[0];
+      const r = Q.RECITER[Q.verseReciter(reciterId)] || Q.RECITER.husary;
       const t = await timings(n, r.id);
       const est = docs[n] && docs[n].verses[v - 1] ? wordWeights(docs[n].verses[v - 1].words) : null;
       const clips = [];
@@ -253,7 +287,7 @@
     },
     /* the Bismillah before a surah: Al-Fātiḥah's first verse, with its word timings */
     async basmala(reciterId, onWord) {
-      const r = Q.RECITER[reciterId] || Q.RECITERS[0];
+      const r = Q.RECITER[Q.verseReciter(reciterId)] || Q.RECITER.husary;
       const t = await timings(1, r.id);
       const est = wordWeights(Q.BASMALA.split(' '));
       const clips = [];
@@ -265,7 +299,7 @@
     /* one word: Quran.com's own recording of that word (clearer than a cut from the verse);
        a cut from the reciter's verse only if that recording is missing. No highlight sweep. */
     async word(n, v, w, reciterId) {
-      const r = Q.RECITER[reciterId] || Q.RECITERS[0];
+      const r = Q.RECITER[Q.verseReciter(reciterId)] || Q.RECITER.husary;
       const map = docs[n] && docs[n].verses[v - 1] && docs[n].verses[v - 1].qmap;
       const qw = map ? Math.max(0, map.indexOf(w)) : w;      // Quran.com's number for this word
       const clips = [{ src: `https://audio.qurancdn.com/wbw/${pad(n)}_${pad(v)}_${pad(qw + 1)}.mp3` }];
@@ -274,9 +308,18 @@
       if (s && t[v].url) clips.push({ src: t[v].url, start: Math.max(0, s.start - 40) / 1000, end: (s.end + 60) / 1000 });
       return play(clips);
     },
+    /* a whole surah from one file (reciters without verse-by-verse audio); from = seconds to start at */
+    surah(n, reciterId, from = 0) {
+      const r = Q.RECITER[reciterId];
+      return play(((r && r.chapter) || []).map(u => ({ src: u.replace('{n}', pad(n)), start: from })));
+    },
+    position() { return { t: audio.currentTime || 0, d: isFinite(audio.duration) ? audio.duration : 0 }; },
+    /* fetch a surah's word timings ahead of playing (resolves when known, so "following" can be shown) */
+    prepare(n, reciterId) { return timings(n, Q.verseReciter(reciterId)).catch(() => null); },
     /* 'word' when Quran.com timings were found for this surah, 'verse' otherwise, null before the first try */
     following(n, reciterId) {
       const r = Q.RECITER[reciterId] || {};
+      if (r.chapter) return 'none';
       const t = timingMem[`huruf.qt2.${r.qcom}.${n}`];
       if (!r.qcom) return 'verse';
       if (t === undefined) return null;

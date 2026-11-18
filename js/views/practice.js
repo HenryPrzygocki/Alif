@@ -26,16 +26,42 @@
 
     const mode = () => Q.MODE[cfg.mode];
     const isQuiz = () => mode().kind === 'quiz';
+    const isWords = () => mode().uses.includes('level');     // real words from the Quran (not the letter drills)
+    let onlyWords = null;                                    // "practise the missed words"
+    Q.quran.loadIndex().catch(() => {});                     // surah names for "from Al-Baqarah 2:30"
 
     /* ---------------- layout ---------------- */
     const setupEl = h('aside', { class: 'setup card', id: 'practice-options' });
+    const modeBar = h('div', { class: 'mode-bar' });
     const stageTop = h('div', { class: 'stage-top' });
     const stageEl = h('div', { class: 'frame stage' });
     const actionsEl = h('div', { class: 'stage-actions' });
     const layout = h('div', { class: 'practice' + (!cfg.showSetup ? ' focus' : '') }, setupEl, h('div', { class: 'stage-wrap' }, stageTop, stageEl, actionsEl));
     root.append(h('div', { class: 'page practice-page' },
       h('div', { class: 'page-head' }, h('h1', null, 'Alphabet'), Q.sectionTabs(Q.LETTER_TABS, 'practice')),
+      modeBar,
       layout));
+
+    /* What (letters or words) and how (read aloud, pick, type): always in view */
+    function renderModeBar() {
+      const m = mode();
+      const what = h('div', { class: 'seg seg-what', role: 'group', 'aria-label': 'What to practise' },
+        [['letters', 'Letters'], ['words', 'Words']].map(([u, label]) => h('button', { type: 'button', 'aria-pressed': String(m.unit === u), onclick: () => switchTo(u, m.how) }, label)));
+      const hows = [['read', 'Read aloud', 'Read'], ['pick', 'Pick the answer', 'Pick']].concat(m.unit === 'words' ? [['type', 'Type it', 'Type']] : []);
+      const how = h('div', { class: 'seg', role: 'group', 'aria-label': 'How' },
+        hows.map(([x, label, short]) => h('button', { type: 'button', 'aria-pressed': String(m.how === x), 'aria-label': label, onclick: () => switchTo(m.unit, x) },
+          h('span', { class: 'lbl-long' }, label), h('span', { class: 'lbl-short', 'aria-hidden': 'true' }, short))));
+      const level = isWords() ? h('label', { class: 'mode-level' }, h('span', { class: 'small muted' }, 'Level'),
+        h('select', { class: 'input', 'aria-label': 'Word level', onchange: e => set('wLevel', Number(e.target.value), 'session') },
+          Q.WORD_LEVELS.map(L => h('option', { value: L.n, selected: L.n === wordLevel() }, `${L.label} · ${L.sub}`)))) : null;
+      modeBar.replaceChildren(what, how, level);
+    }
+    function switchTo(unit, how) {
+      const cur = mode();
+      if (cur.unit === unit && cur.how === how) return;
+      const table = Q.MODE_FOR[unit];
+      set('mode', table[how] || table.read, 'session');
+    }
 
     function toggleSetup() {
       store.setPractice('showSetup', !cfg.showSetup);
@@ -150,6 +176,124 @@
       return { kind: 'joined', words, units: words.flat() };
     }
 
+    /* ---------------- words ---------------- */
+    /* the level follows your Iqra book until you pick one */
+    function wordLevel() {
+      if (cfg.wLevel >= 2 && cfg.wLevel <= 6) return cfg.wLevel;
+      const book = store.state.settings.iqraBook;
+      return book >= 2 && book <= 6 ? book : book === 1 ? 2 : 3;
+    }
+    const wordAllowed = () => new Set(Q.LETTERS.filter(l => cfg.groups.includes(l.group)).map(l => l.id));
+    const wordPool = () => Q.words.pool({ level: wordLevel(), len: cfg.wLen, allowed: wordAllowed() });
+    let recentWords = [];
+    function wordWeight(w) {
+      let wt = 1 + Math.log10(1 + w.f) / 2;                 // common words a little more often
+      if (cfg.focusWeak) { const ids = [...w.ids]; wt *= ids.reduce((a, id) => a + weightOf(id), 0) / ids.length; }
+      return wt;
+    }
+    /* mostly words of your level, some easier ones; never the same word twice in a row of sessions */
+    function pickWords(k) {
+      const all = wordPool();
+      const top = all.filter(w => w.lv === wordLevel());
+      const out = [];
+      for (let i = 0; i < k; i++) {
+        const src = onlyWords && onlyWords.length ? onlyWords : (top.length >= 8 && Math.random() < 0.7 ? top : all);
+        const fresh = w => !out.includes(w) && !recentWords.includes(w.ar) && !(session && session.usedWords && session.usedWords.has(w.ar));
+        let cand = src.filter(fresh);
+        if (!cand.length) cand = src.filter(w => !out.includes(w));
+        if (!cand.length) break;
+        if (cand.length > 300) cand = Q.shuffle(cand.slice()).slice(0, 300);
+        const w = Q.weightedPick(cand, wordWeight);
+        out.push(w);
+        recentWords.push(w.ar); if (recentWords.length > 80) recentWords.shift();
+        if (session && session.usedWords) session.usedWords.add(w.ar);
+      }
+      return out;
+    }
+    function wordItem(w) {
+      const r = Q.words.read(w.ar);
+      return { w, reading: r, units: r.chunks.map(c => ({ letter: c.letter, vowel: c.vowel, text: c.text, sound: c.text, wrong: false })) };
+    }
+    function makeWordRead() {
+      const words = pickWords(cfg.words).map(wordItem);
+      return { kind: 'words', words, units: words.flatMap(x => x.units) };
+    }
+    function makeWordPick() {
+      const item = wordItem(pickWords(1)[0]);
+      return { kind: 'wpick', item, options: Q.words.options(item.w, wordPool(), wordLevel(), wordAllowed()), picked: null };
+    }
+    function makeWordType() {
+      return { kind: 'wtype', item: wordItem(pickWords(1)[0]), typed: '', result: null };
+    }
+    /* the group of sounds that holds a given letter of the word */
+    function chunkOf(item, unitIndex) {
+      const r = item.reading;
+      const j = r.chunks.findIndex(c => c.toks.some(t => r.tokens[t].u === unitIndex));
+      return j < 0 ? 0 : j;
+    }
+    /* stats for a checked word: which sound was missed, and the letter you read instead */
+    function recordWord(item, wrongIdx, said) {
+      store.recordRound({
+        mode: cfg.mode,
+        units: item.units.map((u, j) => ({ letter: u.letter, vowel: u.vowel, wrong: wrongIdx.includes(j), said: wrongIdx.includes(j) ? said : undefined })),
+        revealMs: null, activeMs: performance.now() - round.shownAt,
+      });
+    }
+    function scoreQuestion(wrong, item) {
+      const ms = performance.now() - round.shownAt;
+      session.n++; session.ms += Math.min(ms, 60000);
+      item.units.forEach(u => session.seen.add(u.letter));
+      if (wrong) {
+        session.w++; session.streak = 0;
+        if (!session.missedWords.includes(item.w)) session.missedWords.push(item.w);
+      } else { session.streak++; session.bestStreak = Math.max(session.bestStreak, session.streak); }
+      session.done.push(wrong ? 'miss' : 'done');
+    }
+    function answerWordPick(i) {
+      if (!round || round.kind !== 'wpick' || round.picked) return;
+      const o = round.options[i];
+      if (!o) return;
+      round.picked = o;
+      const wrong = !o.right;
+      if (wrong) {
+        const at = o.at != null ? chunkOf(round.item, o.at) : 0;
+        recordWord(round.item, [at], o.said);
+        if (o.said) session.missed.set(round.item.units[at].letter, (session.missed.get(round.item.units[at].letter) || 0) + 1);
+      } else recordWord(round.item, []);
+      scoreQuestion(wrong, round.item);
+      renderRound();
+      showAnswer();
+      if (!wrong) advanceTimer = setTimeout(advance, 1100);
+    }
+    /* phones: after checking, bring the answer and the Next button into view */
+    function showAnswer() {
+      if (window.innerWidth > 760) return;
+      // the bottom tab bar covers the last ~80px of the screen
+      requestAnimationFrame(() => { const b = actionsEl.getBoundingClientRect(); const room = window.innerHeight - 84; if (b.bottom > room) window.scrollBy({ top: b.bottom - room, behavior: 'smooth' }); });
+    }
+    function submitTyped(text) {
+      if (!round || round.kind !== 'wtype' || round.result) return;
+      round.typed = text;
+      const res = Q.words.check(round.item.w.ar, text);
+      if (res.empty) {
+        const inp = stageEl.querySelector('.wtype input');
+        if (inp) { inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); inp.focus(); }
+        return;
+      }
+      settleTyped(res);
+    }
+    function settleTyped(res) {
+      round.result = res;
+      const item = round.item;
+      const wrong = !res.ok;
+      const at = res.noLastVowel ? item.units.length - 1 : (res.at || 0);
+      recordWord(item, wrong ? [at] : []);
+      if (wrong) session.missed.set(item.units[at].letter, (session.missed.get(item.units[at].letter) || 0) + 1);
+      scoreQuestion(wrong, item);
+      renderRound();
+      showAnswer();
+    }
+
     /* Quiz options: the right answer plus look-alikes, sound-alikes and other vowels */
     /* Spellings that differ only by a dot, an accent or ʿ/' (ḥá/há, ṣa/sa, ʿá/á) look the same here,
        so two of them never appear as options together: the quiz tests the letter, not the dot. */
@@ -211,8 +355,8 @@
       finishSession(false);
       const before = {};
       Q.LETTERS.forEach(l => { before[l.id] = store.mastery(l.id); });
-      session = { mode: cfg.mode, total: cfg.rounds, done: [], n: 0, w: 0, ms: 0, rMs: 0, rUnits: 0, streak: 0, bestStreak: 0, missed: new Map(), before, seen: new Set() };
-      if (cfg.focus === 'weak' && !only) {
+      session = { mode: cfg.mode, total: cfg.rounds, done: [], n: 0, w: 0, ms: 0, rMs: 0, rUnits: 0, streak: 0, bestStreak: 0, missed: new Map(), before, seen: new Set(), missedWords: [], usedWords: new Set() };
+      if (cfg.focus === 'weak' && !only && mode().unit === 'letters') {
         const spots = store.weakSpots(12, selected());
         session.focusIds = spots.ids;
         session.why = spots.why;
@@ -239,15 +383,27 @@
 
     function newRound() {
       clearTimeout(advanceTimer);
-      if (!pool().length) { round = null; renderEmpty(); return; }
-      round = isQuiz() ? makeQuiz() : cfg.mode === 'joined' ? makeJoined() : makeRow();
+      if (isWords()) {
+        if (!Q.words.list) {
+          round = null; renderLoading();
+          const mine = session;
+          Q.words.load().then(() => { if (session === mine && !round) newRound(); }).catch(() => { if (session === mine) renderEmpty('load'); });
+          return;
+        }
+        if (!wordPool().length) { round = null; renderEmpty(); return; }
+        round = cfg.mode === 'w-read' ? makeWordRead() : cfg.mode === 'w-pick' ? makeWordPick() : makeWordType();
+      } else {
+        if (!pool().length) { round = null; renderEmpty(); return; }
+        round = isQuiz() ? makeQuiz() : cfg.mode === 'joined' ? makeJoined() : makeRow();
+      }
       round.shownAt = performance.now();
       round.revealed = false;
       renderRound();
     }
 
+    const readKind = () => round && (round.kind === 'row' || round.kind === 'joined' || round.kind === 'words');
     function reveal() {
-      if (!round || round.revealed || round.kind === 'quiz') return;
+      if (!round || round.revealed || !readKind()) return;
       round.revealed = true;
       round.revealMs = performance.now() - round.shownAt;
       renderRound();
@@ -255,7 +411,8 @@
 
     function next() {
       if (!round) return;
-      if (round.kind === 'quiz') { if (round.picked) advance(); return; }
+      if (round.kind === 'quiz' || round.kind === 'wpick') { if (round.picked) advance(); return; }
+      if (round.kind === 'wtype') { if (round.result) advance(); else submitTyped((stageEl.querySelector('.wtype input') || {}).value || ''); return; }
       if (!round.revealed) { reveal(); return; }
       const activeMs = performance.now() - round.shownAt;
       store.recordRound({
@@ -268,6 +425,7 @@
       session.n += round.units.length; session.w += wrong.length; session.ms += Math.min(activeMs, 90000);
       if (round.revealMs < 60000) { session.rMs += round.revealMs; session.rUnits += round.units.length; }
       wrong.forEach(u => session.missed.set(u.letter, (session.missed.get(u.letter) || 0) + 1));
+      if (round.kind === 'words') round.words.forEach(it => { if (it.units.some(u => u.wrong) && !session.missedWords.includes(it.w)) session.missedWords.push(it.w); });
       session.done.push(wrong.length ? 'miss' : 'done');
       advance();
     }
@@ -279,7 +437,7 @@
     }
 
     function toggleUnit(i) {
-      if (!round || !round.revealed || round.kind === 'quiz') return;
+      if (!round || !round.revealed || !readKind()) return;
       const u = round.units[i];
       if (!u) return;
       u.wrong = !u.wrong;
@@ -313,6 +471,7 @@
       // the size the desktop stage wants, capped so a whole row fits across a phone screen
       const fit = (px, across) => `min(${px}px, calc((100vw - 96px) / ${across}))`;
       if (cfg.mode === 'joined') return cfg.words <= 2 ? fit(96, 2.6) : fit(76, 3.2);
+      if (round && round.kind === 'words') return round.words.length <= 1 ? fit(110, 3) : round.words.length === 2 ? fit(84, 5.2) : fit(66, 7.5);
       if (n <= 1) return '150px';
       if (n <= 3) return fit(112, n * 1.35);
       if (n <= 5) return fit(90, n * 1.35);
@@ -321,7 +480,7 @@
 
     function optionsButton() {
       return h('button', { class: 'btn ghost sm', type: 'button', 'aria-expanded': String(!!cfg.showSetup), 'aria-controls': 'practice-options', onclick: toggleSetup },
-        cfg.showSetup ? 'Hide settings' : 'Settings', h('kbd', null, 'O'));
+        cfg.showSetup ? 'Hide settings' : 'Settings', h('kbd', { class: 'kb-only' }, 'O'));
     }
 
     function renderTop() {
@@ -330,16 +489,19 @@
         const st = session.done[i];
         dots.append(h('i', { class: st || (i === session.done.length ? 'now' : '') }));
       }
-      const acc = session.n ? Q.pct(1 - session.w / session.n) : '–';
+      const acc = session.n ? ' · ' + Q.pct(1 - session.w / session.n) + ' right' : '';
+      const L = isWords() ? Q.WORD_LEVELS.find(x => x.n === wordLevel()) : null;
       stageTop.replaceChildren(
         h('div', { class: 'row' },
           h('span', { class: 'eyebrow' }, mode().label),
           h('span', { class: 'tag' + (isQuiz() ? ' auto' : '') }, isQuiz() ? 'Checked for you' : 'You mark yourself'),
-          only ? h('span', { class: 'tag' }, 'Only ' + pool().map(id => Q.L[id].ch).join(' ')) : cfg.focus === 'weak' && focusIds() ? h('span', { class: 'tag streak' }, 'Weak spots') : null),
+          L ? h('span', { class: 'tag' }, L.label + ' · ' + cfg.wLen.replace('-', '–') + ' letters') : null,
+          onlyWords ? h('span', { class: 'tag streak' }, 'Missed words') : null,
+          isWords() ? null : only ? h('span', { class: 'tag' }, 'Only ' + pool().map(id => Q.L[id].ch).join(' ')) : cfg.focus === 'weak' && focusIds() ? h('span', { class: 'tag streak' }, 'Weak spots') : null),
         h('div', { class: 'row' },
           isQuiz() && session.streak >= 3 ? h('span', { class: 'tag streak' }, session.streak + ' in a row') : null,
           dots,
-          h('span', { class: 'small muted num' }, `${Math.min(session.done.length + (round && round.kind === 'quiz' && round.picked ? 0 : 1), session.total)} / ${session.total} · ${acc} right`),
+          h('span', { class: 'small muted num' }, `${Math.min(session.done.length + (round && ((round.kind === 'quiz' || round.kind === 'wpick') && round.picked || round.kind === 'wtype' && round.result) ? 0 : 1), session.total)} / ${session.total}${acc}`),
           optionsButton()));
     }
 
@@ -386,10 +548,112 @@
           wrap.append(h('div', { class: 'word' }, glyph, syls));
         });
         stageEl.replaceChildren(wrap);
+      } else if (round.kind === 'words') {
+        const wrap = h('div', { class: 'word-row real' });
+        let k = 0;
+        round.words.forEach(item => {
+          const start = k;
+          const syls = h('div', { class: 'syls ltr' + (round.revealed ? ' show' : ' hide') }, item.units.map((u, j) => {
+            const idx = start + j;
+            return h('button', {
+              class: 'syl' + (u.wrong ? ' wrong' : ''), type: 'button', tabindex: round.revealed ? 0 : -1, onclick: () => toggleUnit(idx),
+              'aria-label': `${u.text}: ${u.wrong ? 'marked wrong' : 'marked right'}`,
+            }, h('b', null, u.text), h('span', null, idx + 1));
+          }));
+          k += item.units.length;
+          wrap.append(h('div', { class: 'word' }, h('div', { class: 'glyph', lang: 'ar' }, item.w.ar), syls, wordMeta(item, round.revealed)));
+        });
+        stageEl.replaceChildren(wrap);
+      } else if (round.kind === 'wpick') {
+        renderWordPick();
+      } else if (round.kind === 'wtype') {
+        renderWordType();
       } else {
         renderQuiz();
       }
       renderActions();
+    }
+
+    /* meaning and where the word is from, under a revealed word */
+    function wordMeta(item, show = true) {
+      if (!show) return h('div', { class: 'wmeta hide', 'aria-hidden': 'true' }, h('span', { class: 'wm' }, ' '));
+      const [sn, vn] = item.w.ref.split(':').map(Number);
+      const meta = Q.quran.meta(sn);
+      return h('div', { class: 'wmeta' },
+        item.w.m ? h('span', { class: 'wm' }, '“' + item.w.m + '”') : null,
+        h('span', { class: 'wref' }, (meta ? meta.name + ' ' : '') + sn + ':' + vn + (item.w.f > 1 ? ` · ${Q.fmtInt(item.w.f)}× in the Quran` : '')));
+    }
+    function readingChips(item, badAt = -1) {
+      return h('div', { class: 'syls ltr show static' }, item.units.map((u, j) => h('span', { class: 'syl' + (j === badAt ? ' wrong' : '') }, h('b', null, u.text))));
+    }
+
+    function renderWordPick() {
+      const item = round.item;
+      const opts = h('div', { class: 'options wopts' });
+      round.options.forEach((o, i) => {
+        let cls = 'option';
+        if (round.picked) cls += o.right ? ' right' : o === round.picked ? ' picked-wrong' : ' dim';
+        opts.append(h('button', { class: cls, type: 'button', onclick: () => answerWordPick(i), disabled: !!round.picked && !o.right && o !== round.picked },
+          h('span', { class: 'idx' }, i + 1), h('span', { class: 'nm translit' }, o.text)));
+      });
+      stageEl.replaceChildren(h('div', { class: 'quiz' },
+        h('div', { class: 'prompt' }, h('div', { class: 'eyebrow' }, 'How do you read this word?'), h('div', { class: 'glyph wglyph', lang: 'ar' }, item.w.ar)),
+        opts, wordPickFeedback()));
+    }
+    function wordPickFeedback() {
+      const item = round.item, p = round.picked;
+      if (!p) return h('div', { class: 'feedback' }, ' ');
+      if (p.right) return h('div', { class: 'feedback good' }, h('div', null, 'Right', session.streak >= 3 ? ` · ${session.streak} in a row` : ''), readingChips(item), wordMeta(item));
+      const at = p.at != null ? chunkOf(item, p.at) : -1;
+      let why = null;
+      if (p.said) {
+        const a = Q.L[item.units[at].letter], b = Q.L[p.said];
+        why = [`“${p.text}” would be `, h('span', { class: 'ar inline' }, p.ar), `, with ${b.name} `, h('span', { class: 'ar inline' }, b.ch), `. Here it is ${a.name} `, h('span', { class: 'ar inline' }, a.ch), '.'];
+      } else if (p.saidVowel) {
+        const V = { a: 'fatḥa (a)', i: 'kasra (i)', u: 'ḍamma (u)' };
+        why = [`“${p.text}” would be `, h('span', { class: 'ar inline' }, p.ar), `. Check the vowel: it is a ${V[p.vowel]}, not a ${V[p.saidVowel]}.`];
+      } else why = [`“${p.text}” is a different word: `, h('span', { class: 'ar inline' }, p.ar), '.'];
+      return h('div', { class: 'feedback bad' }, h('div', null, 'It reads “', item.reading.text, '”'), readingChips(item, at), h('div', { class: 'tip' }, why), wordMeta(item));
+    }
+
+    function renderWordType() {
+      const item = round.item, res = round.result;
+      const input = h('input', {
+        class: 'input', type: 'text', value: round.typed, disabled: !!res, placeholder: 'Type how it sounds',
+        autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'done', 'aria-label': 'How the word reads',
+        oninput: e => { round.typed = e.target.value; },
+        onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); submitTyped(e.target.value); } },
+      });
+      const box = h('div', { class: 'wtype' + (res ? (res.ok ? ' good' : ' bad') : '') }, input,
+        res ? null : h('button', { class: 'btn primary', type: 'button', onclick: () => submitTyped(input.value) }, 'Check'));
+      stageEl.replaceChildren(h('div', { class: 'quiz' },
+        h('div', { class: 'prompt' }, h('div', { class: 'eyebrow' }, 'Type how this word sounds'), h('div', { class: 'glyph wglyph', lang: 'ar' }, item.w.ar)),
+        box, wordTypeFeedback()));
+      if (!res && window.matchMedia('(hover: hover)').matches) setTimeout(() => { if (input.isConnected) input.focus(); }, 30);
+    }
+    function wordTypeFeedback() {
+      const item = round.item, res = round.result;
+      if (!res) return h('div', { class: 'feedback' }, h('div', { class: 'tip' }, 'Any common spelling works: ḥ or h, ā or aa, ʿ or nothing. The letters and vowels need to be right.'));
+      if (res.ok) {
+        return h('div', { class: 'feedback good' },
+          h('div', null, 'Right', session.streak >= 3 ? ` · ${session.streak} in a row` : ''),
+          res.exact ? null : h('div', { class: 'tip' }, 'Spelled here: ', h('b', null, item.reading.text), '. Long vowels (ā, ī, ū) and doubled letters are held a little longer.'),
+          readingChips(item), wordMeta(item));
+      }
+      if (res.gaveUp) return h('div', { class: 'feedback bad' }, h('div', null, 'It reads “', item.reading.text, '”'), readingChips(item), wordMeta(item));
+      if (res.noLastVowel) {
+        return h('div', { class: 'feedback bad' }, h('div', null, 'Almost: read the last vowel too'),
+          h('div', { class: 'tip' }, 'It reads ', h('b', null, item.reading.text), '. Until the lessons on stopping, every vowel is read, the last one too.'),
+          readingChips(item, item.units.length - 1), wordMeta(item));
+      }
+      const u = item.units[res.at] || item.units[0];
+      const V = { a: 'fatḥa', i: 'kasra', u: 'ḍamma', an: 'tanwīn', in: 'tanwīn', un: 'tanwīn' };
+      const l = Q.L[u.letter];
+      return h('div', { class: 'feedback bad' },
+        h('div', null, 'It reads “', item.reading.text, '”'),
+        readingChips(item, res.at),
+        h('div', { class: 'tip' }, `Check sound ${res.at + 1}, “${u.text}”: `, l ? `${l.name} ` : '', l ? h('span', { class: 'ar inline' }, l.ch) : null, u.vowel ? ` with ${V[u.vowel] || u.vowel}.` : ' with sukūn (no vowel).'),
+        wordMeta(item));
     }
 
     /* After marking a letter wrong: which letter did you say instead? (optional, one tap) */
@@ -463,8 +727,19 @@
     }
 
     function renderActions() {
-      let main, hint;
-      if (round.kind === 'quiz') {
+      let main, hint, extra = null;
+      if (round.kind === 'wpick') {
+        main = h('button', { class: 'btn primary lg', type: 'button', disabled: !round.picked, onclick: next }, 'Next', h('kbd', null, 'Space'));
+        hint = round.picked
+          ? [h('span', null, round.picked.right ? 'Moving on…' : 'Take a look, then press Next.')]
+          : [h('span', null, 'Say it out loud first, then pick. ', h('span', { class: 'kb-only' }, 'Keys ', h('kbd', { class: 'key' }, '1'), '–', h('kbd', { class: 'key' }, String(round.options.length))))];
+      } else if (round.kind === 'wtype') {
+        main = round.result
+          ? h('button', { class: 'btn primary lg', type: 'button', onclick: next }, 'Next', h('kbd', null, 'Enter'))
+          : null;
+        extra = round.result ? null : h('button', { class: 'btn ghost', type: 'button', onclick: () => settleTyped({ ok: false, gaveUp: true, at: 0 }) }, 'Show me');
+        hint = [h('span', null, round.result ? (round.result.ok ? 'Mā shāʾ Allāh.' : 'Say it the right way once, out loud.') : 'Say it out loud, then type what you said.')];
+      } else if (round.kind === 'quiz') {
         main = h('button', { class: 'btn primary lg', type: 'button', disabled: !round.picked, onclick: next }, 'Next', h('kbd', null, 'Space'));
         hint = round.picked
           ? [h('span', null, round.wrong ? 'Take a look, then press Space for the next one.' : 'Moving on…')]
@@ -484,7 +759,7 @@
       actionsEl.replaceChildren(h('div', { class: 'hint' }, hint),
         h('div', { class: 'row' },
           h('button', { class: 'btn ghost', type: 'button', onclick: () => { finishSession(true); round = null; } }, 'End session'),
-          main));
+          extra, main));
     }
 
     function renderSummaryTop() {
@@ -505,11 +780,15 @@
           h('div', { class: 'muted' }, `${session.n} answered · ${session.w} missed · ${Q.fmtDuration(session.ms)}`),
           recentAverage(acc)),
         h('div', { class: 'summary-facts' },
-          mine != null ? h('div', { class: 'stat' }, h('span', { class: 'v' }, mine.toFixed(1), h('small', null, 's')), h('span', { class: 'k' }, `per letter${avg != null ? ` · your average ${avg.toFixed(1)} s` : ''}`)) : null,
+          mine != null ? h('div', { class: 'stat' }, h('span', { class: 'v' }, mine.toFixed(1), h('small', null, 's')), h('span', { class: 'k' }, `${Q.MODE[session.mode].uses.includes('level') ? 'per sound' : 'per letter'}${avg != null && !Q.MODE[session.mode].uses.includes('level') ? ` · your average ${avg.toFixed(1)} s` : ''}`)) : null,
           session.bestStreak ? h('div', { class: 'stat' }, h('span', { class: 'v' }, session.bestStreak), h('span', { class: 'k' }, 'best run in a row')) : null,
           h('div', { class: 'stat' }, h('span', { class: 'v' }, Q.fmtInt(store.today().n)), h('span', { class: 'k' }, `today · goal ${store.state.settings.goal}`))),
-        movement(),
-        missed.length
+        Q.MODE[session.mode].uses.includes('level') ? null : movement(),
+        session.missedWords.length
+          ? h('div', { class: 'stack' }, h('div', { class: 'eyebrow' }, 'Words to look at again'),
+            h('div', { class: 'missed' }, session.missedWords.slice(0, 12).map(w => h('span', { class: 'miss-chip word' }, h('span', { class: 'ar' }, w.ar), h('b', null, Q.words.read(w.ar).text), h('span', null, w.m || '')))))
+          : Q.MODE[session.mode].uses.includes('level') ? h('p', null, 'Every word read right. Mā shāʾ Allāh.')
+          : missed.length
           ? h('div', { class: 'stack' }, h('div', { class: 'eyebrow' }, 'Missed this time'),
             h('div', { class: 'missed' }, missed.map(id => {
               const l = Q.L[id];
@@ -518,8 +797,9 @@
           : h('p', null, 'Nothing missed. Mā shāʾ Allāh.')));
       actionsEl.replaceChildren(h('div', { class: 'hint' }, 'Saved to your stats.'),
         h('div', { class: 'row' },
-          missed.length ? h('button', { class: 'btn', type: 'button', onclick: () => { only = missed; renderSetup(); startSession(); } }, 'Practise the missed ones') : null,
-          h('button', { class: 'btn primary lg', type: 'button', onclick: () => { only = null; renderSetup(); startSession(); } }, 'New session', h('kbd', null, 'Space'))));
+          session.missedWords.length ? h('button', { class: 'btn', type: 'button', onclick: () => { onlyWords = session.missedWords.slice(); renderSetup(); startSession(); } }, 'Practise these words again')
+            : missed.length && !Q.MODE[session.mode].uses.includes('level') ? h('button', { class: 'btn', type: 'button', onclick: () => { only = missed; renderSetup(); startSession(); } }, 'Practise the missed ones') : null,
+          h('button', { class: 'btn primary lg', type: 'button', onclick: () => { only = null; onlyWords = null; renderSetup(); startSession(); } }, 'New session', h('kbd', null, 'Space'))));
     }
 
     /* accuracy this session compared with the last 7 days before today */
@@ -571,9 +851,23 @@
         h('div', { class: 'row' }, h('button', { class: 'btn primary lg', type: 'button', onclick: beginAfterIntro }, 'Start', h('kbd', null, 'Space'))));
     }
 
-    function renderEmpty() {
+    function renderLoading() {
+      stageTop.replaceChildren(h('span', { class: 'eyebrow' }, mode().label), h('div', { class: 'row' }, optionsButton()));
+      stageEl.style.removeProperty('--glyph-size');
+      stageEl.replaceChildren(h('p', { class: 'empty' }, 'Loading words from the Quran…'));
+      actionsEl.replaceChildren();
+    }
+    function renderEmpty(why) {
       stageTop.replaceChildren(h('span', { class: 'eyebrow' }, mode().label), h('div', { class: 'row' }, optionsButton()));
       const f = focusIds();
+      if (isWords()) {
+        stageEl.replaceChildren(h('div', { class: 'summary' }, why === 'load'
+          ? [h('h2', null, 'Could not load the words'), h('p', { class: 'muted' }, 'Check your connection and try again.'), h('button', { class: 'btn', type: 'button', onclick: () => startSession() }, 'Try again')]
+          : [h('h2', null, 'No words to show'), h('p', { class: 'muted' }, 'No word of this length uses only the letters you selected. Turn on more letter groups in the settings, or pick another length.'),
+            h('button', { class: 'btn', type: 'button', onclick: () => { if (!cfg.showSetup) toggleSetup(); } }, 'Open settings')]));
+        actionsEl.replaceChildren();
+        return;
+      }
       stageEl.replaceChildren(h('div', { class: 'summary' },
         f && selected().length
           ? [h('h2', null, 'These letters are not selected'), h('p', { class: 'muted' }, `${f.map(id => Q.L[id].name).join(' and ')} ${f.length === 1 ? 'is' : 'are'} outside the letter groups you selected. Turn their group on in the options, or clear the focus.`),
@@ -595,10 +889,18 @@
       const modeBtn = x => h('button', { type: 'button', 'aria-pressed': String(cfg.mode === x.id), onclick: () => set('mode', x.id, 'session') },
         h('b', null, x.label), h('span', null, Q.mixed(Q.fill(x.desc))));
       const modeList = h('div', { class: 'mode-list' },
-        h('div', { class: 'mode-group-label' }, 'Read aloud · you mark yourself'),
-        Q.MODES.filter(x => x.kind === 'read').map(modeBtn),
-        h('div', { class: 'mode-group-label' }, 'Quiz · checked for you'),
-        Q.MODES.filter(x => x.kind === 'quiz').map(modeBtn));
+        h('div', { class: 'mode-group-label' }, 'Letters'),
+        Q.MODES.filter(x => x.unit === 'letters').map(modeBtn),
+        h('div', { class: 'mode-group-label' }, 'Words'),
+        Q.MODES.filter(x => x.unit === 'words').map(modeBtn));
+
+      const levelList = m.uses.includes('level') ? h('div', { class: 'field' },
+        h('span', { class: 'label' }, 'Level'),
+        h('div', { class: 'mode-list level-list' }, Q.WORD_LEVELS.map(L => h('button', { type: 'button', 'aria-pressed': String(wordLevel() === L.n), onclick: () => set('wLevel', L.n, 'session') },
+          h('span', { class: 'ar lv-ex' }, L.ex), h('b', null, `${L.label} · ${L.sub}`), h('span', null, L.desc))))) : null;
+      const lenSeg = m.uses.includes('wlen') ? h('div', { class: 'field' },
+        h('span', { class: 'label' }, 'Letters in a word'),
+        h('div', { class: 'seg' }, Q.WORD_LENGTHS.map(([v, label]) => h('button', { type: 'button', 'aria-pressed': String(cfg.wLen === v), onclick: () => set('wLen', v, 'session') }, label)))) : null;
 
       const markChips = m.uses.includes('marks') ? h('div', { class: 'field' },
         h('span', { class: 'label' }, 'Vowel marks'),
@@ -621,7 +923,7 @@
           h('span', { class: 'label' }, 'Letters'),
           h('div', { class: 'row', style: { gap: '4px' } },
             h('button', { class: 'btn ghost', type: 'button', style: small, onclick: () => { only = null; set('groups', allOn ? [] : Q.GROUPS.map(g => g.id)); } }, allOn ? 'None' : 'All'),
-            h('button', {
+            m.unit === 'words' ? null : h('button', {
               class: 'chip', type: 'button', 'aria-pressed': String(cfg.focus === 'weak'),
               title: 'Focus on your weak letters and the letters you mix them up with, within the groups below',
               onclick: () => { only = null; set('focus', cfg.focus === 'weak' ? 'all' : 'weak', 'session'); },
@@ -643,11 +945,11 @@
           h('span', { class: 'num' }, cfg[key]),
           h('button', { type: 'button', 'aria-label': 'More', onclick: () => set(key, Math.min(max, cfg[key] + 1)) }, '+')));
 
-      const size = m.uses.includes('words') ? stepper('Groups per row', 'words', 1, 4)
+      const size = m.uses.includes('words') ? stepper(m.uses.includes('level') ? 'Words per row' : 'Groups per row', 'words', 1, 4)
         : m.uses.includes('len') ? stepper('Letters per row', 'rowLen', 1, 8) : null;
 
       const rounds = h('div', { class: 'field' },
-        h('span', { class: 'label' }, isQuiz() ? 'Questions per session' : 'Rows per session'),
+        h('span', { class: 'label' }, isQuiz() ? (m.unit === 'words' ? 'Words per session' : 'Questions per session') : 'Rows per session'),
         h('div', { class: 'seg' }, ROUND_CHOICES.map(n => h('button', { type: 'button', 'aria-pressed': String(cfg.rounds === n), onclick: () => set('rounds', n, 'session') }, n))));
 
       const toggle = (label, key, title) => h('label', { class: 'toggle', title },
@@ -657,16 +959,19 @@
         h('span', { class: 'label' }, 'Transliteration'),
         Q.schemeSwitch(() => { renderSetup(); if (session && session.over) renderSummary(); else newRound(); }));
 
+      const letterRead = m.unit === 'letters' && !isQuiz();
       setupEl.replaceChildren(...[
-        h('div', { class: 'field' }, h('span', { class: 'label' }, 'Mode'), modeList),
+        levelList, lenSeg,
         markChips, groups,
         h('div', { class: 'row', style: { gap: '18px', alignItems: 'flex-end' } }, size, rounds),
         scheme,
         h('div', { class: 'stack', style: { gap: '8px' } },
-          toggle('Show weak letters more often', 'focusWeak', 'Letters you miss come up more'),
-          isQuiz() ? null : toggle('Mix in look-alikes', 'lookalikes', 'e.g. ب next to ت and ث'),
-          isQuiz() ? null : toggle('Show keyboard keys in answers', 'showKeys')),
+          toggle(isWords() ? 'Words with your weak letters more often' : 'Show weak letters more often', 'focusWeak', 'Letters you miss come up more'),
+          letterRead ? toggle('Mix in look-alikes', 'lookalikes', 'e.g. ب next to ت and ث') : null,
+          letterRead ? toggle('Show keyboard keys in answers', 'showKeys') : null),
+        h('div', { class: 'field' }, h('span', { class: 'label' }, 'All modes'), modeList),
       ].filter(Boolean));
+      renderModeBar();
     }
 
     /* ---------------- keyboard ---------------- */
@@ -685,6 +990,7 @@
       if (/^[1-9]$/.test(e.key) && round) {
         const i = Number(e.key) - 1;
         if (round.kind === 'quiz') answerQuiz(i);
+        else if (round.kind === 'wpick') answerWordPick(i);
         else toggleUnit(i);
       }
     }
