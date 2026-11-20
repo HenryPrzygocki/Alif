@@ -14,6 +14,7 @@ Read, listen and memorize the Quran, even if you don't read Arabic yet: every wo
 | **Reciters** | 23, grouped: for learning (Al-Ḥuṣarī's teaching recitation, Al-Minshāwī with children repeating after him), murattal, mujawwad, and other readings: Noreen Muḥammad Ṣiddīq in the riwāyah of ad-Dūrī ʿan Abī ʿAmr (whole surahs; the text shown is Ḥafṣ, so some words differ) |
 | **Today** | Where to continue, what to revise, and an optional Ramadan countdown |
 | **Alphabet → Practice** | Pick **Letters** or **Words**, then **Read aloud** (you say it, reveal, mark what you missed), **Pick the answer**, or **Type it**. Words are real words from the Quran, graded like the Iqra books: fatḥa only (Iqra 2), all vowels (3), tanwīn and sukūn (4), shadda and al- (5), any word (6), 2 to 6 letters long, each with its meaning and where it appears. Typed answers are checked loosely on spelling (ḥ or h, ā or aa, ʿ or nothing) but strictly on letters and vowels. Letters: read the sounds, letter names, and quizzes with look-alike choices. Practice stays within the letters you select. Transliteration in **English** (the default) or **Português (Brasil)**, Iqra style |
+| **Alphabet → Practice → Iqra book** | Your Iqra book, page by page, the way you read it with your teacher. Pick the book (1–6) and the page: the page shows its new letter or rule in red at the top, then rows to read from the right. Read a row aloud, check it, tap what you missed, and get the teacher's kind of hint (how the letter sounds, which letter it gets mixed up with). Finish the page fluently and go on to the next one, or read it again; bright readers can skip ahead. Every page you finish goes on your **performance card**, like the one at the back of the book. Pages follow the books' order (book 1: one new letter per page; book 2: joined letters, then long ā; book 3: kasra, ḍamma, long ī and ū; book 4: tanwīn, sukūn, qalqala; book 5: al-, stopping, shadda, ghunna; book 6: nūn rules, pause signs, Luqmān 12–19 and the end of Al-Baqarah). The rows are fresh every time: drills for books 1–2, real Quran words and phrases from book 3 on (`tools/build_iqra.py`). Pick and Type work on every page too |
 | **Alphabet → All letters** | All 28 letters + hamza by shape, with name, sound, pronunciation tip, forms, vowels and look-alikes |
 | **Alphabet → Keyboard** | Type Arabic with Latin keys on the [Lexilogos Quranic keyboard](https://www.lexilogos.com/keyboard/arabic_quranic.htm) layout. Every Latin letter types something Arabic |
 | **Progress** | Streak, surahs, practice calendar, letter mastery, mix-ups |
@@ -82,7 +83,6 @@ Then ▶ Hear buttons appear on the Letters page, after revealing a practice row
 ## Ideas for next modules
 
 - Long verses in parts (memorize Āyat al-Kursī phrase by phrase, split at the pause marks)
-- Pages laid out like the Iqra books, row by row
 - Tajwīd colour-coding
 - Works offline, as an installable app
 

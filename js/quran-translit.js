@@ -146,6 +146,9 @@
     if (L.silah) { L.v = null; L.long = false; return; }
     if (L.waqfA) { L.v = 'a'; L.long = true; return; }
     if (L.v && !L.long) L.v = null;
+    // a yāʾ after kasra (or wāw after ḍamma) that loses its vowel is just the long vowel: مَسَّنِيَ → massanī
+    const P = T[T.length - 2];
+    if (!L.v && !L.dbl && P && !P.long && !P.tan && ((L.c === 'yaa' && P.v === 'i') || (L.c === 'waaw' && P.v === 'u'))) { P.long = true; T.pop(); }
   }
 
   function render(T, scheme, wordStart) { return pieces(T, scheme, wordStart).join(''); }

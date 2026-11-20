@@ -45,16 +45,82 @@
     /* What (letters or words) and how (read aloud, pick, type): always in view */
     function renderModeBar() {
       const m = mode();
+      const units = [['letters', 'Letters'], ['words', 'Words']].concat(store.state.settings.iqraBook !== 0 || m.unit === 'iqra' ? [['iqra', 'Iqra book']] : []);
       const what = h('div', { class: 'seg seg-what', role: 'group', 'aria-label': 'What to practise' },
-        [['letters', 'Letters'], ['words', 'Words']].map(([u, label]) => h('button', { type: 'button', 'aria-pressed': String(m.unit === u), onclick: () => switchTo(u, m.how) }, label)));
-      const hows = [['read', 'Read aloud', 'Read'], ['pick', 'Pick the answer', 'Pick']].concat(m.unit === 'words' ? [['type', 'Type it', 'Type']] : []);
+        units.map(([u, label]) => h('button', { type: 'button', 'aria-pressed': String(m.unit === u), onclick: () => switchTo(u, m.how) }, label)));
+      const hows = [['read', 'Read aloud', 'Read'], ['pick', 'Pick the answer', 'Pick']].concat(m.unit !== 'letters' ? [['type', 'Type it', 'Type']] : []);
       const how = h('div', { class: 'seg', role: 'group', 'aria-label': 'How' },
         hows.map(([x, label, short]) => h('button', { type: 'button', 'aria-pressed': String(m.how === x), 'aria-label': label, onclick: () => switchTo(m.unit, x) },
           h('span', { class: 'lbl-long' }, label), h('span', { class: 'lbl-short', 'aria-hidden': 'true' }, short))));
       const level = isWords() ? h('label', { class: 'mode-level' }, h('span', { class: 'small muted' }, 'Level'),
         h('select', { class: 'input', 'aria-label': 'Word level', onchange: e => set('wLevel', Number(e.target.value), 'session') },
           Q.WORD_LEVELS.map(L => h('option', { value: L.n, selected: L.n === wordLevel() }, `${L.label} · ${L.sub}`)))) : null;
-      modeBar.replaceChildren(what, how, level);
+      modeBar.replaceChildren(what, how, level, m.unit === 'iqra' ? iqraPicker() : null);
+    }
+
+    /* ---------------- Iqra book: page by page ---------------- */
+    const isIqra = () => mode().unit === 'iqra';
+    const iqBook = () => Math.min(6, Math.max(1, store.state.settings.iqraBook || 1));
+    const iqPage = () => Math.min(Q.IQRA_BOOKS[iqBook()].pages, Math.max(1, parseInt(store.state.settings.iqraPage, 10) || 1));
+    function setIq(b, p) {
+      store.setSetting('iqraBook', b);
+      store.setSetting('iqraPage', p);
+      renderSetup();
+      startSession();
+    }
+    function stepPage(d) {
+      let b = iqBook(), p = iqPage() + d;
+      if (p > Q.IQRA_BOOKS[b].pages) { if (b === 6) return; b++; p = 1; }
+      if (p < 1) { if (b === 1) return; b--; p = Q.IQRA_BOOKS[b].pages; }
+      setIq(b, p);
+    }
+    function iqraPicker() {
+      const b = iqBook(), p = iqPage(), ls = Q.iqra.lesson(b, p);
+      return h('div', { class: 'iq-picker' },
+        h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': 'Previous page', disabled: b === 1 && p === 1, onclick: () => stepPage(-1) }, '‹'),
+        h('select', { class: 'input', 'aria-label': 'Iqra book', onchange: e => setIq(Number(e.target.value), 1) },
+          [1, 2, 3, 4, 5, 6].map(n => h('option', { value: n, selected: n === b }, 'Book ' + n))),
+        h('select', { class: 'input', 'aria-label': 'Page', onchange: e => setIq(b, Number(e.target.value)) },
+          Array.from({ length: ls.pages }, (_, i) => h('option', { value: i + 1, selected: i + 1 === p }, 'Page ' + (i + 1)))),
+        h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': 'Next page', disabled: b === 6 && p === ls.pages, onclick: () => stepPage(1) }, '›'),
+        h('span', { class: 'iq-pick-title' }, ls.title));
+    }
+    /* an Iqra item in the shape the pick and type rounds use */
+    function iqWrap(it) {
+      return {
+        iq: it, w: { ar: it.ar, ref: it.ref || '', m: it.m || '', f: 0 },
+        reading: { text: it.text, chunks: it.chunks.map(c => ({ text: c.text, letter: c.letter, vowel: c.vowel, toks: [] })), tokens: [] },
+        units: it.chunks.map(c => ({ letter: c.letter, vowel: c.vowel, text: c.text, sound: c.text, wrong: false })),
+      };
+    }
+    /* the teacher's word when something was read wrong: the letter's sound, and the one it gets mixed up with */
+    function iqHint(u) {
+      const ls = session.iq ? session.iq.lesson : session.iqLesson;
+      if (u && u.letter && Q.L[u.letter] && (ls.book <= 2 || !ls.say)) {
+        const l = Q.L[u.letter];
+        const pair = Q.iqra.PAIRS.find(pp => pp.includes(u.letter));
+        const other = pair ? Q.L[pair[0] === u.letter ? pair[1] : pair[0]] : null;
+        const said = other && !l.tip.includes(other.ch) ? [' Not ', other.name + ' ', h('span', { class: 'ar inline' }, other.ch), '.'] : null;
+        return [h('b', null, l.name + ' '), h('span', { class: 'ar inline' }, l.ch), ': ', Q.mixed(l.tip), said];
+      }
+      return ls.say;
+    }
+    function iqLog(entry) {
+      const st = store.state;
+      st.iqra = st.iqra || { log: [] };
+      st.iqra.log.push(Object.assign({ at: Date.now() }, entry));
+      if (st.iqra.log.length > 300) st.iqra.log = st.iqra.log.slice(-300);
+      store.save();
+    }
+    function performanceCard(max = 8) {
+      const log = ((store.state.iqra || {}).log || []).slice(-max).reverse();
+      if (!log.length) return null;
+      return h('div', { class: 'perf-card' },
+        h('div', { class: 'eyebrow' }, 'Your performance card'),
+        h('table', null, h('tbody', null, log.map(e => h('tr', null,
+          h('td', { class: 'num' }, Q.fmtDate(new Date(e.at), { month: 'short', day: 'numeric' })),
+          h('td', null, `Book ${e.b}, page ${e.p}`),
+          h('td', { class: e.w ? 'bad' : 'good' }, e.w ? `${e.w} to fix` : '✓ fluent'))))));
     }
     function switchTo(unit, how) {
       const cur = mode();
@@ -235,14 +301,14 @@
     function recordWord(item, wrongIdx, said) {
       store.recordRound({
         mode: cfg.mode,
-        units: item.units.map((u, j) => ({ letter: u.letter, vowel: u.vowel, wrong: wrongIdx.includes(j), said: wrongIdx.includes(j) ? said : undefined })),
+        units: item.units.map((u, j) => ({ letter: u.letter, vowel: u.vowel, wrong: wrongIdx.includes(j), said: wrongIdx.includes(j) ? said : undefined })).filter(u => u.letter && Q.L[u.letter]),
         revealMs: null, activeMs: performance.now() - round.shownAt,
       });
     }
     function scoreQuestion(wrong, item) {
       const ms = performance.now() - round.shownAt;
       session.n++; session.ms += Math.min(ms, 60000);
-      item.units.forEach(u => session.seen.add(u.letter));
+      item.units.forEach(u => { if (u.letter) session.seen.add(u.letter); });
       if (wrong) {
         session.w++; session.streak = 0;
         if (!session.missedWords.includes(item.w)) session.missedWords.push(item.w);
@@ -256,9 +322,9 @@
       round.picked = o;
       const wrong = !o.right;
       if (wrong) {
-        const at = o.at != null ? chunkOf(round.item, o.at) : 0;
+        const at = o.at != null ? chunkOf(round.item, o.at) : round.iq ? Math.max(0, round.item.units.findIndex(u => u.letter && u.letter === o.letter)) : 0;
         recordWord(round.item, [at], o.said);
-        if (o.said) session.missed.set(round.item.units[at].letter, (session.missed.get(round.item.units[at].letter) || 0) + 1);
+        if (o.said && round.item.units[at].letter) session.missed.set(round.item.units[at].letter, (session.missed.get(round.item.units[at].letter) || 0) + 1);
       } else recordWord(round.item, []);
       scoreQuestion(wrong, round.item);
       renderRound();
@@ -274,7 +340,7 @@
     function submitTyped(text) {
       if (!round || round.kind !== 'wtype' || round.result) return;
       round.typed = text;
-      const res = Q.words.check(round.item.w.ar, text);
+      const res = round.iq ? Q.iqra.check(round.item.iq, text, session.iqLesson) : Q.words.check(round.item.w.ar, text);
       if (res.empty) {
         const inp = stageEl.querySelector('.wtype input');
         if (inp) { inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); inp.focus(); }
@@ -288,7 +354,7 @@
       const wrong = !res.ok;
       const at = res.noLastVowel ? item.units.length - 1 : (res.at || 0);
       recordWord(item, wrong ? [at] : []);
-      if (wrong) session.missed.set(item.units[at].letter, (session.missed.get(item.units[at].letter) || 0) + 1);
+      if (wrong && item.units[at] && item.units[at].letter) session.missed.set(item.units[at].letter, (session.missed.get(item.units[at].letter) || 0) + 1);
       scoreQuestion(wrong, item);
       renderRound();
       showAnswer();
@@ -383,6 +449,43 @@
 
     function newRound() {
       clearTimeout(advanceTimer);
+      if (isIqra()) {
+        const mine = session;
+        if (!session.iqLesson) session.iqLesson = Q.iqra.lesson(iqBook(), iqPage());
+        if (cfg.mode === 'i-read') {
+          if (!session.iq) {
+            round = null; renderLoading('Opening the page…');
+            Q.iqra.pageFor(session.iqLesson).then(pg => {
+              if (session !== mine) return;
+              session.iq = pg; session.total = pg.rows.length; session.row = 0; session.iqWrong = pg.rows.map(() => new Set());
+              newRound();
+            }).catch(() => { if (session === mine) renderEmpty('load'); });
+            return;
+          }
+          const items = session.iq.rows[session.row];
+          round = { kind: 'iqrow', r: session.row, items, units: items.flatMap((it, k) => it.chunks.map(c => ({ letter: c.letter, vowel: c.vowel, text: c.text, sound: c.text, wrong: false, k }))) };
+        } else {
+          if (!session.iqItems) {
+            round = null; renderLoading('Opening the page…');
+            Q.iqra.items(session.iqLesson, cfg.rounds + 8).then(list => {
+              if (session !== mine) return;
+              if (!list.length) { renderEmpty('load'); return; }
+              session.iqItems = list; session.total = Math.min(cfg.rounds, list.length);
+              newRound();
+            }).catch(() => { if (session === mine) renderEmpty('load'); });
+            return;
+          }
+          const it = session.iqItems[session.done.length % session.iqItems.length];
+          const item = iqWrap(it);
+          round = cfg.mode === 'i-pick'
+            ? { kind: 'wpick', iq: true, item, options: Q.iqra.options(it, session.iqLesson, session.iqItems.filter(x => x !== it)), picked: null }
+            : { kind: 'wtype', iq: true, item, typed: '', result: null };
+        }
+        round.shownAt = performance.now();
+        round.revealed = false;
+        renderRound();
+        return;
+      }
       if (isWords()) {
         if (!Q.words.list) {
           round = null; renderLoading();
@@ -401,7 +504,7 @@
       renderRound();
     }
 
-    const readKind = () => round && (round.kind === 'row' || round.kind === 'joined' || round.kind === 'words');
+    const readKind = () => round && (round.kind === 'row' || round.kind === 'joined' || round.kind === 'words' || round.kind === 'iqrow');
     function reveal() {
       if (!round || round.revealed || !readKind()) return;
       round.revealed = true;
@@ -417,14 +520,15 @@
       const activeMs = performance.now() - round.shownAt;
       store.recordRound({
         mode: cfg.mode,
-        units: round.units.map(u => ({ letter: u.letter, vowel: u.vowel, wrong: u.wrong, said: u.said })),
+        units: round.units.filter(u => u.letter && Q.L[u.letter]).map(u => ({ letter: u.letter, vowel: u.vowel, wrong: u.wrong, said: u.said })),
         revealMs: round.revealMs, activeMs,
       });
       const wrong = round.units.filter(u => u.wrong);
-      round.units.forEach(u => session.seen.add(u.letter));
+      round.units.forEach(u => { if (u.letter) session.seen.add(u.letter); });
+      if (round.kind === 'iqrow') { round.units.forEach(u => { if (u.wrong) session.iqWrong[round.r].add(u.k); }); session.row++; }
       session.n += round.units.length; session.w += wrong.length; session.ms += Math.min(activeMs, 90000);
       if (round.revealMs < 60000) { session.rMs += round.revealMs; session.rUnits += round.units.length; }
-      wrong.forEach(u => session.missed.set(u.letter, (session.missed.get(u.letter) || 0) + 1));
+      wrong.forEach(u => { if (u.letter) session.missed.set(u.letter, (session.missed.get(u.letter) || 0) + 1); });
       if (round.kind === 'words') round.words.forEach(it => { if (it.units.some(u => u.wrong) && !session.missedWords.includes(it.w)) session.missedWords.push(it.w); });
       session.done.push(wrong.length ? 'miss' : 'done');
       advance();
@@ -516,6 +620,7 @@
     function renderRound() {
       renderTop();
       stageEl.style.setProperty('--glyph-size', glyphSize(round.units ? round.units.length : 1));
+      if (round.kind === 'iqrow') { renderIqraPage(); renderActions(); return; }
       if (round.kind === 'row') {
         const wrap = h('div', { class: 'row-units' + (round.revealed ? ' revealed' : '') });
         round.units.forEach((u, i) => {
@@ -574,9 +679,51 @@
       renderActions();
     }
 
+    /* The Iqra page, like the book: the new letters in red at the top, then the rows.
+       Rows you read keep their marks, the current one is open, the next ones wait. */
+    function renderIqraPage() {
+      const pg = session.iq, ls = pg.lesson;
+      const head = h('div', { class: 'iq-head' },
+        h('div', { class: 'iq-show', lang: 'ar', dir: 'rtl' }, ls.show),
+        h('div', { class: 'iq-title' }, h('b', null, ls.title), h('span', { class: 'small muted' }, `Iqra ${ls.book} · page ${ls.page}`)),
+        ls.say ? h('p', { class: 'iq-say' }, Q.mixed(ls.say)) : null);
+      const rows = pg.rows.map((items, r) => {
+        const state = r < round.r ? 'done' : r === round.r ? 'now' : 'later';
+        const el = h('div', { class: 'iq-row ' + state, 'data-row': r },
+          h('div', { class: 'iq-items', dir: 'rtl' }, items.map((it, k) => iqItemEl(it, r, k, state))));
+        if (state === 'now' && round.revealed) {
+          const firstWrong = round.units.find(u => u.wrong);
+          el.append(h('div', { class: 'iq-hint' + (firstWrong ? ' on' : '') }, firstWrong ? iqHint(firstWrong) : 'Tap what you read wrong, then go on.'));
+        }
+        return el;
+      });
+      stageEl.replaceChildren(h('div', { class: 'iq-page kind-' + ls.kind }, head, h('div', { class: 'iq-rows' }, rows)));
+      // keep the row you are reading in view
+      requestAnimationFrame(() => {
+        const now = stageEl.querySelector('.iq-row.now');
+        if (!now) return;
+        const b = now.getBoundingClientRect();
+        if (b.top < 70 || b.bottom > window.innerHeight - 160) now.scrollIntoView({ block: 'center', behavior: round.r ? 'smooth' : 'auto' });
+      });
+    }
+    function iqItemEl(it, r, k, state) {
+      const ar = h('span', { class: 'iq-ar', lang: 'ar' }, it.segs.map(sg => (sg.hl ? h('span', { class: 'hl' }, sg.t) : sg.t)));
+      let below = null;
+      const missed = state === 'done' && session.iqWrong[r].has(k);
+      if (state === 'now' && round.revealed) {
+        below = h('span', { class: 'iq-chips', dir: 'ltr' }, round.units.map((u, i) => (u.k === k
+          ? h('button', { type: 'button', class: 'syl' + (u.wrong ? ' wrong' : ''), 'aria-label': `${u.text}: ${u.wrong ? 'marked wrong' : 'marked right'}`, onclick: () => toggleUnit(i) }, h('b', null, u.text))
+          : null)));
+      } else if (state === 'done') {
+        below = h('span', { class: 'iq-tr' }, it.text);
+      }
+      return h('div', { class: 'iq-item' + (missed ? ' missed' : '') + (it.verse ? ' verse' : '') }, ar, below);
+    }
+
     /* meaning and where the word is from, under a revealed word */
     function wordMeta(item, show = true) {
       if (!show) return h('div', { class: 'wmeta hide', 'aria-hidden': 'true' }, h('span', { class: 'wm' }, ' '));
+      if (!item.w.ref) return item.w.m ? h('div', { class: 'wmeta' }, h('span', { class: 'wm' }, '“' + item.w.m + '”')) : null;
       const [sn, vn] = item.w.ref.split(':').map(Number);
       const meta = Q.quran.meta(sn);
       return h('div', { class: 'wmeta' },
@@ -604,15 +751,21 @@
       const item = round.item, p = round.picked;
       if (!p) return h('div', { class: 'feedback' }, ' ');
       if (p.right) return h('div', { class: 'feedback good' }, h('div', null, 'Right', session.streak >= 3 ? ` · ${session.streak} in a row` : ''), readingChips(item), wordMeta(item));
-      const at = p.at != null ? chunkOf(item, p.at) : -1;
+      const at = p.at != null ? chunkOf(item, p.at) : round.iq && p.letter ? item.units.findIndex(u => u.letter === p.letter) : -1;
       let why = null;
-      if (p.said) {
+      if (round.iq && p.length) {
+        why = 'Long or short: ' + (p.text.length > item.reading.text.length ? 'there is no long vowel there.' : 'a long vowel is held for two counts.');
+      } else if (round.iq && p.why === 'rule') {
+        why = Q.mixed(session.iqLesson.say);
+      } else if (round.iq && p.other) {
+        why = [`“${p.text}” is `, p.ar ? h('span', { class: 'ar inline' }, p.ar) : 'another one', '.'];
+      } else if (p.said && at >= 0 && Q.L[item.units[at].letter]) {
         const a = Q.L[item.units[at].letter], b = Q.L[p.said];
         why = [`“${p.text}” would be `, h('span', { class: 'ar inline' }, p.ar), `, with ${b.name} `, h('span', { class: 'ar inline' }, b.ch), `. Here it is ${a.name} `, h('span', { class: 'ar inline' }, a.ch), '.'];
       } else if (p.saidVowel) {
         const V = { a: 'fatḥa (a)', i: 'kasra (i)', u: 'ḍamma (u)' };
         why = [`“${p.text}” would be `, h('span', { class: 'ar inline' }, p.ar), `. Check the vowel: it is a ${V[p.vowel]}, not a ${V[p.saidVowel]}.`];
-      } else why = [`“${p.text}” is a different word: `, h('span', { class: 'ar inline' }, p.ar), '.'];
+      } else why = p.ar ? [`“${p.text}” is a different word: `, h('span', { class: 'ar inline' }, p.ar), '.'] : null;
       return h('div', { class: 'feedback bad' }, h('div', null, 'It reads “', item.reading.text, '”'), readingChips(item, at), h('div', { class: 'tip' }, why), wordMeta(item));
     }
 
@@ -641,12 +794,23 @@
           readingChips(item), wordMeta(item));
       }
       if (res.gaveUp) return h('div', { class: 'feedback bad' }, h('div', null, 'It reads “', item.reading.text, '”'), readingChips(item), wordMeta(item));
+      if (res.length) {
+        return h('div', { class: 'feedback bad' }, h('div', null, 'Long or short?'),
+          h('div', { class: 'tip' }, 'It reads ', h('b', null, item.reading.text), '. A long vowel (ā ī ū, type aa ii uu) is held for two counts; a short one is not. In the Iqra books, the wrong length counts as a mistake.'),
+          readingChips(item, res.at), wordMeta(item));
+      }
+      if (round.iq && item.iq.phrase) {
+        return h('div', { class: 'feedback bad' }, h('div', null, 'It reads “', item.reading.text, '”'),
+          h('div', { class: 'tip' }, res.rule ? ['That is how it reads without this page’s rule. ', Q.mixed(session.iqLesson.say)] : Q.mixed(session.iqLesson.say)),
+          wordMeta(item));
+      }
       if (res.noLastVowel) {
         return h('div', { class: 'feedback bad' }, h('div', null, 'Almost: read the last vowel too'),
           h('div', { class: 'tip' }, 'It reads ', h('b', null, item.reading.text), '. Until the lessons on stopping, every vowel is read, the last one too.'),
           readingChips(item, item.units.length - 1), wordMeta(item));
       }
       const u = item.units[res.at] || item.units[0];
+      if (!u) return h('div', { class: 'feedback bad' }, h('div', null, 'It reads “', item.reading.text, '”'));
       const V = { a: 'fatḥa', i: 'kasra', u: 'ḍamma', an: 'tanwīn', in: 'tanwīn', un: 'tanwīn' };
       const l = Q.L[u.letter];
       return h('div', { class: 'feedback bad' },
@@ -744,6 +908,15 @@
         hint = round.picked
           ? [h('span', null, round.wrong ? 'Take a look, then press Space for the next one.' : 'Moving on…')]
           : [h('span', null, 'Press ', h('kbd', { class: 'key' }, '1'), '–', h('kbd', { class: 'key' }, String(round.options.length)), ' or click an answer')];
+      } else if (round.kind === 'iqrow' && !round.revealed) {
+        main = h('button', { class: 'btn primary lg', type: 'button', onclick: reveal }, 'Check the row', h('kbd', null, 'Space'));
+        hint = [h('span', null, `Row ${round.r + 1} of ${session.total}: read it out loud, from the right.`)];
+        extra = h('button', { class: 'btn ghost', type: 'button', title: 'Reading it well? Go on without finishing this page', onclick: () => { finishSession(false); stepPage(1); } }, 'Skip to next page');
+      } else if (round.kind === 'iqrow') {
+        const wrongN = round.units.filter(u => u.wrong).length;
+        const lastRow = round.r >= session.total - 1;
+        main = h('button', { class: 'btn primary lg', type: 'button', onclick: next }, lastRow ? 'Finish the page' : wrongN ? `Next row · ${wrongN} to fix` : 'Next row', h('kbd', null, 'Space'));
+        hint = [h('span', null, `Row ${round.r + 1} of ${session.total}`)];
       } else if (!round.revealed) {
         main = h('button', { class: 'btn primary lg', type: 'button', onclick: reveal }, 'Reveal', h('kbd', null, 'Space'));
         hint = [h('span', null, 'Say each one out loud, starting from the right.')];
@@ -758,8 +931,34 @@
       }
       actionsEl.replaceChildren(h('div', { class: 'hint' }, hint),
         h('div', { class: 'row' },
-          h('button', { class: 'btn ghost', type: 'button', onclick: () => { finishSession(true); round = null; } }, 'End session'),
+          round.kind === 'iqrow' ? null : h('button', { class: 'btn ghost', type: 'button', onclick: () => { finishSession(true); round = null; } }, 'End session'),
           extra, main));
+    }
+
+    /* The page is read: how it went, what to fix, and on to the next page (or the same one again) */
+    function renderIqraSummary() {
+      session.over = true;
+      const ls = session.iq.lesson;
+      const all = session.iq.rows.flat();
+      const missed = session.iq.rows.flatMap((items, r) => items.filter((it, k) => session.iqWrong[r].has(k)));
+      if (!session.logged) { iqLog({ b: ls.book, p: ls.page, n: all.length, w: missed.length }); session.logged = true; }
+      const fluent = missed.length === 0, close = missed.length <= 2;
+      const lastPage = ls.page >= ls.pages;
+      const nextLabel = lastPage ? (ls.book < 6 ? `Start book ${ls.book + 1}` : 'Read the Quran') : 'Next page';
+      const goNext = () => { if (lastPage && ls.book === 6) { Q.go('surahs'); return; } stepPage(1); };
+      stageTop.replaceChildren(h('span', { class: 'eyebrow' }, `Iqra ${ls.book} · page ${ls.page} · done`), h('div', { class: 'row' }, optionsButton()));
+      stageEl.style.removeProperty('--glyph-size');
+      stageEl.replaceChildren(h('div', { class: 'summary iq-summary' },
+        h('div', { class: 'big' }, fluent ? 'Fluent and correct' : `${missed.length} to fix`),
+        h('p', null, fluent
+          ? (ls.test ? (ls.book < 6 ? `Book ${ls.book} passed. Mā shāʾ Allāh! Go on to book ${ls.book + 1}.` : 'All six books done. Mā shāʾ Allāh! Now read juzʾ 1 and 2 with a teacher, and start learning tajwīd.') : 'Mā shāʾ Allāh. On to the next page.')
+          : close ? 'Almost. Read the page again, slowly but correctly, then go on.' : 'Read the page again until it is fluent. Repeating is how it sticks.'),
+        missed.length ? h('div', { class: 'missed' }, missed.slice(0, 12).map(it => h('span', { class: 'miss-chip word' }, h('span', { class: 'ar' }, it.ar), h('b', null, it.text)))) : null,
+        performanceCard(6)));
+      actionsEl.replaceChildren(h('div', { class: 'hint' }, 'Saved to your performance card.'),
+        h('div', { class: 'row' },
+          h('button', { class: 'btn' + (fluent ? '' : ' primary lg'), type: 'button', onclick: () => startSession() }, 'Read it again'),
+          h('button', { class: 'btn' + (fluent ? ' primary lg' : ' ghost'), type: 'button', onclick: goNext }, nextLabel + ' →', fluent ? h('kbd', null, 'Space') : null)));
     }
 
     function renderSummaryTop() {
@@ -767,6 +966,7 @@
     }
 
     function renderSummary() {
+      if (session.mode === 'i-read' && session.iq) { renderIqraSummary(); return; }
       session.over = true;
       const acc = session.n ? 1 - session.w / session.n : null;
       const missed = [...session.missed.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id);
@@ -851,15 +1051,21 @@
         h('div', { class: 'row' }, h('button', { class: 'btn primary lg', type: 'button', onclick: beginAfterIntro }, 'Start', h('kbd', null, 'Space'))));
     }
 
-    function renderLoading() {
+    function renderLoading(text) {
       stageTop.replaceChildren(h('span', { class: 'eyebrow' }, mode().label), h('div', { class: 'row' }, optionsButton()));
       stageEl.style.removeProperty('--glyph-size');
-      stageEl.replaceChildren(h('p', { class: 'empty' }, 'Loading words from the Quran…'));
+      stageEl.replaceChildren(h('p', { class: 'empty' }, text || 'Loading words from the Quran…'));
       actionsEl.replaceChildren();
     }
     function renderEmpty(why) {
       stageTop.replaceChildren(h('span', { class: 'eyebrow' }, mode().label), h('div', { class: 'row' }, optionsButton()));
       const f = focusIds();
+      if (isIqra()) {
+        stageEl.replaceChildren(h('div', { class: 'summary' }, h('h2', null, 'Could not open the page'), h('p', { class: 'muted' }, 'Check your connection and try again.'),
+          h('button', { class: 'btn', type: 'button', onclick: () => startSession() }, 'Try again')));
+        actionsEl.replaceChildren();
+        return;
+      }
       if (isWords()) {
         stageEl.replaceChildren(h('div', { class: 'summary' }, why === 'load'
           ? [h('h2', null, 'Could not load the words'), h('p', { class: 'muted' }, 'Check your connection and try again.'), h('button', { class: 'btn', type: 'button', onclick: () => startSession() }, 'Try again')]
@@ -892,7 +1098,9 @@
         h('div', { class: 'mode-group-label' }, 'Letters'),
         Q.MODES.filter(x => x.unit === 'letters').map(modeBtn),
         h('div', { class: 'mode-group-label' }, 'Words'),
-        Q.MODES.filter(x => x.unit === 'words').map(modeBtn));
+        Q.MODES.filter(x => x.unit === 'words').map(modeBtn),
+        h('div', { class: 'mode-group-label' }, 'Iqra book'),
+        Q.MODES.filter(x => x.unit === 'iqra').map(modeBtn));
 
       const levelList = m.uses.includes('level') ? h('div', { class: 'field' },
         h('span', { class: 'label' }, 'Level'),
@@ -960,6 +1168,19 @@
         Q.schemeSwitch(() => { renderSetup(); if (session && session.over) renderSummary(); else newRound(); }));
 
       const letterRead = m.unit === 'letters' && !isQuiz();
+      if (m.unit === 'iqra') {
+        // an Iqra page brings its own letters and rules: just the length of pick and type rounds, the spelling, your card
+        const b = iqBook();
+        setupEl.replaceChildren(...[
+          h('div', { class: 'field' }, h('span', { class: 'label' }, `Iqra ${b}`), h('p', { class: 'small muted' }, Q.IQRA_BOOKS[b].title + '. Pick the page your teacher is on: each page has the same letters and rules as the book, with fresh rows every time.')),
+          isQuiz() ? rounds : null,
+          scheme,
+          performanceCard(12) || h('p', { class: 'small muted' }, 'Pages you finish show up here, like the performance card at the back of the book.'),
+          h('div', { class: 'field' }, h('span', { class: 'label' }, 'All modes'), modeList),
+        ].filter(Boolean));
+        renderModeBar();
+        return;
+      }
       setupEl.replaceChildren(...[
         levelList, lenSeg,
         markChips, groups,
@@ -982,6 +1203,7 @@
       if (e.key === ' ' || e.key === 'Enter') {
         e.preventDefault();
         if (session && session.intro) { beginAfterIntro(); return; }
+        if (!round && session && session.over && session.mode === 'i-read') { const b = actionsEl.querySelector('.btn.primary.lg'); if (b) b.click(); return; }
         if (!round) { startSession(); return; }
         next();
         return;

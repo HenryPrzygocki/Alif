@@ -16,7 +16,7 @@
     const book = h('select', { id: 'set-book', class: 'input', onchange: e => { Q.store.setSetting('iqraBook', Number(e.target.value)); } },
       Q.IQRA.map(b => h('option', { value: b.n, selected: b.n === set.iqraBook }, `Iqra ${b.n} · ${b.title}`)),
       h('option', { value: 0, selected: set.iqraBook === 0 }, 'Not using Iqra (hide the Iqra path)'));
-    const page = h('input', { id: 'set-page', class: 'input', type: 'text', value: set.iqraPage || '', placeholder: 'e.g. page 14', oninput: e => Q.store.setSetting('iqraPage', e.target.value) });
+    const page = h('input', { id: 'set-page', class: 'input num', type: 'number', min: 1, max: 32, value: parseInt(set.iqraPage, 10) || '', placeholder: 'e.g. 14', oninput: e => Q.store.setSetting('iqraPage', parseInt(e.target.value, 10) || '') });
     const goal = h('input', { id: 'set-goal', class: 'input num', type: 'number', min: 20, max: 2000, step: 10, value: set.goal, onchange: e => { const v = Math.max(20, Math.min(2000, Number(e.target.value) || 150)); e.target.value = v; Q.store.setSetting('goal', v); } });
     const ram = h('input', { id: 'set-ramadan', class: 'input', type: 'date', value: set.ramadan || '', onchange: e => { Q.store.setSetting('ramadan', e.target.value); Q.toast(e.target.value ? 'Ramadan date saved' : 'Using the calendar date'); } });
 
@@ -71,7 +71,7 @@
         h('section', { class: 'card stack' },
           h('h2', null, 'Your learning'),
           field('Iqra book you are on', 'set-book', book),
-          field('Where you are in it', 'set-page', page, 'A note for yourself, like the page your teacher left you on.'),
+          field('Page', 'set-page', page, 'The page your teacher left you on. Alphabet → Practice → Iqra book opens it.'),
           field('Daily goal (letters read)', 'set-goal', goal, 'A row of 4 letters counts as 4. 150 is about 10 minutes.'),
           h('div', { class: 'field' }, h('span', { class: 'label' }, 'Ramadan countdown'), countdown,
             h('p', { class: 'small muted' }, 'Days until Ramadan, on Today and in the menu.')),

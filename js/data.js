@@ -247,14 +247,14 @@
     { id: 'maddah', mark: M.maddah, name: 'Madda', key: '=~', sound: 'long', what: 'A wavy line. Stretch the sound longer than normal.' },
   ];
 
-  /* The six Iqra volumes, summarised. Editions vary a little. */
+  /* The six Iqra books (English edition). Each page's lesson is in js/iqra.js. */
   Q.IQRA = [
-    { n: 1, title: 'Single letters with fatḥa', covers: 'Every letter read with fatḥa: أَ بَ تَ … read as {alif:a}, {baa:a}, {taa:a}. No letter names, just sounds.', mode: 'sounds', marks: ['a'] },
-    { n: 2, title: 'Joined letters and long a', covers: 'Letters joined into words, with fatḥa. The long "aa" made by alif.', mode: 'joined', marks: ['a'] },
-    { n: 3, title: 'Kasra and ḍamma', covers: 'The i and u vowels, then long ee (ي) and oo (و).', mode: 'sounds', marks: ['a', 'i', 'u'] },
-    { n: 4, title: 'Tanwīn and sukūn', covers: 'an / in / un, letters with sukūn, and the bouncing qalqala letters.', mode: 'sounds', marks: ['a', 'i', 'u', 'an', 'in', 'un'] },
-    { n: 5, title: 'Shadda, al- and stopping', covers: 'Shadda, the two kinds of al- (moon and sun letters), the name Allah, and how to stop at the end of a verse.', mode: 'joined', marks: ['a', 'i', 'u', 'an', 'in', 'un'] },
-    { n: 6, title: 'Tajwīd and real verses', covers: 'Noon sākin and tanwīn rules, the long madd, the opening letters of some sūrahs, and reading Quranic verses.', mode: 'joined', marks: ['a', 'i', 'u', 'an', 'in', 'un'] },
+    { n: 1, title: 'Single letters with fatḥa' },
+    { n: 2, title: 'Joined letters and long ā' },
+    { n: 3, title: 'Kasra, ḍamma, long ī and ū' },
+    { n: 4, title: 'Tanwīn, sukūn and qalqala' },
+    { n: 5, title: 'Al-, stopping, shadda and ghunna' },
+    { n: 6, title: 'Nūn rules, pause signs and verses' },
   ];
 
   /* Practice modes
@@ -271,9 +271,12 @@
     { id: 'w-pick', unit: 'words', how: 'pick', kind: 'quiz', label: 'Words: pick the reading', short: 'Words pick', desc: 'See a word, choose how it reads.', uses: ['level', 'wlen'] },
     { id: 'w-type', unit: 'words', how: 'type', kind: 'quiz', label: 'Words: type the reading', short: 'Words type', desc: 'See a word, type how it sounds. Spelling can be rough.', uses: ['level', 'wlen'] },
     { id: 'joined', unit: 'words', how: 'read', kind: 'read', label: 'Letter drills', short: 'Drills', desc: 'Made-up joined groups, Iqra 2 style: {baa:a}-{taa:a}-{thaa:a}.', uses: ['marks', 'words'], sound: true },
+    { id: 'i-read', unit: 'iqra', how: 'read', kind: 'read', label: 'Iqra: read the page', short: 'Iqra', desc: 'Your Iqra book, page by page. Read each row, check it, mark what you missed.', uses: ['iqra'] },
+    { id: 'i-pick', unit: 'iqra', how: 'pick', kind: 'quiz', label: 'Iqra: pick the reading', short: 'Iqra pick', desc: 'From your Iqra page: choose how it reads.', uses: ['iqra'] },
+    { id: 'i-type', unit: 'iqra', how: 'type', kind: 'quiz', label: 'Iqra: type the reading', short: 'Iqra type', desc: 'From your Iqra page: type how it sounds.', uses: ['iqra'] },
   ];
   /* the two choices on top of the practice page: what (letters / words) and how (read / pick / type) */
-  Q.MODE_FOR = { letters: { read: 'sounds', pick: 'q-sound' }, words: { read: 'w-read', pick: 'w-pick', type: 'w-type' } };
+  Q.MODE_FOR = { letters: { read: 'sounds', pick: 'q-sound' }, words: { read: 'w-read', pick: 'w-pick', type: 'w-type' }, iqra: { read: 'i-read', pick: 'i-pick', type: 'i-type' } };
   Q.MODE = Object.fromEntries(Q.MODES.map(m => [m.id, m]));
 
   /* Arabic fonts the user can switch between. */

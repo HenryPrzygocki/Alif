@@ -26,6 +26,7 @@
       sessions: [],    // { t, mode, n, w, ms }
       draft: '',
       quran: freshQuran(),
+      iqra: { log: [] },   // pages read in Iqra mode: { b, p, n, w, at }
     };
   }
   function freshQuran() {
@@ -49,6 +50,7 @@
     out.quran = Object.assign(freshQuran(), q);
     out.quran.prefs = Object.assign(freshQuran().prefs, q.prefs || {});
     out.quran.done = Object.assign({}, q.done || {});
+    out.iqra = { log: ((saved.iqra || {}).log || []).slice(-300) };
     // before line-by-line memorizing, a verse only counted after two spaced reviews; count what you already learned
     if (!out.quran.memV1) { Object.values(out.quran.v).forEach(r => { if (!r.mem) r.mem = r.last || Date.now(); }); out.quran.memV1 = true; }
     return out;

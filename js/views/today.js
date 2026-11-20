@@ -91,7 +91,7 @@
         weak.length ? h('button', { class: 'btn', type: 'button', onclick: () => { Q.store.setPractice('focus', 'weak'); Q.go('practice'); } }, 'Practise the tricky ones') : null));
 
     const tools = h('section', { class: 'card tools-row' },
-      !usesLetters ? h('a', { href: '#practice' }, h('b', null, 'Learn to read Arabic'), h('span', { class: 'small muted' }, 'Letters, then real words from the Quran, the Iqra way')) : null,
+      iqraLink() || (!usesLetters ? h('a', { href: '#practice' }, h('b', null, 'Learn to read Arabic'), h('span', { class: 'small muted' }, 'Letters, then real words from the Quran, the Iqra way')) : null),
       h('a', { href: '#review' }, h('b', null, 'Revise'), h('span', { class: 'small muted' }, 'Recite surahs you know')),
       h('a', { href: '#progress' }, h('b', null, 'Your progress'), h('span', { class: 'small muted' }, 'Streak, surahs and stats')));
 
@@ -113,6 +113,16 @@
       tools,
       strip));
   };
+  /* Your Iqra book and page, once you have used the Iqra pages (or noted a page in Setup) */
+  function iqraLink() {
+    const st = Q.store.state;
+    const b = st.settings.iqraBook;
+    const p = parseInt(st.settings.iqraPage, 10) || 0;
+    if (!b || !Q.iqra || (!p && !((st.iqra || {}).log || []).length)) return null;
+    const ls = Q.iqra.lesson(b, p || 1);
+    return h('a', { href: '#practice', onclick: () => { Q.store.setPractice('mode', 'i-read'); } },
+      h('b', null, `Iqra ${ls.book} · page ${ls.page}`), h('span', { class: 'small muted' }, `${ls.title}. Pick up where your teacher left you`));
+  }
   /* First visit: what this is, where to begin, and where progress is kept. Goes away once dismissed. */
   function welcomeCard() {
     const st = Q.store.state;

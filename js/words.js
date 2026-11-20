@@ -94,19 +94,21 @@
   const HEAVY = new Set(['khaa', 'Saad', 'Daad', 'Taa', 'Zaa', 'ghayn', 'qaaf', 'raa']);
   const alt = arr => arr.length === 1 ? arr[0] : '(?:' + arr.join('|') + ')';
 
+  /* strict: true for everything, or { cons, len, dbl } to be strict on spelling, vowel length, doubled letters */
   function tokRe(t, strict, dropVowel) {
+    const S = typeof strict === 'object' ? strict : { cons: strict, len: strict, dbl: strict };
     let re = '';
     if (t.c) {
-      const c = alt((strict && CONS_STRICT[t.c]) || CONS[t.c] || ['']);
-      if (t.sun && !strict) re += 'l?';
-      re += t.dbl ? (strict ? c + c : c + c + '?') : c;
+      const c = alt((S.cons && CONS_STRICT[t.c]) || CONS[t.c] || ['']);
+      if (t.sun && !S.cons) re += 'l?';
+      re += t.dbl ? (S.dbl ? c + c : c + c + '?') : c;
     }
     if (t.v && !dropVowel) {
       const heavy = t.c && HEAVY.has(t.c);
       const A = heavy ? '[ao]' : 'a';
       if (t.tan) re += { a: A, i: '[ie]', u: '[uo]' }[t.v] + 'n';
       else if (t.helper) re += { a: '[ae]', i: '[ie]', u: '[uo]' }[t.v];
-      else if (strict) re += t.long ? { a: heavy ? '(?:aa|oo)' : 'aa', i: '(?:ii|ee|iy)', u: '(?:uu|oo|ou|uw)' }[t.v] : { a: A, i: '[ie]', u: '[uo]' }[t.v];
+      else if (S.len) re += t.long ? { a: heavy ? '(?:aa|oo)' : 'aa', i: '(?:ii|ee|iy)', u: '(?:uu|oo|ou|uw)' }[t.v] : { a: A, i: '[ie]', u: '[uo]' }[t.v];
       else re += { a: heavy ? '[ao]{1,2}' : 'a{1,2}', i: '[ie]{1,2}y?', u: '[uo]{1,2}w?' }[t.v];
     }
     return re;
@@ -117,14 +119,26 @@
       .normalize('NFD').replace(/[̀-ͯ]/g, '')
       .replace(/[ʿʾ'’‘`´"\-\s.,·_23]/g, '');
   }
-  function check(ar, typed) {
+  /* opts.length: long and short vowels must be right (the Iqra books treat a wrong length as a real mistake) */
+  function check(ar, typed, opts = {}) {
     const r = read(ar);
     const t = norm(typed);
     if (!t) return { ok: false, empty: true, reading: r };
     const T = r.tokens;
     const build = (strict, upto = T.length, dropLast = false) => T.slice(0, upto).map((tok, i) => tokRe(tok, strict, dropLast && i === T.length - 1)).join('');
     if (new RegExp('^' + build(true) + '$').test(t)) return { ok: true, exact: true, reading: r };
-    if (new RegExp('^' + build(false) + '$').test(t)) return { ok: true, exact: false, reading: r };
+    if (new RegExp('^' + build(false) + '$').test(t)) {
+      if (opts.length && T.some(x => x.long) && !new RegExp('^' + build({ cons: false, len: true, dbl: false }) + '$').test(t)) {
+        // which group of sounds has the wrong length
+        let at = 0;
+        for (let k = 1; k <= r.chunks.length; k++) {
+          const upto = Math.max(...r.chunks[k - 1].toks) + 1;
+          if (new RegExp('^' + build({ cons: false, len: true, dbl: false }, upto)).test(t)) at = k; else break;
+        }
+        return { ok: false, length: true, at: Math.min(at, r.chunks.length - 1), reading: r };
+      }
+      return { ok: true, exact: false, reading: r };
+    }
     const last = T[T.length - 1];
     if (last && last.v && !last.long && new RegExp('^' + build(false, T.length, true) + '$').test(t)) return { ok: false, noLastVowel: true, reading: r };
     // the first group of sounds that did not match
@@ -176,5 +190,5 @@
     return Q.shuffle(opts);
   }
 
-  Q.words = { load, pool, read, check, options, norm, get list() { return list; } };
+  Q.words = { load, pool, read, check, options, norm, LETTER, get list() { return list; } };
 })(window.Q = window.Q || {});
