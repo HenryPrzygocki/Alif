@@ -1135,3 +1135,55 @@ dialog.sheet::backdrop { background: rgba(10, 25, 20, .45); }
   .iq-picker { width: 100%; }
   .iq-pick-title { width: 100%; }
 }
+
+/* ---------- reading: the mushaf view ---------- */
+.read-bar { display: flex; gap: 8px 14px; align-items: center; flex-wrap: wrap; }
+.read-bar .hint-line { margin: 0; flex: 1 1 260px; }
+.size-btns .btn { font-weight: 700; min-width: 40px; }
+.mushaf {
+  --mushaf-base: clamp(24px, 6.4vw, 34px);
+  background: var(--sheet); border: 1px solid var(--line); border-radius: var(--r);
+  padding: 22px clamp(14px, 4vw, 44px) 26px; box-shadow: var(--shadow);
+}
+.mushaf-title { text-align: center; margin: 0 0 6px; }
+.mushaf-title span {
+  display: inline-block; font-family: var(--f-quran); font-size: calc(var(--mushaf-base) * var(--mushaf-scale, 1) * .95); line-height: 1.9;
+  padding: 0 34px; border: 1px solid var(--gold); border-radius: 999px; color: var(--ink); background: var(--gold-soft);
+}
+.mushaf-basmala { text-align: center; font-family: var(--f-quran); font-size: calc(var(--mushaf-base) * var(--mushaf-scale, 1)); line-height: 2.1; margin-bottom: 4px; }
+.mushaf-text {
+  font-family: var(--f-quran); font-size: calc(var(--mushaf-base) * var(--mushaf-scale, 1)); line-height: 2.25;
+  text-align: justify; text-align-last: center; color: var(--ink); word-spacing: .02em;
+}
+.mushaf .qverse { cursor: pointer; border-radius: 6px; transition: background .25s; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.mushaf .qverse:hover { background: var(--accent-soft); }
+.mushaf .qverse.current { background: var(--gold-soft); }
+.mushaf .qw { display: inline; padding: 0; border: 0; background: none; transition: color .15s; }
+.mushaf .qw.now { color: var(--accent); }
+.mushaf .ayah { font-family: var(--f-quran); color: var(--gold); white-space: nowrap; }
+.surah-nav { display: flex; justify-content: space-between; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+.vcard { display: grid; gap: 6px; padding: 10px 12px; margin-bottom: 8px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--paper, var(--sheet)); max-height: 40vh; overflow: auto; }
+.vcard[hidden] { display: none; }
+.vcard-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.vcard-tr { margin: 0; font-size: 15px; color: var(--ink-2); font-style: italic; }
+.vcard-trans { margin: 0; font-size: 15px; color: var(--ink); }
+.read-cta { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+/* learned surahs: crossed off the list */
+.srow.learned .srow-name b { text-decoration: line-through; text-decoration-thickness: 2px; text-decoration-color: var(--accent); color: var(--ink-3); }
+.srow.learned .srow-name .muted, .srow.learned .sname { opacity: .6; }
+.hide-learned { font-size: 13.5px; font-weight: 600; }
+.hidden-note:empty { display: none; }
+@media (max-width: 760px) {
+  .mushaf { padding: 16px 12px 20px; border-radius: var(--r-sm); }
+  .mushaf-title span { padding: 0 20px; }
+  .read-bar .hint-line { flex-basis: 100%; }
+}
+.mushaf .qw:hover:not(.static) { background: none; }
+/* the mushaf reuses the verse and line elements (for highlighting) but flows them as plain text */
+.mushaf .qverse { display: inline; padding: 0; border: 0; box-shadow: none; grid-template-columns: none; }
+.mushaf .qverse.current { border: 0; box-shadow: none; }
+.mushaf .qline { display: inline; gap: 0; }
+.mushaf .mushaf-basmala.qverse { display: block; cursor: default; background: none; }
+.mushaf .mushaf-basmala .qline { display: inline; }
+@media (min-width: 761px) { .qplayer .row > .btn { white-space: nowrap; } }

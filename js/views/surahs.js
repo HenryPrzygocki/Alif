@@ -250,6 +250,7 @@
     let pick = Q.storage.get('huruf.nextBy', 'suggested');
     let topic = Q.storage.get('huruf.nextTopic', 'tawhid');
     let more = 0;
+    let hideLearned = Q.storage.get('huruf.hideLearned', false);
 
     function card(meta) {
       const sum = store().qSummary(meta.n, meta.verses);
@@ -332,15 +333,19 @@
       const knownCount = index.filter(m => isKnown(m.n)).length;
 
       const rows = h('div', { class: 'srows' });
+      const hiddenNote = h('p', { class: 'small muted hidden-note' });
       const renderRows = () => {
         let items = index.slice();
         if (sort === 'short') items.sort((a, b) => a.words - b.words);
         const f = filter.trim().toLowerCase();
         if (f) items = items.filter(x => (x.name + ' ' + x.en + ' ' + x.pt + ' ' + x.n + ' ' + x.ar).toLowerCase().includes(f));
+        const learned = items.filter(m => isKnown(m.n)).length;
+        if (hideLearned) items = items.filter(m => !isKnown(m.n));
+        hiddenNote.textContent = hideLearned && learned ? `${learned} learned ${learned === 1 ? 'surah' : 'surahs'} hidden` : '';
         rows.replaceChildren(...items.map(meta => {
           const sum = store().qSummary(meta.n, meta.verses);
           const status = sum.mem === sum.count ? 'memorized' : (sum.mem || sum.learning) ? 'learning' : 'new';
-          return h('a', { class: 'srow', href: '#surah-' + meta.n },
+          return h('a', { class: 'srow' + (isKnown(meta.n) ? ' learned' : ''), href: '#surah-' + meta.n },
             h('span', { class: 'snum' }, meta.n),
             h('span', { class: 'srow-name' }, h('b', null, meta.name), h('span', { class: 'small muted' }, Q.quran.metaName(meta))),
             h('span', { class: 'small muted num' }, meta.verses + ' verses'),
@@ -352,18 +357,36 @@
       const search = h('input', { id: 'surah-search', class: 'input', type: 'search', placeholder: 'Find a surah: name, meaning or number', value: filter, oninput: e => { filter = e.target.value; renderRows(); } });
       const sortSeg = h('div', { class: 'seg' }, [['mushaf', 'Mushaf order'], ['short', 'Shortest first']].map(([val, label]) =>
         h('button', { type: 'button', 'aria-pressed': String(sort === val), onclick: e => { sort = val; Q.storage.set('huruf.surahSort2', val); sortSeg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget))); renderRows(); } }, label)));
+      const hideToggle = knownCount ? h('label', { class: 'toggle hide-learned' },
+        h('input', { type: 'checkbox', checked: hideLearned, onchange: e => { hideLearned = e.target.checked; Q.storage.set('huruf.hideLearned', hideLearned); renderRows(); } }),
+        'Hide learned surahs') : null;
       renderRows();
+
+      // carry on reading where you stopped (or start at the beginning)
+      const read = store().state.quran.read;
+      const readMeta = read && index.find(x => x.n === read.n);
+      const atEnd = readMeta && read.v >= readMeta.verses && read.n < 114;
+      const target = readMeta ? (atEnd ? read.n + 1 : read.n) : 1;
+      const targetV = readMeta && !atEnd ? read.v : 1;
+      const tMeta = index.find(x => x.n === target);
+      const readCard = h('section', { class: 'card read-cta' },
+        h('div', { class: 'stack', style: { gap: '2px' } },
+          h('b', null, readMeta ? 'Continue reading' : 'Read the Quran'),
+          h('span', { class: 'small muted' }, readMeta ? `${tMeta.name}${targetV > 1 ? ', verse ' + targetV : ''}` : 'From the beginning, in the plain mushaf view or word by word')),
+        h('a', { class: 'btn' + (readMeta ? ' primary' : ''), href: '#surah-' + target, onclick: () => { store().qSetLast({ n: target, tab: 'listen' }); Q.readAt = { n: target, v: targetV }; } }, readMeta ? 'Continue' : 'Start reading'));
 
       root.replaceChildren(h('div', { class: 'page quran-page' },
         h('div', { class: 'page-head' }, h('div', null,
           h('h1', null, 'Quran'),
           h('p', null, knownCount ? `You know ${knownCount} ${knownCount === 1 ? 'surah' : 'surahs'} by heart. Mā shāʾ Allāh.` : 'Read and listen to any surah, with transliteration and meaning. Memorize one line at a time.'))),
+        readCard,
         reviewCard,
         mine,
         nextPanel(index),
         h('section', { class: 'card stack' },
-          h('div', { class: 'card-head' }, h('h2', null, 'All 114 surahs')),
+          h('div', { class: 'card-head' }, h('h2', null, 'All 114 surahs'), hideToggle),
           h('div', { class: 'row', style: { justifyContent: 'space-between' } }, search, sortSeg),
+          hiddenNote,
           rows)));
     }
     return () => { alive = false; document.querySelectorAll('dialog.known-sheet').forEach(d => d.remove()); };
@@ -379,7 +402,9 @@
     function build(doc) {
       const count = doc.verses.length;
       const last = store().state.quran.last;
-      let tab = last && last.n === n && last.tab ? last.tab : (store().qSummary(n, count).learning || store().qSummary(n, count).mem ? 'learn' : 'listen');
+      // a surah you are in the middle of memorizing opens on Memorize; others (new or already memorized) on Read
+      const sum0 = store().qSummary(n, count);
+      let tab = last && last.n === n && last.tab ? last.tab : ((sum0.learning || sum0.mem) && sum0.mem < count ? 'learn' : 'listen');
       let run = null;
 
       const head = h('div', { class: 'surah-head' });
@@ -482,12 +507,21 @@
   /* ---------- 1 Listen ---------- */
   const learnState = {};   // per surah: { v, step, level } kept while the page is open
 
+  const AR_DIGITS = v => String(v).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+  const SCALES = [0.8, 0.9, 1, 1.15, 1.3, 1.5];
+
   function listenTab(doc, body, setRun) {
     const n = doc.n, count = doc.verses.length;
     const p = prefs();
     let pos = 1;
     let run = null;
     let turnEl = null;
+    const layout = () => (prefs().layout === 'mushaf' ? 'mushaf' : 'words');
+    const scale = () => (SCALES.includes(prefs().mushafScale) ? prefs().mushafScale : 1);
+    // "Continue reading" opens a surah at the verse where you stopped
+    let jumpTo = Q.readAt && Q.readAt.n === n ? Q.readAt.v : null;
+    Q.readAt = null;
+    if (jumpTo) pos = Math.min(count, Math.max(1, jumpTo));
 
     const list = h('div', { class: 'qverses' });
     const status = h('span', { class: 'small muted', 'aria-live': 'polite' });
@@ -509,7 +543,8 @@
       drawButton();
       const tick = setInterval(() => { const q = Q.audio.position(); if (q.d && run === tok) status.textContent = `${clock(q.t)} / ${clock(q.d)}`; }, 400);
       try {
-        do { await Q.audio.surah(n, prefs().reciter, resumeAt); resumeAt = 0; } while (prefs().loop && !tok.stopped);
+        do { await Q.audio.surah(n, prefs().reciter, resumeAt); resumeAt = 0; } while (prefs().loop === true && !tok.stopped);
+        if (!tok.stopped) setTimeout(nextSurah, 0);
       } catch (e) {
         if (isStop(e)) resumeAt = Q.audio.position().t; else audioProblem(e);
       } finally {
@@ -519,7 +554,52 @@
       }
     }
 
+    /* the mushaf: plain Arabic flowing like a printed page, each verse ending in its numbered marker.
+       Words are still separate spans, so the one being recited lights up as it plays. */
+    function drawMushaf() {
+      const page = h('div', { class: 'mushaf' });
+      page.style.setProperty('--mushaf-scale', scale());
+      page.append(h('div', { class: 'mushaf-title', lang: 'ar', dir: 'rtl' }, h('span', null, 'سُورَةُ ' + doc.ar)));
+      if (n !== 1 && n !== 9) {
+        page.append(h('div', { class: 'mushaf-basmala qverse', 'data-verse': '0', lang: 'ar', dir: 'rtl' },
+          h('span', { class: 'qline' }, Q.BASMALA.split(' ').map((w, i) => [i ? ' ' : null, h('span', { class: 'qw', 'data-i': i }, w)]))));
+      }
+      page.append(h('div', { class: 'mushaf-text', lang: 'ar', dir: 'rtl' }, doc.verses.map(verse => [
+        h('span', { class: 'qverse mv', 'data-verse': verse.n, onclick: () => tapVerse(verse.n) },
+          h('span', { class: 'qline' }, verse.words.map((w, i) => [i ? ' ' : null, h('span', { class: 'qw', 'data-i': i }, w)])),
+          ' ', h('span', { class: 'ayah', 'aria-label': 'verse ' + verse.n }, AR_DIGITS(verse.n))),
+        ' ',
+      ])));
+      list.replaceChildren(page, surahNav());
+      mark(pos, false);
+    }
+    /* tap a verse in the mushaf: its meaning, and play from there */
+    function tapVerse(v) {
+      const verse = doc.verses[v - 1];
+      focus.stop();
+      pos = v; mark(v, false); drawButton();
+      store().qSetRead(n, v);
+      vcard.hidden = false;
+      vcard.replaceChildren(
+        h('div', { class: 'vcard-head' }, h('b', null, `${doc.name} ${n}:${v}`),
+          h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': 'Close', onclick: () => { vcard.hidden = true; } }, '✕')),
+        h('p', { class: 'vcard-tr' }, Q.quran.translit(doc, v).join(' ')),
+        h('p', { class: 'vcard-trans' }, Q.quran.translation(verse)),
+        whole() ? null : h('div', { class: 'row' },
+          h('button', { class: 'btn sm primary', type: 'button', onclick: () => { vcard.hidden = true; playFrom(v); } }, '▶ Play from here'),
+          h('button', { class: 'btn sm', type: 'button', onclick: () => { vcard.hidden = true; playFrom(v, v); } }, '▶ Just this verse')));
+    }
+    /* the surahs before and after, to keep reading */
+    function surahNav() {
+      const prev = n > 1 ? Q.quran.meta(n - 1) : null, next = n < 114 ? Q.quran.meta(n + 1) : null;
+      const go = m => () => { store().qSetLast({ n: m.n, tab: 'listen' }); };
+      return h('nav', { class: 'surah-nav', 'aria-label': 'Next and previous surah' },
+        prev ? h('a', { class: 'btn ghost', href: '#surah-' + prev.n, onclick: go(prev) }, '← ' + prev.name) : h('span'),
+        next ? h('a', { class: 'btn', href: '#surah-' + next.n, onclick: go(next) }, 'Next: ' + next.name + ' →') : h('span'));
+    }
+
     function drawVerses() {
+      if (layout() === 'mushaf') { drawMushaf(); return; }
       list.replaceChildren();
       if (n !== 1 && n !== 9) {
         const tr = Q.quran.basmalaTranslit();
@@ -534,6 +614,7 @@
             wordLine(doc, verse.n, { onWord: i => { stopRun(); focus.show(verse.n, i); } }),
             prefs().trans ? h('p', { class: 'qtrans' }, Q.quran.translation(verse)) : null)));
       });
+      list.append(surahNav());
       mark(pos, false);
     }
 
@@ -551,16 +632,17 @@
       el.append(turnEl);
     }
 
-    async function playFrom(start) {
+    async function playFrom(start, end = count) {
       stopRun();
       run = makeRun();
       setRun(run);
       const tok = run;
       drawButton();
       Q.audio.prepare(n, prefs().reciter).then(() => { if (run === tok) drawFollow(); });
+      let finished = false;
       try {
         do {
-          for (let v = start; v <= count; v++) {
+          for (let v = start; v <= end; v++) {
             pos = v;
             if (v === 1 && n !== 1 && n !== 9 && prefs().basmala) {
               mark(0, true);
@@ -584,11 +666,19 @@
             }
           }
           start = 1;
-        } while (prefs().loop && !tok.stopped);
-        pos = 1;
-        mark(1, false);
+        } while (prefs().loop === true && end === count && !tok.stopped);
+        finished = end === count;
+        if (finished) { pos = 1; mark(1, false); }
       } catch (e) { audioProblem(e); }
       finally { if (run === tok) { run = null; setRun(null); drawButton(); } if (turnEl) { turnEl.remove(); turnEl = null; } }
+      if (finished && !tok.stopped) nextSurah();
+    }
+    /* "When it ends: next surah": carry on into the next one, playing */
+    function nextSurah() {
+      if (prefs().loop !== 'next' || n >= 114) return;
+      Q.autoPlay = n + 1;
+      store().qSetLast({ n: n + 1, tab: 'listen' });
+      Q.go('surah-' + (n + 1));
     }
     function stopRun() {
       if (run) { run.cancel(); run = null; setRun(null); }
@@ -598,7 +688,10 @@
       drawButton();
     }
     function drawButton() {
-      playBtn.replaceChildren(run ? '❚❚ Pause' : whole() ? (resumeAt ? '▶ Resume' : '▶ Play surah') : (pos > 1 ? `▶ Play from verse ${pos}` : '▶ Play surah'));
+      const label = run ? '❚❚ Pause' : whole() ? (resumeAt ? '▶ Resume' : '▶ Play surah') : (pos > 1 ? `▶ Play from verse ${pos}` : '▶ Play surah');
+      const short = run ? '❚❚ Pause' : resumeAt ? '▶ Resume' : '▶ Play';      // phones: the verse number is already beside it
+      playBtn.setAttribute('aria-label', label.replace(/^[▶❚ ]+/, ''));
+      playBtn.replaceChildren(h('span', { class: 'lbl-long' }, label), h('span', { class: 'lbl-short', 'aria-hidden': 'true' }, short));
     }
 
     const opt = (label, key, values) => h('div', { class: 'field' }, h('span', { class: 'label' }, label),
@@ -635,21 +728,60 @@
       } else { resumeAt = 0; mark(pos, false); }
       drawButton();
     }
+    const vcard = h('div', { class: 'vcard', hidden: true });
     const player = h('div', { class: 'qplayer' },
       focus.el,
+      vcard,
       wholeNote,
       h('div', { class: 'row' }, prevBtn, playBtn, nextBtn, status, followNote, optsBtn),
       h('div', { class: 'row qplayer-opts', hidden: !optsOpen },
         opt('Each verse', 'repeat', [[1, '1×'], [2, '2×'], [3, '3×'], [5, '5×']]),
         opt('Pause for you to repeat', 'gap', [[false, 'Off'], [true, 'On']]),
-        opt('When it ends', 'loop', [[false, 'Stop'], [true, 'Start again']]),
+        opt('When it ends', 'loop', [[false, 'Stop'], [true, 'Start again'], ['next', 'Next surah']]),
         n !== 1 ? opt('Bismillah first', 'basmala', [[true, 'Yes'], [false, 'No']]) : null));
 
-    body.append(
-      h('p', { class: 'hint-line' }, 'Tap any word to hear it alone. Tap a verse number to start there. ', h('span', { class: 'kb-only' }, h('kbd', { class: 'key' }, 'Space'), ' play or pause, ', h('kbd', { class: 'key' }, '↑'), h('kbd', { class: 'key' }, '↓'), ' change verse.')),
-      list, player);
+    const viewBar = h('div', { class: 'read-bar' });
+    function drawViewBar() {
+      const mush = layout() === 'mushaf';
+      viewBar.replaceChildren(
+        h('div', { class: 'seg', role: 'group', 'aria-label': 'Layout' }, [['words', 'Word by word'], ['mushaf', 'Mushaf']].map(([id, label]) => h('button', {
+          type: 'button', 'aria-pressed': String(layout() === id),
+          onclick: () => { if (layout() === id) return; store().setQPref('layout', id); vcard.hidden = true; focus.stop(); drawViewBar(); drawVerses(); },
+        }, label))),
+        mush ? h('div', { class: 'row size-btns' },
+          h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': 'Smaller text', onclick: () => resize(-1) }, 'A−'),
+          h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': 'Larger text', onclick: () => resize(1) }, 'A+')) : null,
+        h('p', { class: 'hint-line' }, mush ? 'Tap a verse for its meaning, or to play from there. ' : 'Tap any word to hear it alone. Tap a verse number to start there. ',
+          h('span', { class: 'kb-only' }, h('kbd', { class: 'key' }, 'Space'), ' play or pause, ', h('kbd', { class: 'key' }, '↑'), h('kbd', { class: 'key' }, '↓'), ' change verse.')));
+    }
+    function resize(d) {
+      const i = SCALES.indexOf(scale());
+      const next = SCALES[Math.min(SCALES.length - 1, Math.max(0, i + d))];
+      store().setQPref('mushafScale', next);
+      const m = list.querySelector('.mushaf');
+      if (m) m.style.setProperty('--mushaf-scale', next);
+    }
+    body.append(viewBar, list, player);
+    drawViewBar();
     drawVerses();
     drawMode();
+    if (jumpTo) requestAnimationFrame(() => { const el = list.querySelector(`[data-verse="${pos}"]`); if (el) el.scrollIntoView({ block: 'center' }); });
+    if (Q.autoPlay === n) { Q.autoPlay = null; setTimeout(() => { if (list.isConnected) whole() ? playWhole() : playFrom(1); }, 400); }
+
+    /* where you are reading, so "Continue reading" can bring you back */
+    let readTimer = null;
+    function onScroll() {
+      if (readTimer) return;
+      readTimer = setTimeout(() => {
+        readTimer = null;
+        if (!list.isConnected) return;
+        for (const el of list.querySelectorAll('[data-verse]')) {
+          const b = el.getBoundingClientRect();
+          if (b.bottom > 90) { const v = Number(el.dataset.verse); if (v > 0) store().qSetRead(n, v); break; }
+        }
+      }, 700);
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
 
     function onKey(e) {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -661,8 +793,8 @@
       else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); pos = Math.max(1, pos - 1); run ? playFrom(pos) : (mark(pos, true), drawButton()); }
     }
     document.addEventListener('keydown', onKey);
-    const cleanup = () => { document.removeEventListener('keydown', onKey); stopRun(); };
-    cleanup.redraw = () => { drawVerses(); focus.redraw(); drawMode(); };
+    const cleanup = () => { document.removeEventListener('keydown', onKey); window.removeEventListener('scroll', onScroll); clearTimeout(readTimer); stopRun(); };
+    cleanup.redraw = () => { drawViewBar(); drawVerses(); focus.redraw(); drawMode(); };
     return cleanup;
   }
 

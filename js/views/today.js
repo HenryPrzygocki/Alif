@@ -92,6 +92,7 @@
 
     const tools = h('section', { class: 'card tools-row' },
       iqraLink() || (!usesLetters ? h('a', { href: '#practice' }, h('b', null, 'Learn to read Arabic'), h('span', { class: 'small muted' }, 'Letters, then real words from the Quran, the Iqra way')) : null),
+      readLink(),
       h('a', { href: '#review' }, h('b', null, 'Revise'), h('span', { class: 'small muted' }, 'Recite surahs you know')),
       h('a', { href: '#progress' }, h('b', null, 'Your progress'), h('span', { class: 'small muted' }, 'Streak, surahs and stats')));
 
@@ -113,6 +114,23 @@
       tools,
       strip));
   };
+  /* where you stopped reading the Quran (filled in once the surah list has loaded) */
+  function readLink() {
+    const a = h('a', { href: '#surah-1' }, h('b', null, 'Read the Quran'), h('span', { class: 'small muted' }, 'From Al-Fātiḥah, in the mushaf view or word by word'));
+    let at = null;
+    a.addEventListener('click', () => { Q.store.qSetLast({ n: at ? at.n : 1, tab: 'listen' }); if (at) Q.readAt = { n: at.n, v: at.v }; });
+    const fill = () => {
+      const read = Q.store.state.quran.read;
+      const meta = read && Q.quran.meta(read.n);
+      if (!meta) return;
+      at = read;
+      a.href = '#surah-' + read.n;
+      a.replaceChildren(h('b', null, 'Continue reading'), h('span', { class: 'small muted' }, `${meta.name}, verse ${read.v}`));
+    };
+    fill();
+    if (!Q.quran.index) Q.quran.loadIndex().then(fill).catch(() => {});
+    return a;
+  }
   /* Your Iqra book and page, once you have used the Iqra pages (or noted a page in Setup) */
   function iqraLink() {
     const st = Q.store.state;

@@ -198,6 +198,13 @@
     },
     qRemove(n) { S.quran.list = S.quran.list.filter(x => x !== n); store.save(); },
     qSetLast(last) { S.quran.last = Object.assign({}, S.quran.last, last); store.save(); },
+    /* where you were reading (separate from what you are memorizing) */
+    qSetRead(n, v) {
+      const r = S.quran.read;
+      if (r && r.n === n && r.v === v) return;
+      S.quran.read = { n, v, at: Date.now() };
+      store.save();
+    },
     qVerse(key) { return S.quran.v[key] || null; },
     /* Memorized means you learned it (line by line) or said so. Revision keeps it fresh;
        a slip in revision brings the verse back sooner but never takes "memorized" away. */
