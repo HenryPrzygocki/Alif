@@ -1,4 +1,4 @@
-/* Alif — Today: where to continue, what to revise, and the countdown. */
+/* Alif — Learn (home): the surah you are memorizing, your surahs, and what to learn next. */
 (function (Q) {
   'use strict';
   const { h, s } = Q;
@@ -32,87 +32,108 @@
         s('circle', { cx: '50', cy: '50', r: '30.5', 'stroke-width': '0.6' })));
   }
 
-  /* Today: just what to do next. One card for the Quran, one for the letters, and the countdown. */
+  /* Learn (home): the surah you are memorizing, front and centre; then your surahs and what comes next.
+     The alphabet, reading and progress are one tap away underneath. */
   Q.views.today = function (root) {
     const st = Q.store.state;
-    const r = Q.ramadan();
-    const today = Q.store.today();
-    const streak = Q.store.streak();
-    const goal = st.settings.goal || 150;
-    const fmtLong = d => Q.fmtDate(d, { weekday: 'long', month: 'long', day: 'numeric' });
+    let alive = true;
 
-    const head = h('div', { class: 'page-head' },
+    const head = h('div', { class: 'page-head learn-head' },
       h('div', null,
-        h('h1', { class: 'hello' }, 'As-salāmu ʿalaykum', h('span', { class: 'ar' }, 'السَّلَامُ عَلَيْكُمْ')),
-        h('p', null, Q.fmtDate(new Date(), { weekday: 'long', month: 'long', day: 'numeric' }))));
+        h('p', { class: 'hello-line' }, h('span', { class: 'ar' }, 'السَّلَامُ عَلَيْكُمْ'), ' As-salāmu ʿalaykum'),
+        h('h1', null, 'Learn a surah')));
 
-    /* the Quran: continue where you were, and what to revise */
-    const quranCard = h('section', { class: 'card next-card' }, h('p', { class: 'empty' }, 'Loading…'));
-    Q.quran.loadIndex().then(index => {
-      const last = st.quran.last && index.find(x => x.n === st.quran.last.n);
-      const mine = st.quran.list.map(n => index.find(x => x.n === n)).filter(Boolean);
-      const cur = last || mine.find(m => { const x = Q.store.qSummary(m.n, m.verses); return x.mem < x.count; });
-      const revise = Q.store.qReviseList().map(g => index.find(x => x.n === g.n)).filter(Boolean);
-      const kids = [h('div', { class: 'eyebrow' }, 'Quran')];
-      if (cur) {
-        const sum = Q.store.qSummary(cur.n, cur.verses);
-        const done = sum.mem === sum.count;
-        kids.push(
-          h('h2', null, cur.name, h('span', { class: 'ar sname' }, cur.ar)),
-          h('p', { class: 'small muted' }, done ? 'Memorized. Mā shāʾ Allāh.' : `${sum.mem} of ${sum.count} verses memorized`),
-          segBarMini(sum),
-          h('a', { class: 'btn primary lg', href: '#surah-' + cur.n }, done ? 'Open ' + cur.name : 'Continue'));
-      } else {
-        kids.push(h('h2', null, 'Al-Fātiḥah'), h('p', { class: 'small muted' }, 'Recited in every prayer. Listen to it word by word, then learn it one line at a time.'),
-          h('a', { class: 'btn primary lg', href: '#surah-1' }, 'Start Al-Fātiḥah'));
-      }
-      if (revise.length) {
-        kids.push(h('div', { class: 'revise-hint' },
-          h('span', null, 'Time to revise: ', h('b', null, revise.slice(0, 3).map(m => m.name).join(', ')), revise.length > 3 ? ` and ${revise.length - 3} more` : ''),
-          h('a', { class: 'btn sm', href: '#review' }, 'Revise')));
-      }
-      kids.push(h('a', { class: 'small', href: '#surahs' }, 'All surahs'));
-      quranCard.replaceChildren(...kids);
-    }).catch(() => quranCard.replaceChildren(h('p', { class: 'empty' }, 'Surahs load when the site is opened from its web address.')));
-
-    /* the alphabet is one tool among others: a full card only once you use it */
-    const usesLetters = Q.store.totals().n > 0;
-    const weak = Q.store.weakest(5, 3).filter(x => x.m < 0.8);
-    const goalPct = Math.min(1, today.n / goal);
-    const lettersCard = !usesLetters ? null : h('section', { class: 'card next-card' },
-      h('div', { class: 'eyebrow' }, 'Alphabet'),
-      h('h2', null, today.n >= goal ? 'Goal reached today' : today.n ? `${goal - today.n} letters to today’s goal` : 'Read some letters today'),
-      h('div', { class: 'bar', role: 'progressbar', 'aria-valuenow': Math.round(goalPct * 100), 'aria-valuemin': 0, 'aria-valuemax': 100 }, h('i', { style: { width: (goalPct * 100) + '%' } })),
-      weak.length
-        ? h('div', { class: 'weak-chips' }, h('span', { class: 'small muted' }, 'Still tricky:'), weak.map(({ l }) => h('span', { class: 'chip static' }, h('span', { class: 'ar' }, l.ch), l.name)))
-        : h('p', { class: 'small muted' }, today.n ? 'No weak letters right now.' : 'Say each letter out loud, then check yourself.'),
-      h('div', { class: 'row' },
-        h('a', { class: 'btn primary lg', href: '#practice', onclick: () => { if (Q.store.state.practice.focus === 'weak' && !weak.length) Q.store.setPractice('focus', 'all'); } }, today.n ? 'Keep practising' : 'Start practice'),
-        weak.length ? h('button', { class: 'btn', type: 'button', onclick: () => { Q.store.setPractice('focus', 'weak'); Q.go('practice'); } }, 'Practise the tricky ones') : null));
+    const hero = h('section', { class: 'card hero' }, h('p', { class: 'empty' }, 'Loading…'));
+    const shelf = h('div', { class: 'slot' });
+    const upNext = h('div', { class: 'slot' });
 
     const tools = h('section', { class: 'card tools-row' },
-      iqraLink() || (!usesLetters ? h('a', { href: '#practice' }, h('b', null, 'Learn to read Arabic'), h('span', { class: 'small muted' }, 'Letters, then real words from the Quran, the Iqra way')) : null),
       readLink(),
+      iqraLink() || h('a', { href: '#practice' }, h('b', null, 'Learn to read Arabic'), h('span', { class: 'small muted' }, 'Letters, then words, the Iqra way')),
       Q.store.remindOn() ? h('a', { href: '#review' }, h('b', null, 'Revise'), h('span', { class: 'small muted' }, 'Recite surahs you know')) : null,
-      h('a', { href: '#progress' }, h('b', null, 'Your progress'), h('span', { class: 'small muted' }, 'Streak, surahs and stats')));
+      h('a', { href: '#progress' }, h('b', null, 'Your progress'), h('span', { class: 'small muted' }, 'Surahs, verses and streak')));
 
-    /* countdown and streak, one line */
-    const days = r.phase === 'during' ? `Day ${r.dayOf} of Ramadan` : r.phase === 'tonight' ? 'Ramadan begins tonight' : `${r.days} ${r.days === 1 ? 'day' : 'days'} until Ramadan`;
-    const strip = st.settings.countdown === false ? null : h('section', { class: 'card count-strip' },
-      h('div', { class: 'ayah-num sm' }, ornament(), h('span', { class: 'n num' }, r.phase === 'during' ? r.dayOf : r.days)),
-      h('div', { class: 'stack', style: { gap: '2px' } },
-        h('b', null, days),
-        h('span', { class: 'small muted' }, r.phase === 'before' || !r.phase ? `Begins at sunset ${fmtLong(r.night)} · first fast ${fmtLong(r.fast)}` : 'Ramadan Mubarak')),
-      h('div', { class: 'strip-stats' },
-        h('span', null, h('b', null, streak.cur), streak.cur === 1 ? ' day streak' : ' day streak'),
-        h('a', { class: 'small', href: '#progress' }, 'Your progress')));
+    root.append(h('div', { class: 'page learn-page' }, head, hero, shelf, upNext, tools));
 
-    root.append(h('div', { class: 'page' },
-      head,
-      welcomeCard(),
-      lettersCard ? h('div', { class: 'grid cols-2 next-grid' }, quranCard, lettersCard) : quranCard,
-      tools,
-      strip));
+    const lib = () => Q.surahLib;
+    const sumOf = m => Q.store.qSummary(m.n, m.verses);
+    const firstNew = m => { for (let v = 1; v <= m.verses; v++) if (Q.store.qStatus(m.n + ':' + v) === 'new') return v; return 1; };
+    const open = (n, tab) => () => Q.store.qSetLast({ n, tab });
+
+    function draw(index) {
+      if (!alive) return;
+      const known = index.filter(m => lib().isKnown(m.n));
+      // the surah you are on: the last one you opened to memorize, or the latest one started
+      const started = m => { const x = sumOf(m); return x.mem + x.learning > 0; };
+      const last = st.quran.last && index.find(m => m.n === st.quran.last.n);
+      const going = st.quran.list.map(n => index.find(m => m.n === n)).filter(m => m && !lib().isKnown(m.n) && started(m));
+      const cur = last && !lib().isKnown(last.n) && (started(last) || st.quran.last.tab === 'learn') ? last : going[0] || null;
+      const next = cur ? null : lib().nextOnPath(index);
+      hero.replaceChildren(...(cur ? currentHero(cur) : startHero(next, known.length, index)));
+
+      // your surahs: the ones you know, and others you have started
+      const others = going.filter(m => !cur || m.n !== cur.n);
+      const hasShelf = !!(known.length || others.length);
+      shelf.replaceChildren(...(hasShelf ? [h('section', { class: 'card shelf' },
+        h('div', { class: 'card-head' },
+          h('h2', null, 'Your surahs', known.length ? h('span', { class: 'shelf-count' }, `${known.length} by heart`) : null),
+          h('button', { class: 'btn ghost sm', type: 'button', onclick: () => lib().knownPicker(index, () => draw(index)) }, 'I already know some')),
+        h('div', { class: 'shelf-chips' },
+          others.map(m => { const x = sumOf(m); return h('a', { class: 'schip going', href: '#surah-' + m.n, onclick: open(m.n, 'learn') }, h('b', null, m.name), h('span', { class: 'ar' }, m.ar), h('span', { class: 'schip-n num' }, `${x.mem}/${x.count}`)); }),
+          known.map(m => h('a', { class: 'schip known', href: '#surah-' + m.n, onclick: open(m.n, 'listen') }, h('span', { class: 'tick', 'aria-hidden': 'true' }, '✓'), h('b', null, m.name), h('span', { class: 'ar' }, m.ar)))))] : []));
+      const freshHero = !cur && !known.length && !Object.keys(st.quran.v).length;
+
+      upNext.replaceChildren(lib().nextPanel(index, {
+        title: cur ? 'After this one' : 'Or choose another', size: 4,
+        skip: cur ? cur.n : next && next.n, knownBtn: !hasShelf && !freshHero,
+        alive: () => alive, onChange: () => draw(index),
+      }));
+    }
+
+    /* you are in the middle of a surah: where you are, and one button to carry on */
+    function currentHero(m) {
+      const x = sumOf(m);
+      const v = firstNew(m);
+      const info = Q.SURAH_INFO[m.n] || {};
+      const dots = h('div', { class: 'vdots', role: 'img', 'aria-label': `${x.mem} of ${x.count} verses memorized` },
+        Array.from({ length: m.verses }, (_, i) => {
+          const s = Q.store.qStatus(m.n + ':' + (i + 1));
+          return h('i', { class: s + (i + 1 === v && x.mem < x.count ? ' at' : '') });
+        }));
+      return [
+        h('div', { class: 'eyebrow' }, 'Memorizing now'),
+        h('div', { class: 'hero-title' }, h('h2', null, m.name), h('span', { class: 'ar sname' }, m.ar)),
+        h('p', { class: 'muted' }, `${Q.quran.metaName(m)} · ${m.verses} verses`, info.about ? ' · ' + info.about : ''),
+        m.verses <= 60 ? dots : h('div', { class: 'qbar' }, h('i', { class: 'mem', style: { width: (x.mem / x.count * 100) + '%' } }), h('i', { class: 'lrn', style: { width: (x.learning / x.count * 100) + '%' } })),
+        h('p', { class: 'small' }, x.mem ? `${x.mem} of ${x.count} verses memorized` : 'Not started yet'),
+        h('div', { class: 'row' },
+          h('a', { class: 'btn primary lg', href: '#surah-' + m.n, onclick: open(m.n, 'learn') }, x.mem || x.learning ? `Continue · verse ${v}` : 'Start memorizing'),
+          h('a', { class: 'btn', href: '#surah-' + m.n, onclick: open(m.n, 'listen') }, 'Listen to it'))];
+    }
+
+    /* nothing in progress: the next surah on the path, and for a first visit, how it works */
+    function startHero(m, knownN, index) {
+      if (!m) return [h('div', { class: 'eyebrow' }, 'Mā shāʾ Allāh'), h('h2', null, 'You know every surah you marked'), h('a', { class: 'btn primary lg', href: '#surahs' }, 'Choose a surah')];
+      const info = Q.SURAH_INFO[m.n] || {};
+      const fresh = !knownN && !Object.keys(st.quran.v).length;
+      return [
+        h('div', { class: 'eyebrow' }, fresh ? 'Start here' : 'Up next'),
+        h('div', { class: 'hero-title' }, h('h2', null, m.name), h('span', { class: 'ar sname' }, m.ar)),
+        h('p', { class: 'muted' }, `${Q.quran.metaName(m)} · ${m.verses} verses`, info.about ? ' · ' + info.about : ''),
+        info.why ? h('p', { class: 'sugg-why' }, info.why) : null,
+        fresh ? h('ol', { class: 'hero-steps' },
+          h('li', null, h('b', null, 'Listen and repeat'), h('span', null, 'one verse at a time, after the reciter')),
+          h('li', null, h('b', null, 'Say it from memory'), h('span', null, 'as the words hide, round by round')),
+          h('li', null, h('b', null, 'Join it up'), h('span', null, 'to the verses before, until the surah is whole'))) : null,
+        h('div', { class: 'row' },
+          h('a', { class: 'btn primary lg', href: '#surah-' + m.n, onclick: open(m.n, 'learn') }, 'Start memorizing'),
+          h('a', { class: 'btn', href: '#surah-' + m.n, onclick: open(m.n, 'listen') }, 'Listen first'),
+          fresh ? h('button', { class: 'btn ghost', type: 'button', onclick: () => Q.surahLib.knownPicker(index, () => draw(index)) }, 'I already know some surahs') : null),
+        fresh ? h('p', { class: 'small muted' }, 'No Arabic needed: every word has its transliteration and meaning. Free, no account; your progress stays on this device.') : null];
+    }
+
+    Q.quran.loadIndex().then(draw).catch(() => hero.replaceChildren(h('p', { class: 'empty' }, 'Surahs load when the site is opened from its web address.')));
+    return () => { alive = false; document.querySelectorAll('dialog.known-sheet').forEach(d => d.remove()); };
   };
   /* where you stopped reading the Quran (filled in once the surah list has loaded) */
   function readLink() {
@@ -140,26 +161,5 @@
     const ls = Q.iqra.lesson(b, p || 1);
     return h('a', { href: '#practice', onclick: () => { Q.store.setPractice('mode', 'i-read'); } },
       h('b', null, `Iqra ${ls.book} · page ${ls.page}`), h('span', { class: 'small muted' }, `${ls.title}. Pick up where your teacher left you`));
-  }
-  /* First visit: what this is, where to begin, and where progress is kept. Goes away once dismissed. */
-  function welcomeCard() {
-    const st = Q.store.state;
-    if (st.settings.welcomed) return null;
-    const started = Q.store.totals().n > 0 || st.quran.list.length > 0 || Object.keys(st.quran.v).length > 0;
-    if (started) return null;
-    const close = () => { Q.store.setSetting('welcomed', true); card.remove(); };
-    const card = h('section', { class: 'card welcome' },
-      h('div', { class: 'card-head' },
-        h('h2', null, 'Welcome'),
-        h('button', { class: 'btn ghost sm', type: 'button', onclick: close }, 'Hide')),
-      h('p', { style: { color: 'var(--ink-2)', maxWidth: '68ch' } },
-        'Read, listen and memorize the Quran, even if you don’t read Arabic yet: every word comes with its transliteration and meaning, and lights up as the reciter says it.'),
-      h('div', { class: 'welcome-foot' },
-        h('p', { class: 'small muted' }, 'Free, no account. Your progress stays on this device.'),
-        h('div', { class: 'row', style: { gap: '8px' } }, h('span', { class: 'small muted' }, 'Spelling'), Q.schemeSwitch())));
-    return card;
-  }
-  function segBarMini(sum) {
-    return h('div', { class: 'qbar' }, h('i', { class: 'mem', style: { width: (sum.mem / sum.count * 100) + '%' } }), h('i', { class: 'lrn', style: { width: (sum.learning / sum.count * 100) + '%' } }));
   }
 })(window.Q = window.Q || {});

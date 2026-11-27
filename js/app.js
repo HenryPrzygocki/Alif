@@ -11,7 +11,7 @@
   // the settings gear from the Lucide icon set (ISC licence)
   const GEAR = ['M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z', 'M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z'];
   const ROUTES = [
-    { id: 'today', label: 'Today', nav: true, view: () => Q.views.today, icon: ['M4 11l8-7 8 7', 'M6 9.5V20h12V9.5', 'M10 20v-5h4v5'], badge: () => Q.store.qReviseList().length },
+    { id: 'today', label: 'Learn', nav: true, view: () => Q.views.today, icon: ['M12 20.5c-2.5-1.7-5.5-2.3-8.5-2V5.2c3-.3 6 .3 8.5 2', 'M12 20.5c2.5-1.7 5.5-2.3 8.5-2V5.2c-3-.3-6 .3-8.5 2', 'M12 7.2v13.3'], badge: () => Q.store.qReviseList().length },
     { id: 'surahs', label: 'Quran', nav: true, view: () => Q.views.surahs, icon: ['M5 4.5h9.5a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3z', 'M8.5 9h6M8.5 12.5h6M8.5 16h3.5'] },
     { id: 'practice', label: 'Alphabet', nav: true, view: () => Q.views.practice, icon: ['M4 5h7v6H4z', 'M13 5h7v6h-7z', 'M4 13h7v6H4z', 'M13 13h7v6h-7z'] },
     { id: 'progress', label: 'Progress', nav: true, view: () => Q.views.progress, icon: ['M4 20V10', 'M10 20V4', 'M16 20v-7', 'M21 20H3'] },
@@ -52,9 +52,10 @@
     if (route) { viewFn = route.view(); navId = route.parent || route.id; title = route.label; }
     else {
       const sub = SUB_ROUTES.map(x => ({ x, m: id.match(x.re) })).find(y => y.m);
-      if (sub) { viewFn = sub.x.view(sub.m); navId = sub.x.parent; title = sub.x.title(); }
+      if (sub) { viewFn = sub.x.view(sub.m); navId = sub.x.parent === 'surahs' && currentId === 'today' ? 'today' : sub.x.parent; title = sub.x.title(); }   // a surah opened from Learn stays under Learn
       else { route = ROUTES[0]; viewFn = route.view(); navId = 'today'; title = 'Today'; }
     }
+    Q.fromNav = currentId;   // where you came from, for back links
     currentId = navId;
     drawNav();
     if (typeof cleanup === 'function') { try { cleanup(); } catch (e) { console.error(e); } }

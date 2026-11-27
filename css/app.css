@@ -1187,3 +1187,51 @@ dialog.sheet::backdrop { background: rgba(10, 25, 20, .45); }
 .mushaf .mushaf-basmala.qverse { display: block; cursor: default; background: none; }
 .mushaf .mushaf-basmala .qline { display: inline; }
 @media (min-width: 761px) { .qplayer .row > .btn { white-space: nowrap; } }
+
+/* ---------- Learn (home): the surah you are memorizing first ---------- */
+.learn-head h1 { font-size: 34px; }
+.page-head .hello-line { color: var(--ink-3); font-size: 14px; margin: 0 0 2px; }
+.hello-line .ar { color: var(--gold); font-size: 20px; margin-right: 4px; }
+.hero { display: grid; gap: 12px; padding: 22px 24px; border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+  background: linear-gradient(160deg, color-mix(in srgb, var(--accent-soft) 55%, var(--sheet)), var(--sheet) 60%); }
+.hero .eyebrow { color: var(--accent); }
+.hero-title { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 16px; flex-wrap: wrap; }
+.hero-title h2 { font-size: 32px; line-height: 1.1; }
+.hero-title .sname { font-size: 38px; color: var(--gold); line-height: 1.2; }
+.hero > .muted { color: var(--ink-2); max-width: 70ch; }
+.hero .row { gap: 10px; }
+.hero .sugg-why { font-size: 13.5px; }
+.vdots { display: flex; flex-wrap: wrap; gap: 6px; }
+.vdots i { width: 18px; height: 18px; border-radius: 50%; background: var(--line-2); border: 1.5px solid var(--line); }
+.vdots i.memorized { background: var(--accent); border-color: var(--accent); }
+.vdots i.learning { background: var(--gold-soft); border-color: var(--gold); }
+.vdots i.at { border: 2px solid var(--accent); background: var(--sheet); box-shadow: 0 0 0 3px var(--accent-soft); }
+.hero-steps { list-style: none; padding: 0; margin: 2px 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; counter-reset: hs; }
+.hero-steps li { counter-increment: hs; display: grid; gap: 2px; padding: 10px 12px 10px 44px; position: relative; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--sheet); }
+.hero-steps li::before { content: counter(hs); position: absolute; left: 12px; top: 10px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--gold-soft); color: var(--gold); font: 600 12px var(--f-body); }
+.hero-steps span { font-size: 13px; color: var(--ink-2); }
+.shelf h2 { display: flex; align-items: baseline; gap: 10px; }
+.shelf-count { font: 500 13px var(--f-body); color: var(--accent); }
+.shelf-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.schip { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--sheet); color: var(--ink); text-decoration: none; font-size: 14px; }
+.schip:hover { border-color: var(--accent); }
+.schip .ar { color: var(--gold); font-size: 18px; line-height: 1; }
+.schip.known { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
+.schip .tick { color: var(--accent); font-weight: 700; }
+.schip.going { border-color: var(--gold); }
+.schip-n { font-size: 12px; color: var(--ink-3); }
+.learn-page .next-panel h2 { font-size: 20px; }
+.know-btn { justify-self: start; }
+.surah-progress .next-surah { margin-top: 4px; }
+@media (max-width: 760px) {
+  .learn-head h1 { font-size: 28px; }
+  .hero { padding: 18px 16px; }
+  .hero-title h2 { font-size: 27px; }
+  .hero-title .sname { font-size: 32px; }
+  .hero-steps { grid-template-columns: minmax(0, 1fr); }
+  .hero .row > .btn { flex: 1 1 auto; justify-content: center; }
+  .vdots i { width: 15px; height: 15px; }
+}
+.slot:empty { display: none; }
+.shelf .card-head { flex-wrap: wrap; gap: 6px 12px; }
