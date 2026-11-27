@@ -33,7 +33,7 @@
     return {
       list: [],        // surahs you are learning, most recent first
       v: {},           // "surah:verse" -> { s: stage 1-6, due: YYYY-MM-DD, n: reviews, miss: lapses, last }
-      prefs: { text: 'translit', meaning: false, trans: true, reciter: 'husary', verseReciter: 'husary', speed: 1, repeat: 1, gap: false, loop: false, basmala: true, transLang: 'en', remind: true,
+      prefs: { text: 'translit', meaning: false, trans: true, reciter: 'husary', verseReciter: 'husary', speed: 1, repeat: 1, gap: false, loop: false, basmala: true, transLang: 'en', remind: false,
         reps: 3, join: 'prev', guideSeen: false },   // memorize: times to listen and repeat, join with the 2 verses before or all
       done: {},        // surah -> { at } when you said "I've memorized this surah"
       last: null,      // { n, tab, verse }
@@ -49,6 +49,8 @@
     const q = saved.quran || {};
     out.quran = Object.assign(freshQuran(), q);
     out.quran.prefs = Object.assign(freshQuran().prefs, q.prefs || {});
+    // revision reminders are opt-in now: turn them off once for data saved before
+    if (!out.quran.prefs.remindOptIn) { out.quran.prefs.remind = false; out.quran.prefs.remindOptIn = true; }
     out.quran.done = Object.assign({}, q.done || {});
     out.iqra = { log: ((saved.iqra || {}).log || []).slice(-300) };
     // before line-by-line memorizing, a verse only counted after two spaced reviews; count what you already learned
@@ -237,7 +239,7 @@
       store.save();
     },
     qDone(n) { return S.quran.done[n] || null; },
-    remindOn() { return S.quran.prefs.remind !== false; },
+    remindOn() { return S.quran.prefs.remind === true; },
     /* surahs with verses due for revision, with how many and when you last recited them */
     qReviseList(onDay = Q.dayKey()) {
       if (!store.remindOn()) return [];
@@ -280,11 +282,12 @@
         if (r.mem || r.s >= 3) mem++; else learning++;
         if (r.due <= today) due++;
       }
+      if (!store.remindOn()) due = 0;
       return { mem, learning, fresh: count - mem - learning, due, count };
     },
     qTotals() {
       const all = Object.values(S.quran.v);
-      return { learned: all.length, memorized: all.filter(r => r.mem || r.s >= 3).length, due: store.qDue().length };
+      return { learned: all.length, memorized: all.filter(r => r.mem || r.s >= 3).length, due: store.remindOn() ? store.qDue().length : 0 };
     },
 
     streak() {

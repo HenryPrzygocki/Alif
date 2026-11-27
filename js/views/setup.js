@@ -76,7 +76,7 @@
           h('div', { class: 'field' }, h('span', { class: 'label' }, 'Ramadan countdown'), countdown,
             h('p', { class: 'small muted' }, 'Days until Ramadan, on Today and in the menu.')),
           h('div', { class: 'field' }, h('span', { class: 'label' }, 'Revision reminders'), remind,
-            h('p', { class: 'small muted' }, 'Suggests surahs to recite again after a few days, then a week, then a month. Off: memorize line by line and revise whenever you like.')),
+            h('p', { class: 'small muted' }, 'Off by default: nothing tells you to revise. On: suggests surahs to recite again after a few days, then a week, then a month.')),
           field('First day of fasting (optional)', 'set-ramadan', ram,
             `Already filled in for you: Ramadan begins at sunset on ${Q.fmtDate(auto.night, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })} and the first fast is ${Q.fmtDate(auto.fast, { weekday: 'long', month: 'long', day: 'numeric' })}. Only change this if your mosque announces a different day.`)),
         h('section', { class: 'card stack' },

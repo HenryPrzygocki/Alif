@@ -156,7 +156,7 @@
       h('div', { class: 'grid cols-3', style: { gap: '14px' } },
         h('div', { class: 'stat' }, h('span', { class: 'v' }, qt.memorized), h('span', { class: 'k' }, 'verses memorized (held a week or more)')),
         h('div', { class: 'stat' }, h('span', { class: 'v' }, qt.learned - qt.memorized), h('span', { class: 'k' }, 'verses still settling in')),
-        h('div', { class: 'stat' }, h('span', { class: 'v' }, qt.due), h('span', { class: 'k' }, 'due for review today'))),
+        Q.store.remindOn() ? h('div', { class: 'stat' }, h('span', { class: 'v' }, qt.due), h('span', { class: 'k' }, 'due for review today')) : null),
       h('div', { class: 'srows', id: 'progress-surahs' }, h('p', { class: 'empty' }, qt.learned ? 'Loading…' : 'Learn a verse on the Surahs page and it will be tracked here.')));
     if (qt.learned) Q.quran.loadIndex().then(index => {
       const el = quranSection.querySelector('#progress-surahs');

@@ -93,7 +93,7 @@
     const tools = h('section', { class: 'card tools-row' },
       iqraLink() || (!usesLetters ? h('a', { href: '#practice' }, h('b', null, 'Learn to read Arabic'), h('span', { class: 'small muted' }, 'Letters, then real words from the Quran, the Iqra way')) : null),
       readLink(),
-      h('a', { href: '#review' }, h('b', null, 'Revise'), h('span', { class: 'small muted' }, 'Recite surahs you know')),
+      Q.store.remindOn() ? h('a', { href: '#review' }, h('b', null, 'Revise'), h('span', { class: 'small muted' }, 'Recite surahs you know')) : null,
       h('a', { href: '#progress' }, h('b', null, 'Your progress'), h('span', { class: 'small muted' }, 'Streak, surahs and stats')));
 
     /* countdown and streak, one line */

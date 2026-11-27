@@ -321,7 +321,7 @@
     function render(index) {
       const revise = store().qReviseList();
       const memorizedAny = Object.keys(store().state.quran.v).length > 0;
-      const reviewCard = !memorizedAny ? null : h('section', { class: 'card review-cta' + (revise.length ? ' has-due' : '') },
+      const reviewCard = !memorizedAny || !store().remindOn() ? null : h('section', { class: 'card review-cta' + (revise.length ? ' has-due' : '') },
         h('div', { class: 'stack', style: { gap: '4px' } },
           h('b', null, revise.length ? `${revise.length} ${revise.length === 1 ? 'surah' : 'surahs'} to revise` : 'Revise'),
           h('span', { class: 'small muted' }, 'Recite what you have memorized, so it stays.')),
@@ -836,7 +836,7 @@
         h('li', null, h('b', null, 'Listen and repeat. '), 'The reciter says the verse, you say it back in the pause. Copy his sounds and rhythm, not only the words.'),
         h('li', null, h('b', null, 'Say it from memory. '), 'Three rounds: each time you get it right, more words hide. Tap a hidden word if you need a peek.'),
         h('li', null, h('b', null, 'Join it to the verses before, '), 'so the surah stays in one piece.'),
-        h('li', null, h('b', null, 'Revise. '), 'What you memorize comes back the next day, then after a few days, a week, a month. Reciting it in your prayers is the best revision.')));
+        store().remindOn() ? h('li', null, h('b', null, 'Revise. '), 'What you memorize comes back the next day, then after a few days, a week, a month. Reciting it in your prayers is the best revision.') : null));
     const picker = h('div', { class: 'vpicker' });
     const steps = h('div', { class: 'lsteps' });
     const stage = h('div', { class: 'frame lstage' });
@@ -1014,7 +1014,7 @@
       stage.replaceChildren(h('div', { class: 'summary' },
         h('div', { class: 'big' }, 'Mā shāʾ Allāh'),
         h('p', null, sum.mem === count
-          ? `All ${count} verses of ${doc.name} are memorized. Recite the whole surah once from memory to seal it, then revise it in the coming days.`
+          ? `All ${count} verses of ${doc.name} are memorized. Recite the whole surah once from memory to seal it.`
           : `You went through to the end. ${sum.mem} of ${count} verses are memorized; the others are marked in the verse row above.`)));
       controls.replaceChildren(h('div', { class: 'row' },
         h('button', { class: 'btn', type: 'button', onclick: () => go(1, 'listen') }, 'Go through it again'),
