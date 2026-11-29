@@ -148,7 +148,9 @@
         onChange('reciter');
       } },
         Q.RECITER_GROUPS.map(g => h('optgroup', { label: g.label },
-          Q.RECITERS.filter(r => r.group === g.id).map(r => h('option', { value: r.id, selected: r.id === p.reciter }, r.label + ' — ' + r.sub))))));
+          Q.RECITERS.filter(r => r.group === g.id).map(r => h('option', { value: r.id, selected: r.id === p.reciter }, r.label + ' — ' + r.sub))))),
+      Q.RECITERS_ELSEWHERE && Q.RECITERS_ELSEWHERE.length ? h('p', { class: 'small muted elsewhere' }, 'Also a teacher’s pick, on YouTube: ',
+        Q.RECITERS_ELSEWHERE.map((r, i) => [i ? ' · ' : '', h('a', { href: 'https://www.youtube.com/results?search_query=' + encodeURIComponent(r.q), target: '_blank', rel: 'noopener', title: r.note }, r.name)])) : null);
     return h('div', { class: 'qbar-controls' },
       seg('Text', 'text', [['translit', 'Transliteration'], ['both', 'Both'], ['arabic', 'Arabic']]),
       h('div', { class: 'field' }, h('span', { class: 'label' }, 'Translation'),

@@ -13,22 +13,28 @@
      chapter   = whole-surah files only: no verse by verse, so line-by-line practice uses another reciter
      repeats   = children repeat each verse after the reciter (the old way of teaching: talqīn) */
   Q.RECITER_GROUPS = [
+    { id: 'teacher', label: 'Teacher’s picks' },
     { id: 'learn', label: 'For learning' },
     { id: 'murattal', label: 'Murattal · steady pace' },
     { id: 'mujawwad', label: 'Mujawwad · melodic and slow' },
     { id: 'other', label: 'Other readings (not Ḥafṣ)' },
   ];
   Q.RECITERS = [
+    /* recommended by an Iqra teacher: the first four are easy to follow and good to copy; the last two have a style of their own */
+    { id: 'muaiqly', group: 'teacher', label: 'Māhir al-Muʿayqlī', sub: 'imam of the Grand Mosque, Makkah · easy to follow, good to copy', everyayah: 'MaherAlMuaiqly128kbps' },
+    { id: 'dukhain', group: 'teacher', label: 'Haytham ad-Dukhayn', sub: 'easy to follow, good to copy · whole surahs', verse: 'muaiqly', chapter: ['https://cdn.mp3quran.net/audio/haitham-dukhain/r1/{n}.mp3'] },
+    { id: 'badr-turki', group: 'teacher', label: 'Badr at-Turkī', sub: 'easy to follow, deep voice · whole surahs', verse: 'muaiqly', chapter: ['https://cdn.mp3quran.net/audio/badr-turki/r1/{n}.mp3', 'https://download.quranicaudio.com/quran/badr_al_turki/mp3/{n}.mp3'] },
+    { id: 'afasy', group: 'teacher', label: 'Mishārī al-ʿAfāsī', sub: 'easy to follow, good to copy', everyayah: 'Alafasy_128kbps', qcom: 7 },
+    { id: 'luhaidan', group: 'teacher', label: 'Muḥammad al-Luḥaydān', sub: 'a style of his own, harder to copy · whole surahs', verse: 'muaiqly', chapter: ['https://cdn.mp3quran.net/audio/muhammad-luhaidan/r1/{n}.mp3', 'https://download.quranicaudio.com/quran/muhammad_alhaidan/{n}.mp3'] },
+    { id: 'baleela', group: 'teacher', label: 'Bandar Balīlah', sub: 'imam of the Grand Mosque, Makkah · a style of his own · whole surahs', verse: 'muaiqly', chapter: ['https://cdn.mp3quran.net/audio/bandar-baleela/r1/{n}.mp3', 'https://download.quranicaudio.com/quran/bandar_baleela/complete/{n}.mp3'] },
     { id: 'muallim', group: 'learn', label: 'Al-Ḥuṣarī · teaching', sub: 'slow, made for learners', everyayah: 'Husary_Muallim_128kbps', qcom: 12 },
     { id: 'minshawi-kids', group: 'learn', label: 'Al-Minshāwī · with children', sub: 'children repeat each verse after him', qcom: 168, qdc: true, everyayah: 'Minshawy_Murattal_128kbps', repeats: true },
     { id: 'husary', group: 'learn', label: 'Al-Ḥuṣarī', sub: 'steady and clear', everyayah: 'Husary_128kbps', qcom: 6 },
     { id: 'minshawi', group: 'murattal', label: 'Al-Minshāwī', sub: 'murattal', everyayah: 'Minshawy_Murattal_128kbps', qcom: 9 },
     { id: 'abdulbasit', group: 'murattal', label: 'ʿAbd al-Bāsiṭ ʿAbd aṣ-Ṣamad', sub: 'murattal', everyayah: 'Abdul_Basit_Murattal_192kbps', qcom: 2 },
-    { id: 'afasy', group: 'murattal', label: 'Mishārī al-ʿAfāsī', sub: 'murattal', everyayah: 'Alafasy_128kbps', qcom: 7 },
     { id: 'sudais', group: 'murattal', label: 'ʿAbd ar-Raḥmān as-Sudais', sub: 'imam of the Grand Mosque, Makkah', everyayah: 'Abdurrahmaan_As-Sudais_192kbps', qcom: 3 },
     { id: 'shuraym', group: 'murattal', label: 'Saʿūd ash-Shuraym', sub: 'imam of the Grand Mosque, Makkah', everyayah: 'Saood_ash-Shuraym_128kbps', qcom: 10 },
     { id: 'dossary', group: 'murattal', label: 'Yāsir ad-Dawsarī', sub: 'imam of the Grand Mosque, Makkah', everyayah: 'Yasser_Ad-Dussary_128kbps', qcom: 97, qdc: true },
-    { id: 'muaiqly', group: 'murattal', label: 'Māhir al-Muʿayqlī', sub: 'imam of the Grand Mosque, Makkah', everyayah: 'MaherAlMuaiqly128kbps' },
     { id: 'juhany', group: 'murattal', label: 'ʿAbdullāh al-Juhanī', sub: 'imam of the Grand Mosque, Makkah', everyayah: 'Abdullaah_3awwaad_Al-Juhaynee_128kbps' },
     { id: 'hudhaify', group: 'murattal', label: 'ʿAlī al-Ḥudhayfī', sub: 'imam of the Prophet’s Mosque, Madinah', everyayah: 'Hudhaify_128kbps' },
     { id: 'ayyub', group: 'murattal', label: 'Muḥammad Ayyūb', sub: 'former imam of the Prophet’s Mosque', everyayah: 'Muhammad_Ayyoub_128kbps' },
@@ -44,11 +50,17 @@
     { id: 'noreen', group: 'other', label: 'Noreen Muḥammad Ṣiddīq', sub: 'ad-Dūrī ʿan Abī ʿAmr · whole surahs', riwaya: 'ad-Dūrī ʿan Abī ʿAmr',
       chapter: ['https://download.quranicaudio.com/quran/noreen_siddiq/{n}.mp3', 'https://cdn.mp3quran.net/audio/noreen-siddiq/r1/{n}.mp3'] },
   ];
+  /* also on the teacher's list, but not published as audio files: found on YouTube and Instagram */
+  Q.RECITERS_ELSEWHERE = [
+    { name: 'Muḥammad ash-Shahāwī', note: 'easy to follow, good to copy', q: 'Muhammad Shahawy Quran recitation' },
+    { name: 'ʿUmar Sildinskiy', note: 'a style of his own', q: 'Umar Sildinskiy Quran recitation' },
+  ];
   Q.RECITER = Object.fromEntries(Q.RECITERS.map(r => [r.id, r]));
   /* a reciter with whole-surah files can't play one verse: verse by verse, the last verse-by-verse reciter you chose plays */
   Q.verseReciter = function (id) {
     const r = Q.RECITER[id];
     if (r && !r.chapter) return r.id;
+    if (r && r.verse) return r.verse;   // the teacher's picks: verse by verse, Al-Muʿayqlī, whose flow is closest
     const alt = Q.store && Q.store.qPrefs().verseReciter;
     return Q.RECITER[alt] && !Q.RECITER[alt].chapter ? alt : 'husary';
   };
