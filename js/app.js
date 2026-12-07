@@ -74,6 +74,7 @@
     window.scrollTo(0, 0);
   }
   Q.refreshNav = drawNav;
+  Q.applyTextSize();
 
   Q.go = id => { if (location.hash === '#' + id) render(); else location.hash = id; };
 

@@ -414,8 +414,9 @@
       const tabsEl = h('div', { class: 'qtabs', role: 'tablist' });
       const bar = h('div', { class: 'card qdisplay' });
       const body = h('div', { class: 'qbody' });
-      const barWrap = h('details', { class: 'qdisplay-details' }, h('summary', null, 'Display and reciter'), bar);
-      root.replaceChildren(h('div', { class: 'page quran-page' }, head, tabsEl, barWrap, body));
+      const barWrap = h('details', { class: 'qdisplay-details' }, h('summary', null, h('span', { class: 'lbl-long' }, 'Reciter, translation and more'), h('span', { class: 'lbl-short' }, 'More ▾')), bar);
+      const tools = h('div', { class: 'qtools' }, Q.sizeTools({ translit: prefs().text !== 'arabic' }), barWrap);
+      root.replaceChildren(h('div', { class: 'page quran-page' }, head, tabsEl, tools, body));
 
       /* your own recitation of a surah you memorized, kept in this browser */
       let recorder = null, recTimer = null, recStart = 0, hasKeep = false;
@@ -461,10 +462,11 @@
                 recording ? ['■ Stop ', h('span', { class: 'rec-time' }, '0s')] : hasKeep ? '● Record again' : '● Record yourself reciting it')) : null,
             nextLink(),
             h('button', { class: 'btn ghost sm unmark-btn', type: 'button', onclick: unmark }, 'Not memorized? Remove it'))
-          : h('div', { class: 'surah-progress' },
-            segBar(sum),
-            h('span', { class: 'small' }, `${sum.mem} of ${count} verses memorized`),
-            h('button', { class: 'btn ghost sm know-btn', type: 'button', onclick: mark }, 'I already know this one'));
+          : h('div', { class: 'surah-progress' + (sum.mem + sum.learning ? '' : ' fresh') },
+            sum.mem + sum.learning ? segBar(sum) : null,
+            h('div', { class: 'row prog-line' },
+              sum.mem + sum.learning ? h('span', { class: 'small' }, `${sum.mem} of ${count} verses memorized`) : null,
+              h('button', { class: 'btn ghost sm know-btn', type: 'button', onclick: mark }, 'I already know this one')));
         const info = Q.SURAH_INFO[n] || {};
         const fromLearn = Q.fromNav === 'today';
         head.replaceChildren(
@@ -497,6 +499,7 @@
         if (key === 'scheme') renderHead();
         if (key === 'reciter' && run) { run.cancel(); run = null; }
         bar.replaceChildren(displayBar(onPref));
+        if (key === 'text') tools.replaceChild(Q.sizeTools({ translit: prefs().text !== 'arabic' }), tools.firstChild);
         if (key !== 'speed') {
           if (tabCleanup && tabCleanup.redraw) tabCleanup.redraw(); else renderBody(true);
         }
@@ -530,7 +533,6 @@
   const learnState = {};   // per surah: { v, step, level } kept while the page is open
 
   const AR_DIGITS = v => String(v).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
-  const SCALES = [0.8, 0.9, 1, 1.15, 1.3, 1.5];
 
   function listenTab(doc, body, setRun) {
     const n = doc.n, count = doc.verses.length;
@@ -539,7 +541,6 @@
     let run = null;
     let turnEl = null;
     const layout = () => (prefs().layout === 'mushaf' ? 'mushaf' : 'words');
-    const scale = () => (SCALES.includes(prefs().mushafScale) ? prefs().mushafScale : 1);
     // "Continue reading" opens a surah at the verse where you stopped
     let jumpTo = Q.readAt && Q.readAt.n === n ? Q.readAt.v : null;
     Q.readAt = null;
@@ -580,7 +581,6 @@
        Words are still separate spans, so the one being recited lights up as it plays. */
     function drawMushaf() {
       const page = h('div', { class: 'mushaf' });
-      page.style.setProperty('--mushaf-scale', scale());
       page.append(h('div', { class: 'mushaf-title', lang: 'ar', dir: 'rtl' }, h('span', null, 'سُورَةُ ' + doc.ar)));
       if (n !== 1 && n !== 9) {
         page.append(h('div', { class: 'mushaf-basmala qverse', 'data-verse': '0', lang: 'ar', dir: 'rtl' },
@@ -774,18 +774,8 @@
           type: 'button', 'aria-pressed': String(layout() === id),
           onclick: () => { if (layout() === id) return; store().setQPref('layout', id); vcard.hidden = true; focus.stop(); drawViewBar(); drawVerses(); },
         }, label))),
-        mush ? h('div', { class: 'row size-btns' },
-          h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': 'Smaller text', onclick: () => resize(-1) }, 'A−'),
-          h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': 'Larger text', onclick: () => resize(1) }, 'A+')) : null,
         h('p', { class: 'hint-line' }, mush ? 'Tap a verse for its meaning, or to play from there. ' : 'Tap any word to hear it alone. Tap a verse number to start there. ',
           h('span', { class: 'kb-only' }, h('kbd', { class: 'key' }, 'Space'), ' play or pause, ', h('kbd', { class: 'key' }, '↑'), h('kbd', { class: 'key' }, '↓'), ' change verse.')));
-    }
-    function resize(d) {
-      const i = SCALES.indexOf(scale());
-      const next = SCALES[Math.min(SCALES.length - 1, Math.max(0, i + d))];
-      store().setQPref('mushafScale', next);
-      const m = list.querySelector('.mushaf');
-      if (m) m.style.setProperty('--mushaf-scale', next);
     }
     body.append(viewBar, list, player);
     drawViewBar();
@@ -867,7 +857,14 @@
     const steps = h('div', { class: 'lsteps' });
     const stage = h('div', { class: 'frame lstage' });
     const controls = h('div', { class: 'lcontrols' });
-    body.append(guide, picker, steps, stage, focus.el, controls);
+    /* the step's main buttons sit right under the verse, in a bar that stays in reach on phones */
+    const actionBar = h('div', { class: 'laction' });
+    function setControls(...kids) {
+      controls.replaceChildren(...kids);
+      const main = controls.querySelector(':scope > .row.lmain') || [...controls.querySelectorAll(':scope > .row')].find(r => r.querySelector(':scope > .btn.primary.lg'));
+      actionBar.replaceChildren(...(main ? [main] : []));
+    }
+    body.append(guide, picker, steps, stage, focus.el, actionBar, controls);
 
     function go(v, step) {
       stopRun();
@@ -884,6 +881,8 @@
         const s = store().qStatus(verse.key);
         return h('button', { type: 'button', class: 'vdot ' + s + (verse.n === st.v && st.step !== 'done' ? ' on' : ''), title: `Verse ${verse.n}: ${s}`, 'aria-label': `Verse ${verse.n}, ${s}`, onclick: () => go(verse.n, 'listen') }, verse.n);
       }));
+      // long surahs: one scrolling row on phones, kept on the verse you are on
+      requestAnimationFrame(() => { const on = picker.querySelector('.vdot.on'); if (on && picker.scrollWidth > picker.clientWidth) picker.scrollLeft = on.offsetLeft - picker.clientWidth / 2; });
       if (st.step === 'done') { steps.replaceChildren(); drawDone(); return; }
       const list = [['listen', 'Listen and repeat'], ['recall', 'From memory']];
       if (st.v > 1) list.push(['connect', 'Join']);
@@ -975,13 +974,13 @@
       } }, st.heard && st.heard < N ? `▶ Keep going (${st.heard}/${N})` : `▶ Listen and repeat ×${N}`);
       const times = h('div', { class: 'field inline' }, h('span', { class: 'label' }, 'Times'),
         h('div', { class: 'seg' }, REPS.map(x => h('button', { type: 'button', 'aria-pressed': String(N === x), onclick: () => { store().setQPref('reps', x); drawListen(); } }, x))));
-      controls.replaceChildren(
+      setControls(
         h('p', { class: 'muted' }, kids ? 'The children repeat each verse after the reciter. Say it together with them.' : 'Listen, then say it in the pause. Copy the reciter’s sounds and rhythm, not only the words.'),
         reciterNote(),
-        h('div', { class: 'row' }, listenBtn,
+        h('div', { class: 'row lmain' }, listenBtn,
           h('button', { class: 'btn', type: 'button', onclick: () => playVerses(v, v) }, 'Play once'),
-          h('button', { class: 'btn ghost', type: 'button', onclick: stopRun }, 'Stop'),
-          times),
+          h('button', { class: 'btn ghost', type: 'button', 'aria-label': 'Stop', title: 'Stop', onclick: stopRun }, '■')),
+        times,
         recorderBlock(v),
         h('div', { class: 'row', style: { justifyContent: 'flex-end' } },
           h('button', { class: 'btn' + (st.heard >= N ? ' primary lg' : ''), type: 'button', onclick: () => go(v, 'recall') }, 'Next: from memory →')));
@@ -995,7 +994,7 @@
         h('span', { class: 'rep-dots', 'aria-hidden': 'true' }, [1, 2, 3].map(k => h('i', { class: k < st.level ? 'done' : k === st.level ? 'now' : '' }))),
         h('span', { class: 'small muted' }, `Round ${st.level} of 3: ${lvl.label}`));
       stage.replaceChildren(h('div', { class: 'eyebrow' }, `Verse ${v} of ${count}`), verseBlock(v, hide, 'xl'), rounds);
-      controls.replaceChildren(
+      setControls(
         h('p', { class: 'muted' }, checked ? 'How did it go?' : 'Say the whole verse out loud. Tap a hidden word if you need a peek.'),
         checked
           ? h('div', { class: 'row' },
@@ -1025,7 +1024,7 @@
         h('div', { class: 'seg' }, [['prev', 'the 2 verses before'], ['all', 'every verse so far']].map(([id, label]) => h('button', {
           type: 'button', 'aria-pressed': String((prefs().join === 'all' ? 'all' : 'prev') === id), onclick: () => { store().setQPref('join', id); checked = false; peek = new Set(); draw(); },
         }, label)))) : null;
-      controls.replaceChildren(
+      setControls(
         h('p', { class: 'muted' }, checked ? 'Did you get them all, in order?' : `Say verses ${from} to ${v} in one go, from memory. Only the first letter of each verse is shown.`),
         checked
           ? h('div', { class: 'row' },
@@ -1045,7 +1044,7 @@
           ? `All ${count} verses of ${doc.name} are memorized. Recite the whole surah once from memory to seal it.`
           : `You went through to the end. ${sum.mem} of ${count} verses are memorized; the others are marked in the verse row above.`)));
       const next = sum.mem === count && Q.quran.index ? Q.surahLib.nextOnPath(Q.quran.index, n) : null;
-      controls.replaceChildren(h('div', { class: 'row' },
+      setControls(h('div', { class: 'row' },
         h('button', { class: 'btn', type: 'button', onclick: () => go(1, 'listen') }, 'Go through it again'),
         h('button', { class: 'btn' + (next ? '' : ' primary lg'), type: 'button', onclick: () => { store().qSetLast({ n, tab: 'test' }); Q.go('surah-' + n); } }, 'Recite the whole surah', next ? null : h('kbd', null, 'Space')),
         next ? h('a', { class: 'btn primary lg', href: '#surah-' + next.n, onclick: () => store().qSetLast({ n: next.n, tab: 'learn' }) }, `Next: ${next.name} →`) : null));

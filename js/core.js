@@ -102,6 +102,32 @@
   };
 
   /* Toast */
+  /* Text size: one factor for Arabic, one for transliteration, as CSS variables on the page */
+  Q.TEXT_SIZES = [0.8, 0.9, 1, 1.15, 1.3, 1.5, 1.75, 2];
+  Q.applyTextSize = function () {
+    const p = Q.store && Q.store.qPrefs ? Q.store.qPrefs() : {};
+    document.documentElement.style.setProperty('--ar-k', p.arK || 1);
+    document.documentElement.style.setProperty('--tr-k', p.trK || 1);
+  };
+  /* − size + for Arabic and transliteration. opts.translit=false leaves the second one out */
+  Q.sizeTools = function (opts = {}) {
+    const box = Q.h('div', { class: 'size-tools' });
+    const one = (key, label, what) => {
+      const val = Q.h('span', { class: 'st-val' });
+      const cur = () => { const k = Q.store.qPrefs()[key] || 1; let i = Q.TEXT_SIZES.findIndex(x => Math.abs(x - k) < 0.01); return i < 0 ? 2 : i; };
+      const minus = Q.h('button', { type: 'button', 'aria-label': `Smaller ${what}` }, '−');
+      const plus = Q.h('button', { type: 'button', 'aria-label': `Larger ${what}` }, '+');
+      const draw = () => { const i = cur(); val.textContent = Math.round(Q.TEXT_SIZES[i] * 100) + '%'; minus.disabled = i === 0; plus.disabled = i === Q.TEXT_SIZES.length - 1; };
+      const step = d => { const i = Math.min(Q.TEXT_SIZES.length - 1, Math.max(0, cur() + d)); Q.store.setQPref(key, Q.TEXT_SIZES[i]); Q.applyTextSize(); draw(); if (opts.onChange) opts.onChange(); };
+      minus.onclick = () => step(-1); plus.onclick = () => step(1);
+      draw();
+      return Q.h('div', { class: 'stepper', role: 'group', 'aria-label': `${what} size` }, Q.h('span', { class: 'st-label' }, label), minus, val, plus);
+    };
+    box.append(one('arK', Q.h('span', null, Q.h('span', { class: 'lbl-long' }, 'Arabic '), Q.h('span', { class: 'ar' }, 'ع')), 'Arabic text'));
+    if (opts.translit !== false) box.append(one('trK', Q.h('span', null, Q.h('span', { class: 'lbl-long' }, 'Transliteration'), Q.h('span', { class: 'lbl-short' }, 'abc')), 'transliteration'));
+    return box;
+  };
+
   /* a short message; action = { label, fn } adds a button (e.g. Undo) and keeps it up longer */
   Q.toast = function (msg, action) {
     let t = Q.$('#toast');
