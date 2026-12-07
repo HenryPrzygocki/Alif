@@ -661,6 +661,8 @@
       const tok = run;
       drawButton();
       Q.audio.prepare(n, prefs().reciter).then(() => { if (run === tok) drawFollow(); });
+      if (!prefs().gap) await Q.audio.prepareFlow(n, prefs().reciter);
+      if (tok.stopped) return;
       let finished = false;
       try {
         do {
@@ -668,7 +670,9 @@
             pos = v;
             if (v === 1 && n !== 1 && n !== 9 && prefs().basmala) {
               mark(0, true);
-              await Q.audio.basmala(prefs().reciter, (w, p) => highlightWord(list, 0, w, p), { flow: !prefs().gap, next: [n, 1] });
+              const onB = (w, p) => highlightWord(list, 0, w, p);
+              const fromRecording = !prefs().gap && await Q.audio.intro(n, prefs().reciter, onB, { flow: true });
+              if (!fromRecording) await Q.audio.basmala(prefs().reciter, onB, { flow: !prefs().gap, continuous: !prefs().gap, next: [n, 1] });
               if (tok.stopped) return;
             }
             for (let r = 0; r < prefs().repeat; r++) {
@@ -677,7 +681,7 @@
               const lastOne = r === prefs().repeat - 1;
               const nextV = !lastOne ? v : v < end ? v + 1 : (prefs().loop === true && end === count ? 1 : 0);
               const flow = !prefs().gap && !!nextV;
-              const playing = Q.audio.verse(n, v, prefs().reciter, (w, p) => highlightWord(list, v, w, p), { flow, next: nextV ? [n, nextV] : null });
+              const playing = Q.audio.verse(n, v, prefs().reciter, (w, p) => highlightWord(list, v, w, p), { flow, continuous: !prefs().gap, next: nextV ? [n, nextV] : null });
               setTimeout(drawFollow, 50);
               await playing;
               drawFollow();
