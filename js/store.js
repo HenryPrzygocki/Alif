@@ -222,19 +222,31 @@
       S.quran.list = [Number(key.split(':')[0]), ...S.quran.list.filter(x => x !== Number(key.split(':')[0]))];
       store.save();
     },
-    /* "I've memorized this surah": every verse counts, first revision in a few days */
+    /* "I've memorized this surah": every verse counts, first revision in a few days.
+       Returns how things were before, so a mistaken tap can be undone exactly (qRestoreSurah). */
     qMemorizeSurah(n, count) {
+      const before = { v: {}, done: S.quran.done[n] || null, list: S.quran.list.slice() };
+      for (let v = 1; v <= count; v++) { const r = S.quran.v[n + ':' + v]; before.v[v] = r ? JSON.parse(JSON.stringify(r)) : null; }
       for (let v = 1; v <= count; v++) {
         const key = n + ':' + v;
         const r = S.quran.v[key] || (S.quran.v[key] = { s: 2, due: Q.dayKey(Q.addDays(new Date(), 3)), n: 0, miss: 0, last: Date.now() });
-        if (!r.mem) r.mem = Date.now();
+        if (!r.mem) { r.mem = Date.now(); r.marked = true; }   // marked in one tap, not learned here
       }
       S.quran.done[n] = { at: Date.now() };
       S.quran.list = [n, ...S.quran.list.filter(x => x !== n)];
       store.save();
+      return before;
     },
+    qRestoreSurah(n, count, before) {
+      for (let v = 1; v <= count; v++) { if (before.v[v]) S.quran.v[n + ':' + v] = before.v[v]; else delete S.quran.v[n + ':' + v]; }
+      if (before.done) S.quran.done[n] = before.done; else delete S.quran.done[n];
+      S.quran.list = before.list;
+      store.save();
+    },
+    /* take a surah off your memorized list: its verses go back to not started */
     qUnmemorizeSurah(n, count) {
-      for (let v = 1; v <= count; v++) delete S.quran.v[n + ':' + v];
+      // verses you learned line by line stay; the ones only marked in one tap go back to not started
+      for (let v = 1; v <= count; v++) { const r = S.quran.v[n + ':' + v]; if (r && (r.marked || !Object.keys(r).length || r.n === 0 && !r.miss && r.s === 2)) delete S.quran.v[n + ':' + v]; }
       delete S.quran.done[n];
       store.save();
     },

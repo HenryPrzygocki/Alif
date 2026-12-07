@@ -1235,3 +1235,7 @@ dialog.sheet::backdrop { background: rgba(10, 25, 20, .45); }
 }
 .slot:empty { display: none; }
 .shelf .card-head { flex-wrap: wrap; gap: 6px 12px; }
+#toast.has-action { display: flex; align-items: center; gap: 14px; }
+#toast.has-action.show { pointer-events: auto; }
+.toast-btn { background: none; border: 0; color: inherit; font: 600 14px var(--f-body); cursor: pointer; padding: 4px 2px; text-decoration: underline; text-underline-offset: 3px; }
+.surah-progress .unmark-btn { color: var(--ink-3); font-weight: 500; }

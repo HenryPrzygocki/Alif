@@ -102,13 +102,16 @@
   };
 
   /* Toast */
-  Q.toast = function (msg) {
+  /* a short message; action = { label, fn } adds a button (e.g. Undo) and keeps it up longer */
+  Q.toast = function (msg, action) {
     let t = Q.$('#toast');
     if (!t) { t = Q.h('div', { id: 'toast', role: 'status', 'aria-live': 'polite' }); document.body.append(t); }
-    t.textContent = msg;
+    const hide = () => t.classList.remove('show');
+    t.replaceChildren(Q.h('span', null, msg), action ? Q.h('button', { type: 'button', class: 'toast-btn', onclick: () => { hide(); action.fn(); } }, action.label) : null);
+    t.classList.toggle('has-action', !!action);
     t.classList.add('show');
     clearTimeout(Q.toast._t);
-    Q.toast._t = setTimeout(() => t.classList.remove('show'), 2200);
+    Q.toast._t = setTimeout(hide, action ? 7000 : 2200);
   };
 
   /* Copy to clipboard, with a select-text fallback */

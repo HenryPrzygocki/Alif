@@ -77,7 +77,7 @@
       shelf.replaceChildren(...(hasShelf ? [h('section', { class: 'card shelf' },
         h('div', { class: 'card-head' },
           h('h2', null, 'Your surahs', known.length ? h('span', { class: 'shelf-count' }, `${known.length} by heart`) : null),
-          h('button', { class: 'btn ghost sm', type: 'button', onclick: () => lib().knownPicker(index, () => draw(index)) }, 'I already know some')),
+          h('button', { class: 'btn ghost sm', type: 'button', onclick: () => lib().knownPicker(index, () => draw(index)) }, 'Add or remove')),
         h('div', { class: 'shelf-chips' },
           others.map(m => { const x = sumOf(m); return h('a', { class: 'schip going', href: '#surah-' + m.n, onclick: open(m.n, 'learn') }, h('b', null, m.name), h('span', { class: 'ar' }, m.ar), h('span', { class: 'schip-n num' }, `${x.mem}/${x.count}`)); }),
           known.map(m => h('a', { class: 'schip known', href: '#surah-' + m.n, onclick: open(m.n, 'listen') }, h('span', { class: 'tick', 'aria-hidden': 'true' }, '✓'), h('b', null, m.name), h('span', { class: 'ar' }, m.ar)))))] : []));

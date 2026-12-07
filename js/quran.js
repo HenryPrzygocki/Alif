@@ -200,13 +200,18 @@
   function wordWeights(words) { return words.map(w => [...w].filter(ch => /[ء-يٱ]/.test(ch)).length + 1); }
 
   /* ---------- player ----------
-     One shared audio element. A clip is { src, start, end, seg }; play() takes a list of clips to try
-     in order and resolves when the clip ends (rejects with 'stopped' if cut short). */
-  const audio = new Audio();
-  audio.preload = 'auto';
+     Two audio elements: one plays while the other loads the next verse, so verses follow each other
+     without a gap. A clip is { src, start, end, seg }; play() takes a list of clips to try in order
+     and resolves when the clip ends (rejects with 'stopped' if cut short).
+     opts.flow: more verses follow straight on, so at the end of a clip the sound is not stopped;
+     when the next verse is the next stretch of the same recording it simply carries on. */
+  const els = [new Audio(), new Audio()];
+  let audio = els[0];
+  const spare = () => (audio === els[0] ? els[1] : els[0]);
   let current = null;
   let rate = 1;
   let lastClip = 0;
+  let holdTimer = 0;
 
   function finish(ok) {
     if (!current) return;
@@ -217,15 +222,47 @@
     if (c.onWord) c.onWord(-1, 0);
     ok ? c.resolve() : c.reject(new Error('stopped'));
   }
-  audio.addEventListener('ended', () => finish(true));
-  audio.addEventListener('timeupdate', () => {
-    if (current && current.end != null && audio.currentTime >= current.end) { audio.pause(); finish(true); }
+  /* the clip reached its end inside a longer file */
+  function endClip() {
+    const flow = current && current.flow;
+    if (!flow) audio.pause();
+    finish(true);
+    if (flow) {
+      // keep the sound running for the next verse; if none comes, stop shortly after
+      clearTimeout(holdTimer);
+      const a = audio;
+      holdTimer = setTimeout(() => { if (!current && a === audio) a.pause(); }, 450);
+    }
+  }
+  els.forEach(a => {
+    a.preload = 'auto';
+    a.addEventListener('ended', () => { if (a === audio) finish(true); });
+    a.addEventListener('timeupdate', () => { if (a === audio && current && current.end != null && a.currentTime >= current.end) endClip(); });
   });
+
+  /* phones only let an audio element play after a tap that started it: on the first tap, start both */
+  const SILENCE = (() => {
+    const n = 800, b = new Uint8Array(44 + n), v = new DataView(b.buffer);
+    const str = (o, t) => [...t].forEach((ch, k) => b[o + k] = ch.charCodeAt(0));
+    str(0, 'RIFF'); v.setUint32(4, 36 + n, true); str(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); str(36, 'data'); v.setUint32(40, n, true);
+    b.fill(128, 44);
+    let bin = ''; b.forEach(x => bin += String.fromCharCode(x));
+    return 'data:audio/wav;base64,' + btoa(bin);
+  })();
+  let unlocked = false;
+  function unlock() {
+    if (unlocked) return;
+    unlocked = true;
+    els.forEach(a => { if (a.src || !a.paused) return; a.src = SILENCE; a.play().then(() => { if (a.src === SILENCE) a.pause(); }).catch(() => {}); });
+    ['pointerdown', 'touchend', 'keydown'].forEach(t => document.removeEventListener(t, unlock, true));
+  }
+  ['pointerdown', 'touchend', 'keydown'].forEach(t => document.addEventListener(t, unlock, true));
 
   function track() {
     if (!current) return;
     const t = audio.currentTime * 1000;
-    if (current.end != null && audio.currentTime >= current.end) { audio.pause(); finish(true); return; }
+    if (current.end != null && audio.currentTime >= current.end) { endClip(); return; }
     let seg = current.seg;
     // no timings: spread the words over the clip by their length, so the sweep still moves word by word
     if (!seg && current.est && current.onWord && isFinite(audio.duration) && audio.duration > 0) {
@@ -244,10 +281,22 @@
     current.raf = requestAnimationFrame(track);
   }
 
-  function play(clips, onWord = null) {
+  const sameSrc = (a, src) => !!src && a.src === new URL(src, location.href).href;
+  const newCurrent = (resolve, reject, onWord, opts) => ({ resolve, reject, onWord, lastW: -2, lastP: 0, raf: 0, start: 0, end: null, seg: null, est: null, flow: !!opts.flow });
+
+  function play(clips, onWord = null, opts = {}) {
+    clearTimeout(holdTimer);
+    const first = clips[0];
+    // carry straight on: this verse is the next stretch of the recording that is already playing
+    if (!current && first && first.start != null && !audio.paused && sameSrc(audio, first.src) && Math.abs(audio.currentTime - first.start) < 0.4) {
+      return new Promise((resolve, reject) => {
+        current = Object.assign(newCurrent(resolve, reject, onWord, opts), { start: first.start, end: first.end != null ? first.end : null, seg: first.seg || null, est: first.est || null });
+        current.raf = requestAnimationFrame(track);
+      });
+    }
     stop();
     return new Promise((resolve, reject) => {
-      current = { resolve, reject, onWord, lastW: -2, lastP: 0, raf: 0, start: 0, end: null, seg: null, est: null };
+      current = newCurrent(resolve, reject, onWord, opts);
       const mine = current;
       let i = 0;
       const tryNext = () => {
@@ -255,50 +304,83 @@
         if (i >= clips.length) { current = null; reject(new Error('audio-unavailable')); return; }
         const clip = clips[i++];
         Object.assign(mine, { start: clip.start || 0, end: clip.end != null ? clip.end : null, seg: clip.seg || null, est: clip.est || null });
-        audio.onerror = () => tryNext();
-        if (audio.src !== clip.src) audio.src = clip.src;
-        audio.playbackRate = rate;
+        els.forEach(a => { a.onerror = null; });
+        // the next verse was loaded ahead on the other element: switch to it
+        let swapped = false;
+        if (!sameSrc(audio, clip.src) && sameSrc(spare(), clip.src)) { audio = spare(); swapped = true; }
+        else if (!sameSrc(audio, clip.src)) audio.src = clip.src;
+        const el = audio;
+        el.onerror = () => { if (el === audio) tryNext(); };
+        el.playbackRate = rate;
         const go = () => {
           if (current !== mine) return;
-          try { audio.currentTime = mine.start; } catch (e) { /* not seekable yet */ }
-          audio.play().then(() => { mine.raf = requestAnimationFrame(track); }).catch(err => {
+          try { if (Math.abs(el.currentTime - mine.start) > 0.05) el.currentTime = mine.start; } catch (e) { /* not seekable yet */ }
+          el.play().then(() => { mine.raf = requestAnimationFrame(track); }).catch(err => {
             if (current !== mine) return;
-            if (err && err.name === 'NotAllowedError') { current = null; reject(err); }
+            if (err && err.name === 'NotAllowedError' && swapped) {
+              // this phone won't start the second element: play it on the first one instead
+              swapped = false; audio = spare(); audio.src = clip.src; audio.playbackRate = rate; audio.onerror = () => tryNext();
+              audio.play().then(() => { mine.raf = requestAnimationFrame(track); }).catch(e2 => { if (current !== mine) return; current = null; reject(e2); });
+            } else if (err && err.name === 'NotAllowedError') { current = null; reject(err); }
             else tryNext();
           });
         };
-        if (mine.start && audio.readyState < 1) audio.addEventListener('loadedmetadata', go, { once: true }); else go();
+        if (mine.start && el.readyState < 1) el.addEventListener('loadedmetadata', go, { once: true }); else go();
       };
       tryNext();
     });
   }
 
   function stop() {
-    audio.onerror = null;
-    if (!audio.paused) audio.pause();
+    clearTimeout(holdTimer);
+    els.forEach(a => { a.onerror = null; if (!a.paused) a.pause(); });
     finish(false);
   }
 
+  /* load a clip's file on the spare element while the current one plays */
+  function preload(clips) {
+    const c = clips && clips[0];
+    if (!c || sameSrc(audio, c.src)) return;     // the same recording: nothing more to fetch
+    const sp = spare();
+    if (sameSrc(sp, c.src)) return;
+    if (!sp.paused) sp.pause();
+    sp.src = c.src;
+    sp.load();
+  }
+
+  async function verseClips(n, v, reciterId) {
+    const r = Q.RECITER[Q.verseReciter(reciterId)] || Q.RECITER.husary;
+    const t = await timings(n, r.id);
+    const est = docs[n] && docs[n].verses[v - 1] ? wordWeights(docs[n].verses[v - 1].words) : null;
+    const clips = [];
+    if (t && t[v] && t[v].url) clips.push({ src: t[v].url, start: t[v].start, end: t[v].end, seg: t[v].seg, est });
+    clips.push({ src: everyAyah(r, n, v), est });
+    if (r.id === 'husary') clips.push({ src: `https://verses.quran.com/Husary/mp3/${pad(n)}${pad(v)}.mp3`, est });
+    return clips;
+  }
+
   Q.audio = {
-    el: audio,
-    setRate(r) { rate = r; audio.playbackRate = r; },
+    get el() { return audio; },
+    setRate(r) { rate = r; els.forEach(a => { a.playbackRate = r; }); },
     stop,
     get playing() { return !!current && !audio.paused; },
-    /* play one verse; onWord(index, progress 0–1 inside the word) fires as words are recited */
-    async verse(n, v, reciterId, onWord) {
-      const r = Q.RECITER[Q.verseReciter(reciterId)] || Q.RECITER.husary;
-      const t = await timings(n, r.id);
-      const est = docs[n] && docs[n].verses[v - 1] ? wordWeights(docs[n].verses[v - 1].words) : null;
-      const clips = [];
-      if (t && t[v] && t[v].url) clips.push({ src: t[v].url, start: t[v].start, end: t[v].end, seg: t[v].seg, est });
-      clips.push({ src: everyAyah(r, n, v), est });
-      if (r.id === 'husary') clips.push({ src: `https://verses.quran.com/Husary/mp3/${pad(n)}${pad(v)}.mp3`, est });
+    /* play one verse; onWord(index, progress 0–1 inside the word) fires as words are recited.
+       opts: { flow: another verse follows straight on, next: [n, v] to load ahead } */
+    async verse(n, v, reciterId, onWord, opts = {}) {
+      const clips = await verseClips(n, v, reciterId);
       // a few verses split words differently from Quran.com's timings: map its word numbers to ours
       const map = docs[n] && docs[n].verses[v - 1] && docs[n].verses[v - 1].qmap;
-      return play(clips, map && onWord ? (w, p) => onWord(w >= 0 && map[w] != null ? map[w] : w, p) : onWord);
+      const p = play(clips, map && onWord ? (w, q) => onWord(w >= 0 && map[w] != null ? map[w] : w, q) : onWord, opts);
+      if (opts.next) Q.audio.ahead(opts.next[0], opts.next[1], reciterId);
+      return p;
+    },
+    /* load a verse ahead, so it starts the moment the one playing ends */
+    ahead(n, v, reciterId) {
+      if (!docs[n] || v < 1 || v > docs[n].verses.length) return;
+      verseClips(n, v, reciterId).then(preload).catch(() => {});
     },
     /* the Bismillah before a surah: Al-Fātiḥah's first verse, with its word timings */
-    async basmala(reciterId, onWord) {
+    async basmala(reciterId, onWord, opts = {}) {
       const r = Q.RECITER[Q.verseReciter(reciterId)] || Q.RECITER.husary;
       const t = await timings(1, r.id);
       const est = wordWeights(Q.BASMALA.split(' '));
@@ -306,7 +388,9 @@
       if (t && t[1] && t[1].url) clips.push({ src: t[1].url, start: t[1].start, end: t[1].end, seg: t[1].seg, est });
       clips.push({ src: everyAyah(r, 1, 1), est });
       if (r.id === 'husary') clips.push({ src: 'https://verses.quran.com/Husary/mp3/001001.mp3', est });
-      return play(clips, onWord);
+      const p = play(clips, onWord, opts);
+      if (opts.next) Q.audio.ahead(opts.next[0], opts.next[1], reciterId);
+      return p;
     },
     /* one word: Quran.com's own recording of that word (clearer than a cut from the verse);
        a cut from the reciter's verse only if that recording is missing. No highlight sweep. */

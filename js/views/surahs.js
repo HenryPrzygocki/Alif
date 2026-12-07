@@ -219,16 +219,19 @@
     const save = () => {
       const added = [...chosen].filter(n => !before.has(n));
       const removed = [...before].filter(n => !chosen.has(n));
-      if (removed.length && !confirm(`Take ${removed.length === 1 ? Q.quran.meta(removed[0]).name : removed.length + ' surahs'} off your memorized list? Their revision history goes too.`)) return;
-      added.forEach(n => store().qMemorizeSurah(n, Q.quran.meta(n).verses));
+      if (removed.length && !confirm(`Take ${removed.length === 1 ? Q.quran.meta(removed[0]).name : removed.length + ' surahs'} off your memorized list? Verses you learned line by line stay.`)) return;
+      const snaps = {};
+      added.forEach(n => { snaps[n] = store().qMemorizeSurah(n, Q.quran.meta(n).verses); });
       removed.forEach(n => store().qUnmemorizeSurah(n, Q.quran.meta(n).verses));
       close();
-      if (added.length) Q.toast(`Mā shāʾ Allāh. ${added.length} ${added.length === 1 ? 'surah' : 'surahs'} added to what you know`);
       onDone();
+      if (added.length) Q.toast(`${added.length} ${added.length === 1 ? 'surah' : 'surahs'} marked as memorized`, { label: 'Undo', fn: () => {
+        added.slice().reverse().forEach(n => store().qRestoreSurah(n, Q.quran.meta(n).verses, snaps[n])); onDone();
+      } });
     };
     dlg.append(
       h('div', { class: 'sheet-head' },
-        h('div', null, h('h2', null, 'Surahs you already know'), h('p', { class: 'small muted' }, 'Tap the ones you can recite by heart. They go straight to revision, and suggestions use their words.')),
+        h('div', null, h('h2', null, 'Surahs you already know'), h('p', { class: 'small muted' }, 'Tap the ones you can recite by heart; tap again to take one off. Suggestions use their words.')),
         h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': 'Close', onclick: close }, '✕')),
       h('div', { class: 'sheet-body' },
         h('div', { class: 'kchips' }, list.map(chip)),
@@ -435,10 +438,19 @@
         const sum = store().qSummary(n, count);
         const done = store().qDone(n) || (sum.mem === count ? { at: 0 } : null);
         const recording = !!(recorder && recorder.recording);
+        const refresh = () => { if (!alive) return; renderHead(); if (tab === 'learn') renderBody(true); };
         const mark = () => {
-          store().qMemorizeSurah(n, count);
-          Q.toast(`Mā shāʾ Allāh! ${doc.name} is memorized`);
-          renderHead(); if (tab === 'learn') renderBody(true);
+          const before = store().qMemorizeSurah(n, count);
+          refresh();
+          Q.toast(`${doc.name} marked as memorized`, { label: 'Undo', fn: () => { store().qRestoreSurah(n, count, before); refresh(); Q.toast('Undone'); } });
+        };
+        const unmark = () => {
+          if (!confirm(`Take ${doc.name} off your memorized surahs? Verses you learned line by line stay.`)) return;
+          const before = { v: {}, done: store().qDone(n), list: store().state.quran.list.slice() };
+          for (let v = 1; v <= count; v++) { const r = store().qVerse(n + ':' + v); before.v[v] = r ? JSON.parse(JSON.stringify(r)) : null; }
+          store().qUnmemorizeSurah(n, count);
+          refresh();
+          Q.toast(`${doc.name} is no longer marked memorized`, { label: 'Undo', fn: () => { store().qRestoreSurah(n, count, before); refresh(); } });
         };
         const state = done
           ? h('div', { class: 'surah-progress done' },
@@ -447,7 +459,8 @@
               hasKeep && !recording ? h('button', { class: 'btn sm', type: 'button', onclick: () => { Q.audio.stop(); Q.voice.play(keepKey); } }, '▶ Your recitation') : null,
               h('button', { class: 'btn sm' + (recording ? ' danger' : ' ghost'), type: 'button', onclick: toggleRecord },
                 recording ? ['■ Stop ', h('span', { class: 'rec-time' }, '0s')] : hasKeep ? '● Record again' : '● Record yourself reciting it')) : null,
-            nextLink())
+            nextLink(),
+            h('button', { class: 'btn ghost sm unmark-btn', type: 'button', onclick: unmark }, 'Not memorized? Remove it'))
           : h('div', { class: 'surah-progress' },
             segBar(sum),
             h('span', { class: 'small' }, `${sum.mem} of ${count} verses memorized`),
@@ -655,12 +668,16 @@
             pos = v;
             if (v === 1 && n !== 1 && n !== 9 && prefs().basmala) {
               mark(0, true);
-              await Q.audio.basmala(prefs().reciter, (w, p) => highlightWord(list, 0, w, p));
+              await Q.audio.basmala(prefs().reciter, (w, p) => highlightWord(list, 0, w, p), { flow: !prefs().gap, next: [n, 1] });
               if (tok.stopped) return;
             }
             for (let r = 0; r < prefs().repeat; r++) {
               mark(v, r === 0);
-              const playing = Q.audio.verse(n, v, prefs().reciter, (w, p) => highlightWord(list, v, w, p));
+              // no pause for you to repeat: the next verse is loaded ahead and follows without a gap
+              const lastOne = r === prefs().repeat - 1;
+              const nextV = !lastOne ? v : v < end ? v + 1 : (prefs().loop === true && end === count ? 1 : 0);
+              const flow = !prefs().gap && !!nextV;
+              const playing = Q.audio.verse(n, v, prefs().reciter, (w, p) => highlightWord(list, v, w, p), { flow, next: nextV ? [n, nextV] : null });
               setTimeout(drawFollow, 50);
               await playing;
               drawFollow();
@@ -903,9 +920,11 @@
         for (let rep = 0; rep < (opts.times || 1); rep++) {
           if (opts.onRep) opts.onRep(rep);
           for (let v = from; v <= to; v++) {
-            await Q.audio.verse(n, v, prefs().reciter, (w, p) => highlightWord(stage, v, w, p));
+            const pause = opts.gap && !kids;
+            const nextV = v < to ? v + 1 : rep < (opts.times || 1) - 1 ? from : 0;
+            await Q.audio.verse(n, v, prefs().reciter, (w, p) => highlightWord(stage, v, w, p), { flow: !pause && !!nextV && nextV === v + 1, next: nextV ? [n, nextV] : null });
             if (tok.stopped) return;
-            if (opts.gap && !kids) {
+            if (pause) {
               const ms = Math.round(Q.audio.lastDuration() * 1000 / prefs().speed * 1.15 + 700);
               const t = stage.querySelector('.your-turn-big');
               if (t) { t.hidden = false; const bar = t.querySelector('i'); bar.style.animationDuration = ms + 'ms'; bar.classList.remove('go'); void bar.offsetWidth; bar.classList.add('go'); }
