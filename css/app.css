@@ -1332,7 +1332,7 @@ dialog.sheet::backdrop { background: rgba(10, 25, 20, .45); }
   .stage-actions > .hint { font-size: 13px; }
   .stage-actions > .row { flex: 1 1 100%; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 }
-@media (max-width: 760px) { .iq-summary .big { font-size: 36px; } }
+@media (max-width: 760px) { .summary .big { font-size: 38px; } }
 .laction-status { display: grid; gap: 4px; }
 .laction-status .rep-count { flex-direction: row; justify-content: center; gap: 10px; }
 .laction-status .your-turn-big { margin: 0 auto; width: 100%; font-size: 15px; }
