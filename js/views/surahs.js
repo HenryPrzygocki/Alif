@@ -1246,11 +1246,13 @@
             store()._day().q = (store()._day().q || 0) + 1; store().save();
             const tok = makeRun(); stopRun(); run = tok; setRun(tok);
             Q.audio.verse(n, target, prefs().reciter).catch(audioProblem);
-            body.querySelector('.frame').append(h('div', { class: 'row', style: { justifyContent: 'flex-end' } },
-              h('button', { class: 'btn primary lg', type: 'button', onclick: () => { stopRun(); k++; k < order.length ? draw() : done(); } }, k + 1 < order.length ? 'Next' : 'See result', h('kbd', null, 'Space'))));
+            const nextRow = h('div', { class: 'row', style: { justifyContent: 'flex-end' } },
+              h('button', { class: 'btn primary lg', type: 'button', onclick: () => { stopRun(); k++; k < order.length ? draw() : done(); } }, k + 1 < order.length ? 'Next' : 'See result', h('kbd', null, 'Space')));
+            body.querySelector('.frame').append(nextRow);
+            nextRow.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
           } },
             h('span', { class: 'idx' }, i + 1),
-            p.text !== 'translit' ? h('span', { class: 'ar' }, o.ar) : h('span', { class: 'ar small-ar' }, o.ar),
+            h('span', { class: 'ar' }, o.ar),
             p.text !== 'arabic' ? h('span', { class: 'qw-tr' }, o.tr) : null);
           return btn;
         }));

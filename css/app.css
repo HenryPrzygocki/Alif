@@ -782,9 +782,8 @@ hr.soft { border: 0; border-top: 1px dashed var(--line); margin: 6px 0; width: 1
 .qline.pool { min-height: 60px; }
 .nopts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .nopt { position: relative; display: grid; gap: 2px; justify-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--sheet); cursor: pointer; }
-.nopt .ar { font-size: 28px; line-height: 1.7; }
-.nopt .ar.small-ar { font-size: 18px; color: var(--ink-3); }
-.nopt .qw-tr { font-size: 17px; }
+.nopt .ar { font-size: calc(28px * var(--ar-k, 1)); line-height: 1.7; }
+.nopt .qw-tr { font-size: calc(15px * var(--tr-k, 1)); color: var(--ink-2); }
 .nopt .idx { position: absolute; top: 6px; left: 8px; font: 11px var(--f-mono); color: var(--ink-3); }
 .nopt.right { border-color: var(--good); background: color-mix(in srgb, var(--good) 14%, var(--sheet)); }
 .nopt.picked-wrong { border-color: var(--bad); background: var(--bad-soft); }
@@ -1316,3 +1315,10 @@ dialog.sheet::backdrop { background: rgba(10, 25, 20, .45); }
   .qstats .v { font-size: 28px; }
 }
 .prog-srows .prog-note { color: var(--ink-2); white-space: nowrap; }
+@media (max-width: 760px) {
+  .grade-row:has(.grade) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .grade-row:has(.grade) > .muted { grid-column: 1 / -1; text-align: center; }
+  .grade-row .grade { justify-content: center; padding-inline: 6px; }
+}
+/* phones: the tab bar covers the bottom of the screen, so anything scrolled into view stops above it */
+@media (max-width: 760px) { html { scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); } }
