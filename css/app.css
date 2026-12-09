@@ -1287,3 +1287,13 @@ dialog.sheet::backdrop { background: rgba(10, 25, 20, .45); }
   }
 }
 .stepper .st-label .ar { margin-left: 3px; }
+.laction { display: grid; gap: 6px; }
+.laction-hint { margin: 0; font-size: 14px; }
+.vpicker { scroll-margin-top: 10px; }
+@media (max-width: 760px) {
+  .laction-hint { font-size: 13px; line-height: 1.35; }
+  /* messages appear at the top on phones, clear of the buttons at the bottom */
+  #toast { bottom: auto; top: calc(12px + env(safe-area-inset-top, 0px)); transform: translate(-50%, -20px); }
+  #toast.show { transform: translate(-50%, 0); }
+}
+.btn.playing { background: var(--ink); color: var(--sheet); border-color: var(--ink); }

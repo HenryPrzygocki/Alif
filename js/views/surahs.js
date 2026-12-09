@@ -866,7 +866,11 @@
     function setControls(...kids) {
       controls.replaceChildren(...kids);
       const main = controls.querySelector(':scope > .row.lmain') || [...controls.querySelectorAll(':scope > .row')].find(r => r.querySelector(':scope > .btn.primary.lg'));
-      actionBar.replaceChildren(...(main ? [main] : []));
+      // the short prompt for this step ("How did it go?") sits just above its buttons
+      const prev = main && main.previousElementSibling;
+      const hint = prev && prev.tagName === 'P' && prev.classList.contains('muted') && prev.textContent.length <= 80 ? prev : null;
+      if (hint) hint.classList.add('laction-hint');
+      actionBar.replaceChildren(...[hint, main].filter(Boolean));
     }
     body.append(guide, picker, steps, stage, focus.el, actionBar, controls);
 
@@ -878,6 +882,12 @@
       peek = new Set(); checked = false;
       if (st.step === 'recall' && !(st.level >= 1 && st.level <= 3)) st.level = 1;
       draw();
+      inView(true);
+    }
+    /* phones: the verse is what matters, so bring the verse row and the verse to the top of the screen */
+    function inView(smooth) {
+      if (window.innerWidth > 760) return;
+      requestAnimationFrame(() => { if (picker.isConnected) picker.scrollIntoView({ block: 'start', behavior: smooth ? 'smooth' : 'auto' }); });
     }
 
     function draw() {
@@ -942,7 +952,7 @@
           if (opts.onRepDone) opts.onRepDone(rep + 1);
         }
         if (opts.onDone) opts.onDone();
-      } catch (e) { audioProblem(e); }
+      } catch (e) { audioProblem(e); if (!isStop(e) && opts.onDone) opts.onDone(); }
       finally { if (run === tok) { run = null; setRun(null); } highlightWord(stage, 0, -1); const t = stage.querySelector('.your-turn-big'); if (t) t.hidden = true; }
     }
 
@@ -965,29 +975,38 @@
         h('div', { class: 'your-turn-big', hidden: true }, h('span', null, 'Your turn: say it out loud'), h('i')),
         counter);
       const kids = !!reciter().repeats;
-      const listenBtn = h('button', { class: 'btn lg' + (st.heard < N ? ' primary' : ''), type: 'button', onclick: () => {
+      const done = st.heard >= N;
+      // one main button: start, then Stop while it plays; once heard enough, the main step is "from memory"
+      const playing = btn => { btn.replaceChildren('■ Stop'); btn.classList.add('playing'); };
+      const listenBtn = h('button', { class: 'btn lg' + (done ? '' : ' primary'), type: 'button', onclick: () => {
+        if (run) { stopRun(); drawListen(); return; }
         if (!prefs().guideSeen) store().setQPref('guideSeen', true);   // the guide starts folded next time
         const startAt = st.heard >= N ? 0 : st.heard;
         if (startAt === 0) st.heard = 0;
+        playing(listenBtn);
         playVerses(v, v, {
           times: N - startAt, gap: true,
           onRep: k => drawCount(startAt + k, true),
           onRepDone: k => { st.heard = startAt + k; drawCount(st.heard, true); },
           onDone: () => { drawCount(st.heard, false); drawListen(); },
         });
-      } }, st.heard && st.heard < N ? `▶ Keep going (${st.heard}/${N})` : `▶ Listen and repeat ×${N}`);
+      } }, done ? `↻ Again ×${N}` : st.heard ? `▶ Keep going (${st.heard}/${N})` : `▶ Listen and repeat ×${N}`);
+      const onceBtn = h('button', { class: 'btn', type: 'button', onclick: () => {
+        if (run) { stopRun(); drawListen(); return; }
+        playing(onceBtn);
+        playVerses(v, v, { onDone: () => drawListen() });
+      } }, 'Play once');
+      const nextBtn = h('button', { class: 'btn primary lg', type: 'button', onclick: () => go(v, 'recall') }, 'Next: from memory →');
       const times = h('div', { class: 'field inline' }, h('span', { class: 'label' }, 'Times'),
         h('div', { class: 'seg' }, REPS.map(x => h('button', { type: 'button', 'aria-pressed': String(N === x), onclick: () => { store().setQPref('reps', x); drawListen(); } }, x))));
       setControls(
         h('p', { class: 'muted' }, kids ? 'The children repeat each verse after the reciter. Say it together with them.' : 'Listen, then say it in the pause. Copy the reciter’s sounds and rhythm, not only the words.'),
         reciterNote(),
-        h('div', { class: 'row lmain' }, listenBtn,
-          h('button', { class: 'btn', type: 'button', onclick: () => playVerses(v, v) }, 'Play once'),
-          h('button', { class: 'btn ghost', type: 'button', 'aria-label': 'Stop', title: 'Stop', onclick: stopRun }, '■')),
+        done ? h('div', { class: 'row lmain' }, nextBtn, listenBtn) : h('div', { class: 'row lmain' }, listenBtn, onceBtn),
         times,
         recorderBlock(v),
-        h('div', { class: 'row', style: { justifyContent: 'flex-end' } },
-          h('button', { class: 'btn' + (st.heard >= N ? ' primary lg' : ''), type: 'button', onclick: () => go(v, 'recall') }, 'Next: from memory →')));
+        done ? null : h('div', { class: 'row', style: { justifyContent: 'flex-end' } },
+          h('button', { class: 'btn ghost sm', type: 'button', onclick: () => go(v, 'recall') }, 'Skip to from memory →')));
     }
 
     function drawRecall() {
@@ -1065,13 +1084,14 @@
       if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return;
       if (e.key === ' ') {
         e.preventDefault();
-        const primary = controls.querySelector('.btn.primary.lg');
+        const primary = actionBar.querySelector('.btn.primary.lg') || controls.querySelector('.btn.primary.lg');
         if (primary) primary.click();
       }
     }
     document.addEventListener('keydown', onKey);
     if (!store().state.quran.list.includes(n)) store().qAdd(n);
     draw();
+    inView(false);
     const cleanup = () => { document.removeEventListener('keydown', onKey); stopRun(); if (rec) rec.dispose(); };
     cleanup.redraw = () => { draw(); focus.redraw(); };
     return cleanup;
