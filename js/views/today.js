@@ -58,7 +58,7 @@
     const lib = () => Q.surahLib;
     const sumOf = m => Q.store.qSummary(m.n, m.verses);
     const firstNew = m => { for (let v = 1; v <= m.verses; v++) if (Q.store.qStatus(m.n + ':' + v) === 'new') return v; return 1; };
-    const open = (n, tab) => () => Q.store.qSetLast({ n, tab });
+    const open = (n, tab) => () => { Q.store.qSetLast({ n, tab }); if (tab === 'listen') Q.autoPlay = n; };
 
     function draw(index) {
       if (!alive) return;
