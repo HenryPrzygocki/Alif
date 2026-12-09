@@ -1322,3 +1322,14 @@ dialog.sheet::backdrop { background: rgba(10, 25, 20, .45); }
 }
 /* phones: the tab bar covers the bottom of the screen, so anything scrolled into view stops above it */
 @media (max-width: 760px) { html { scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); } }
+/* phones: alphabet / Iqra buttons stay in reach too, so a long page needs no scrolling back and forth */
+@media (max-width: 760px) {
+  .stage-actions {
+    position: sticky; bottom: calc(58px + env(safe-area-inset-bottom, 0px)); z-index: 5;
+    background: var(--desk); box-shadow: 0 -6px 14px -8px rgba(18, 33, 29, .25);
+    margin: 0 -16px; padding: 8px 16px 10px; border-top: 1px solid var(--line-2); gap: 6px;
+  }
+  .stage-actions > .hint { font-size: 13px; }
+  .stage-actions > .row { flex: 1 1 100%; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+}
+@media (max-width: 760px) { .iq-summary .big { font-size: 36px; } }
