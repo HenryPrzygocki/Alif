@@ -572,7 +572,6 @@ kbd.key {
   .nav-badge { position: absolute; top: 2px; left: calc(50% + 5px); margin: 0; min-width: 18px; height: 18px; padding: 0 5px; font-size: 10.5px; line-height: 18px; }
   #toast { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
   #update-bar { bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
-  .qplayer { bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
   main.view { padding-block: 20px calc(90px + env(safe-area-inset-bottom, 0px)); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
   h1 { font-size: 25px; }
   .cols-2, .cols-3, .cols-4 { grid-template-columns: minmax(0, 1fr); }
@@ -729,7 +728,7 @@ hr.soft { border: 0; border-top: 1px dashed var(--line); margin: 6px 0; width: 1
 .qplayer-opts { gap: 14px 22px; align-items: flex-end; }
 .qplayer-toggle { margin-left: auto; }
 @media (max-width: 760px) {
-  .qplayer { padding: 8px 10px; gap: 8px; }
+  .qplayer { padding: 8px 10px; gap: 8px; bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
   .qplayer .follow-note { display: none; }
   .qplayer > .row:not(.qplayer-opts) { flex-wrap: nowrap; gap: 4px; }
   .qplayer > .row:not(.qplayer-opts) .btn.ghost { padding-inline: 10px; }
@@ -746,6 +745,13 @@ hr.soft { border: 0; border-top: 1px dashed var(--line); margin: 6px 0; width: 1
 /* the tapped word's big copy sweeps like the verse words */
 .wfocus .qw { padding: 0 4px; }
 .wfocus .qw-ar { font-size: calc(44px * var(--ar-k, 1)); line-height: 1.6; }
+@media (max-width: 760px) {
+  .wfocus { grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; padding: 8px 12px; }
+  .wfocus > .row { grid-column: 1 / -1; flex-wrap: wrap; }
+  .wfocus > .row .btn.ghost { margin-left: auto; }
+  .wfocus .qw-ar { font-size: calc(36px * var(--ar-k, 1)); }
+  .wfocus .tr { font-size: 19px; }
+}
 
 /* learn coach */
 .vpicker { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
