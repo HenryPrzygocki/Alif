@@ -896,7 +896,7 @@
       // long surahs: one scrolling row on phones, kept on the verse you are on
       requestAnimationFrame(() => { const on = picker.querySelector('.vdot.on'); if (on && picker.scrollWidth > picker.clientWidth) picker.scrollLeft = on.offsetLeft - picker.clientWidth / 2; });
       if (st.step === 'done') { steps.replaceChildren(); drawDone(); return; }
-      const list = [['listen', 'Listen and repeat'], ['recall', 'From memory']];
+      const list = [['listen', ['Listen', h('span', { class: 'lstep-more' }, ' and repeat')]], ['recall', 'From memory']];
       if (st.v > 1) list.push(['connect', 'Join']);
       const at = list.findIndex(x => x[0] === st.step);
       steps.replaceChildren(...list.map(([id, label], i) => h('button', {
