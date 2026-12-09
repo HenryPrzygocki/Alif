@@ -654,6 +654,7 @@
       list.querySelectorAll('.qverse.current').forEach(x => x.classList.remove('current'));
       const el = list.querySelector(`[data-verse="${v}"]`);
       if (el) { el.classList.add('current'); if (scroll) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+      if (run && v > 0) lockScreen();
       status.textContent = v ? `Verse ${v} of ${count}` : 'Bismillah';
     }
     function yourTurn(v, ms) {
@@ -732,6 +733,25 @@
       const short = run ? '❚❚ Pause' : resumeAt ? '▶ Resume' : '▶ Play';      // phones: the verse number is already beside it
       playBtn.setAttribute('aria-label', label.replace(/^[▶❚ ]+/, ''));
       playBtn.replaceChildren(h('span', { class: 'lbl-long' }, label), h('span', { class: 'lbl-short', 'aria-hidden': 'true' }, short));
+      lockScreen();
+    }
+    /* the phone's lock screen and headphones: what is playing, with play / pause and previous / next verse */
+    function lockScreen() {
+      const ms = navigator.mediaSession;
+      if (!ms || !list.isConnected) return;
+      try {
+        if (run) {
+          const r = Q.RECITER[prefs().reciter];
+          ms.metadata = new MediaMetadata({ title: whole() ? doc.name : `${doc.name} · verse ${pos}`, artist: r ? r.label.split(' — ')[0] : '', album: 'Alif',
+            artwork: [{ src: 'img/icon-512.png', sizes: '512x512', type: 'image/png' }] });
+        }
+        ms.playbackState = run ? 'playing' : 'paused';
+        const set = (k, fn) => { try { ms.setActionHandler(k, fn); } catch (e) { /* not supported here */ } };
+        set('play', () => { if (!run) whole() ? playWhole() : playFrom(pos); });
+        set('pause', () => { if (run) stopRun(); });
+        set('previoustrack', whole() ? null : () => prevBtn.click());
+        set('nexttrack', whole() ? null : () => nextBtn.click());
+      } catch (e) { /* lock-screen controls are a nicety */ }
     }
 
     const opt = (label, key, values) => h('div', { class: 'field' }, h('span', { class: 'label' }, label),
@@ -823,7 +843,8 @@
       else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); pos = Math.max(1, pos - 1); run ? playFrom(pos) : (mark(pos, true), drawButton()); }
     }
     document.addEventListener('keydown', onKey);
-    const cleanup = () => { document.removeEventListener('keydown', onKey); window.removeEventListener('scroll', onScroll); clearTimeout(readTimer); stopRun(); };
+    const cleanup = () => { document.removeEventListener('keydown', onKey); window.removeEventListener('scroll', onScroll); clearTimeout(readTimer); stopRun();
+      if (navigator.mediaSession) for (const k of ['play', 'pause', 'previoustrack', 'nexttrack']) try { navigator.mediaSession.setActionHandler(k, null); } catch (e) { /* */ } };
     cleanup.redraw = () => { drawViewBar(); drawVerses(); focus.redraw(); drawMode(); };
     return cleanup;
   }
