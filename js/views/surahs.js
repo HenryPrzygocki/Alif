@@ -960,6 +960,13 @@
     /* play verses from → to; with gap, a pause after each for you to say it; onRep(k) before each round */
     async function playVerses(from, to, opts = {}) {
       const tok = startRun();
+      const ms = navigator.mediaSession;
+      if (ms) try {
+        ms.metadata = new MediaMetadata({ title: `${doc.name} · ${from === to ? 'verse ' + from : 'verses ' + from + '–' + to}`, artist: 'Memorizing', album: 'Alif', artwork: [{ src: 'img/icon-512.png', sizes: '512x512', type: 'image/png' }] });
+        ms.playbackState = 'playing';
+        ms.setActionHandler('pause', () => { stopRun(); draw(); });
+        ms.setActionHandler('play', null);
+      } catch (e) { /* lock-screen controls are a nicety */ }
       const kids = !!reciter().repeats;
       try {
         for (let rep = 0; rep < (opts.times || 1); rep++) {
@@ -985,7 +992,7 @@
         }
         if (opts.onDone) opts.onDone();
       } catch (e) { audioProblem(e); if (!isStop(e) && opts.onDone) opts.onDone(); }
-      finally { if (run === tok) { run = null; setRun(null); } highlightWord(stage, 0, -1); const t = turnCue(); if (t) t.hidden = true; }
+      finally { if (run === tok) { run = null; setRun(null); if (ms) try { ms.playbackState = 'paused'; ms.setActionHandler('pause', null); } catch (e) { /* */ } } highlightWord(stage, 0, -1); const t = turnCue(); if (t) t.hidden = true; }
     }
 
     function reciterNote() {
