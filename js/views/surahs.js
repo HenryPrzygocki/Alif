@@ -923,6 +923,7 @@
           prefs().trans && (!hide || checked) ? h('p', { class: 'qtrans' }, Q.quran.translation(verse)) : null));
     }
 
+    const turnCue = () => stage.querySelector('.your-turn-big') || actionBar.querySelector('.your-turn-big');
     /* play verses from → to; with gap, a pause after each for you to say it; onRep(k) before each round */
     async function playVerses(from, to, opts = {}) {
       const tok = startRun();
@@ -937,7 +938,7 @@
             if (tok.stopped) return;
             if (pause) {
               const ms = Math.round(Q.audio.lastDuration() * 1000 / prefs().speed * 1.15 + 700);
-              const t = stage.querySelector('.your-turn-big');
+              const t = turnCue();
               if (t) { t.hidden = false; const bar = t.querySelector('i'); bar.style.animationDuration = ms + 'ms'; bar.classList.remove('go'); void bar.offsetWidth; bar.classList.add('go'); }
               await Q.wait(ms, tok);
               if (t) t.hidden = true;
@@ -951,7 +952,7 @@
         }
         if (opts.onDone) opts.onDone();
       } catch (e) { audioProblem(e); if (!isStop(e) && opts.onDone) opts.onDone(); }
-      finally { if (run === tok) { run = null; setRun(null); } highlightWord(stage, 0, -1); const t = stage.querySelector('.your-turn-big'); if (t) t.hidden = true; }
+      finally { if (run === tok) { run = null; setRun(null); } highlightWord(stage, 0, -1); const t = turnCue(); if (t) t.hidden = true; }
     }
 
     function reciterNote() {
@@ -967,11 +968,13 @@
         h('span', { class: 'rep-dots', 'aria-hidden': 'true' }, Array.from({ length: Math.min(N, 20) }, (_, i) => h('i', { class: i < k ? 'done' : i === k && playing ? 'now' : '' }))),
         h('span', { class: 'small muted' }, st.heard >= N ? `Done: ${N} times. Now try it from memory.` : playing ? `Time ${Math.min(k + 1, N)} of ${N}` : st.heard ? `${st.heard} of ${N} times` : `${N} times`));
       drawCount(st.heard, false);
+      const turn = h('div', { class: 'your-turn-big', hidden: true }, h('span', null, 'Your turn: say it out loud'), h('i'));
+      // phones: the count and the "your turn" cue sit in the sticky bar, so a long verse never hides them
+      const phone = window.innerWidth <= 760;
       stage.replaceChildren(
         h('div', { class: 'eyebrow' }, `Verse ${v} of ${count}`),
         verseBlock(v, null, 'xl'),
-        h('div', { class: 'your-turn-big', hidden: true }, h('span', null, 'Your turn: say it out loud'), h('i')),
-        counter);
+        phone ? null : turn, phone ? null : counter);
       const kids = !!reciter().repeats;
       const done = st.heard >= N;
       // one main button: start, then Stop while it plays; once heard enough, the main step is "from memory"
@@ -1005,6 +1008,8 @@
         recorderBlock(v),
         done ? null : h('div', { class: 'row', style: { justifyContent: 'flex-end' } },
           h('button', { class: 'btn ghost sm', type: 'button', onclick: () => go(v, 'recall') }, 'Skip to from memory →')));
+
+      if (phone) actionBar.prepend(h('div', { class: 'laction-status' }, counter, turn));
     }
 
     function drawRecall() {
