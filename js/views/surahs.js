@@ -1019,7 +1019,7 @@
       const rounds = h('div', { class: 'rep-count' },
         h('span', { class: 'rep-dots', 'aria-hidden': 'true' }, [1, 2, 3].map(k => h('i', { class: k < st.level ? 'done' : k === st.level ? 'now' : '' }))),
         h('span', { class: 'small muted' }, `Round ${st.level} of 3: ${lvl.label}`));
-      stage.replaceChildren(h('div', { class: 'eyebrow' }, `Verse ${v} of ${count}`), verseBlock(v, hide, 'xl'), rounds);
+      stage.replaceChildren(h('div', { class: 'eyebrow' }, `Verse ${v} of ${count}`), rounds, verseBlock(v, hide, 'xl'));
       setControls(
         h('p', { class: 'muted' }, checked ? 'How did it go?' : 'Say the whole verse out loud. Tap a hidden word if you need a peek.'),
         checked
