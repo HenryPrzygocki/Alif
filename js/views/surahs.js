@@ -32,11 +32,6 @@
     else Q.toast('Could not play the recitation. Check your connection.');
   }
 
-  function statusChip(status) {
-    const label = { new: 'New', learning: 'Learning', memorized: 'Memorized' }[status];
-    return h('span', { class: 'qchip ' + status }, label);
-  }
-
   function segBar(sum) {
     const pct = x => (x / sum.count * 100) + '%';
     return h('div', { class: 'qbar', role: 'img', 'aria-label': `${sum.mem} memorized, ${sum.learning} learning, ${sum.fresh} new` },
@@ -346,15 +341,16 @@
         if (f) items = items.filter(x => (x.name + ' ' + x.en + ' ' + x.pt + ' ' + x.n + ' ' + x.ar).toLowerCase().includes(f));
         const learned = items.filter(m => isKnown(m.n)).length;
         if (hideLearned) items = items.filter(m => !isKnown(m.n));
-        hiddenNote.textContent = hideLearned && learned ? `${learned} learned ${learned === 1 ? 'surah' : 'surahs'} hidden` : '';
+        hiddenNote.textContent = hideLearned && learned ? `${learned} memorized ${learned === 1 ? 'surah' : 'surahs'} hidden` : '';
         rows.replaceChildren(...items.map(meta => {
           const sum = store().qSummary(meta.n, meta.verses);
-          const status = sum.mem === sum.count ? 'memorized' : (sum.mem || sum.learning) ? 'learning' : 'new';
-          return h('a', { class: 'srow' + (isKnown(meta.n) ? ' learned' : ''), href: '#surah-' + meta.n },
+          const known = isKnown(meta.n);
+          const status = known ? 'memorized' : (sum.mem || sum.learning) ? 'learning' : 'new';
+          return h('a', { class: 'srow' + (known ? ' learned' : ''), href: '#surah-' + meta.n },
             h('span', { class: 'snum' }, meta.n),
             h('span', { class: 'srow-name' }, h('b', null, meta.name), h('span', { class: 'small muted' }, Q.quran.metaName(meta))),
             h('span', { class: 'small muted num' }, meta.verses + ' verses'),
-            statusChip(status),
+            status === 'new' ? h('span') : status === 'memorized' ? h('span', { class: 'qchip memorized' }, '✓ Memorized') : h('span', { class: 'qchip learning' }, `${sum.mem + sum.learning} of ${sum.count}`),
             h('span', { class: 'ar sname' }, meta.ar));
         }));
         if (!items.length) rows.append(h('p', { class: 'empty' }, 'No surah matches “' + filter + '”.'));
@@ -364,7 +360,7 @@
         h('button', { type: 'button', 'aria-pressed': String(sort === val), onclick: e => { sort = val; Q.storage.set('huruf.surahSort2', val); sortSeg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget))); renderRows(); } }, label)));
       const hideToggle = knownCount ? h('label', { class: 'toggle hide-learned' },
         h('input', { type: 'checkbox', checked: hideLearned, onchange: e => { hideLearned = e.target.checked; Q.storage.set('huruf.hideLearned', hideLearned); renderRows(); } }),
-        'Hide learned surahs') : null;
+        'Hide memorized') : null;
       renderRows();
 
       // carry on reading where you stopped (or start at the beginning)

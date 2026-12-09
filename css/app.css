@@ -1176,8 +1176,7 @@ dialog.sheet::backdrop { background: rgba(10, 25, 20, .45); }
 .read-cta { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 
 /* learned surahs: crossed off the list */
-.srow.learned .srow-name b { text-decoration: line-through; text-decoration-thickness: 2px; text-decoration-color: var(--accent); color: var(--ink-3); }
-.srow.learned .srow-name .muted, .srow.learned .sname { opacity: .6; }
+.srow.learned .srow-name b { color: var(--accent); }
 .hide-learned { font-size: 13.5px; font-weight: 600; }
 .hidden-note:empty { display: none; }
 @media (max-width: 760px) {
