@@ -66,7 +66,8 @@
       // the surah you are on: the last one you opened to memorize, or the latest one started
       const started = m => { const x = sumOf(m); return x.mem + x.learning > 0; };
       const last = st.quran.last && index.find(m => m.n === st.quran.last.n);
-      const going = st.quran.list.map(n => index.find(m => m.n === n)).filter(m => m && !lib().isKnown(m.n) && started(m));
+      const touched = [...new Set([...st.quran.list, ...Object.keys(st.quran.v).map(k => Number(k.split(':')[0]))])];
+      const going = touched.map(n => index.find(m => m.n === n)).filter(m => m && !lib().isKnown(m.n) && started(m));
       const cur = last && !lib().isKnown(last.n) && (started(last) || st.quran.last.tab === 'learn') ? last : going[0] || null;
       const next = cur ? null : lib().nextOnPath(index);
       hero.replaceChildren(...(cur ? currentHero(cur) : startHero(next, known.length, index)));

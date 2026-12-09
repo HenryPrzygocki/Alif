@@ -149,28 +149,36 @@
 
     const tile = (v, k, small) => h('div', { class: 'card stat' }, h('span', { class: 'v' }, v, small ? h('small', null, small) : null), h('span', { class: 'k' }, k));
 
-    /* Quran memorization */
+    /* Quran memorization: the main thing, so it comes first */
     const qt = Q.store.qTotals();
+    const qStats = h('div', { class: 'grid cols-3 qstats' }, h('p', { class: 'empty' }, ''));
     const quranSection = h('section', { class: 'card stack' },
-      h('div', { class: 'card-head' }, h('h2', null, 'Surahs'), h('a', { class: 'small', href: '#surahs' }, 'Open surahs')),
-      h('div', { class: 'grid cols-3', style: { gap: '14px' } },
-        h('div', { class: 'stat' }, h('span', { class: 'v' }, qt.memorized), h('span', { class: 'k' }, 'verses memorized (held a week or more)')),
-        h('div', { class: 'stat' }, h('span', { class: 'v' }, qt.learned - qt.memorized), h('span', { class: 'k' }, 'verses still settling in')),
-        Q.store.remindOn() ? h('div', { class: 'stat' }, h('span', { class: 'v' }, qt.due), h('span', { class: 'k' }, 'due for review today')) : null),
-      h('div', { class: 'srows', id: 'progress-surahs' }, h('p', { class: 'empty' }, qt.learned ? 'Loading…' : 'Learn a verse on the Surahs page and it will be tracked here.')));
-    if (qt.learned) Q.quran.loadIndex().then(index => {
+      h('div', { class: 'card-head' }, h('h2', null, 'Surahs'), h('a', { class: 'small', href: '#surahs' }, 'All surahs')),
+      qStats,
+      h('div', { class: 'srows prog-srows', id: 'progress-surahs' }, h('p', { class: 'empty' }, qt.learned ? 'Loading…' : 'Surahs you learn, or mark as known, show up here.')));
+    Q.quran.loadIndex().then(index => {
+      const known = index.filter(m => Q.surahLib.isKnown(m.n));
+      const going = index.filter(m => !Q.surahLib.isKnown(m.n)).map(meta => ({ meta, sum: Q.store.qSummary(meta.n, meta.verses) })).filter(x => x.sum.mem || x.sum.learning);
+      const knownVerses = known.reduce((a, m) => a + m.verses, 0) + going.reduce((a, x) => a + x.sum.mem + x.sum.learning, 0);
+      qStats.replaceChildren(
+        h('div', { class: 'stat' }, h('span', { class: 'v' }, known.length), h('span', { class: 'k' }, known.length === 1 ? 'surah by heart' : 'surahs by heart')),
+        h('div', { class: 'stat' }, h('span', { class: 'v' }, going.length), h('span', { class: 'k' }, 'being memorized')),
+        h('div', { class: 'stat' }, h('span', { class: 'v' }, Q.fmtInt(knownVerses)), h('span', { class: 'k' }, 'verses you know')));
+      if (!known.length && !going.length) return;
       const el = quranSection.querySelector('#progress-surahs');
-      const rows = index.map(meta => ({ meta, sum: Q.store.qSummary(meta.n, meta.verses) })).filter(x => x.sum.mem || x.sum.learning);
-      el.replaceChildren(...rows.map(({ meta, sum }) => h('a', { class: 'srow', href: '#surah-' + meta.n, style: { gridTemplateColumns: 'minmax(0, 1fr) minmax(120px, 2fr) 150px' } },
+      const row = (meta, bar, note) => h('a', { class: 'srow', href: '#surah-' + meta.n },
         h('span', { class: 'srow-name' }, h('b', null, meta.name), h('span', { class: 'small muted' }, Q.quran.metaName(meta))),
-        h('div', { class: 'qbar' }, h('i', { class: 'mem', style: { width: (sum.mem / sum.count * 100) + '%' } }), h('i', { class: 'lrn', style: { width: (sum.learning / sum.count * 100) + '%' } })),
-        h('span', { class: 'small num' }, `${sum.mem} memorized · ${sum.learning} learning${sum.due ? ' · ' + sum.due + ' due' : ''}`))));
+        bar, h('span', { class: 'small prog-note' }, note));
+      el.replaceChildren(
+        ...going.map(({ meta, sum }) => row(meta,
+          h('div', { class: 'qbar' }, h('i', { class: 'mem', style: { width: ((sum.mem + sum.learning) / sum.count * 100) + '%' } })),
+          `${sum.mem + sum.learning} of ${sum.count} verses${sum.due ? ' · ' + sum.due + ' due' : ''}`)),
+        ...known.map(meta => row(meta, h('div', { class: 'qbar' }, h('i', { class: 'mem', style: { width: '100%' } })), `✓ by heart · ${meta.verses} verses`)));
     }).catch(() => {});
 
-    const tiles = h('div', { class: 'grid cols-4' },
+    const tiles = h('div', { class: 'grid cols-3' },
       tile(Q.fmtInt(tot.n), 'letters read in total'),
       tile(Q.pct(tot.acc), 'right overall'),
-      tile(streak.cur, `day streak · best ${streak.best}`, streak.cur === 1 ? 'day' : 'days'),
       tile(tot.secPer == null ? '–' : tot.secPer.toFixed(1), 'seconds per letter before reveal', tot.secPer == null ? '' : 's'));
 
     const trends = any30
@@ -239,8 +247,8 @@
     root.append(h('div', { class: 'page' },
       h('div', { class: 'page-head' },
         h('div', null, h('h1', null, 'Progress'),
-          h('p', null, `${tot.days} ${tot.days === 1 ? 'day' : 'days'} of practice and ${Q.fmtDuration(tot.ms)} in total. Hover over the charts for details.`))),
-      tiles,
+          h('p', null, streak.cur ? `${streak.cur} ${streak.cur === 1 ? 'day' : 'days'} in a row${streak.best > streak.cur ? ' · best ' + streak.best : ''}` : 'Every day you learn or practise counts toward your streak.'))),
+      quranSection,
       h('section', { class: 'card stack' },
         h('div', { class: 'card-head' }, h('h2', null, 'Every day until Ramadan'),
           h('div', { class: 'legend' },
@@ -251,7 +259,9 @@
             h('span', null, h('i', { style: { background: 'var(--m5)' } }), 'goal met'),
             h('span', null, h('i', { style: { background: 'var(--gold)' } }), 'Ramadan'))),
         calendar(goal)),
-      quranSection,
+      h('h2', { class: 'prog-group' }, 'Reading Arabic'),
+      h('p', { class: 'small muted' }, `${tot.days} ${tot.days === 1 ? 'day' : 'days'} of alphabet practice, ${Q.fmtDuration(tot.ms)} in total.`),
+      tiles,
       h('section', { class: 'card stack' }, h('div', { class: 'card-head' }, h('h2', null, 'Letters: last 30 days')), trends),
       h('section', { class: 'card stack' },
         h('div', { class: 'card-head' }, h('h2', null, 'Every letter'), legend),

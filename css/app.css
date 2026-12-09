@@ -1306,3 +1306,14 @@ dialog.sheet::backdrop { background: rgba(10, 25, 20, .45); }
 .surah-progress .done-line { gap: 4px 10px; align-items: center; }
 .surah-progress .done-actions { gap: 6px 8px; align-items: center; }
 .surah-progress.done { justify-items: start; }
+/* progress: surahs first */
+.prog-srows .srow { grid-template-columns: minmax(0, 1fr) minmax(80px, 1.4fr) 170px; }
+.prog-srows .prog-note { text-align: right; }
+.prog-group { margin: 18px 0 -6px; }
+@media (max-width: 760px) {
+  .prog-srows .srow { grid-template-columns: minmax(0, 1fr) auto; row-gap: 4px; }
+  .prog-srows .srow .qbar { grid-column: 1 / -1; grid-row: 2; }
+  .qstats { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; }
+  .qstats .v { font-size: 28px; }
+}
+.prog-srows .prog-note { color: var(--ink-2); white-space: nowrap; }

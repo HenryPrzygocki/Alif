@@ -50,6 +50,7 @@
     out.quran = Object.assign(freshQuran(), q);
     out.quran.prefs = Object.assign(freshQuran().prefs, q.prefs || {});
     if (q.prefs && q.prefs.mushafScale && q.prefs.arK == null) out.quran.prefs.arK = q.prefs.mushafScale;
+    if (out.quran.prefs.text === 'both') out.quran.prefs.text = 'translit';
     // revision reminders are opt-in now: turn them off once for data saved before
     if (!out.quran.prefs.remindOptIn) { out.quran.prefs.remind = false; out.quran.prefs.remindOptIn = true; }
     out.quran.done = Object.assign({}, q.done || {});

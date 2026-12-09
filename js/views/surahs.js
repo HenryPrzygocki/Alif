@@ -70,7 +70,7 @@
         arEl = h('span', { class: 'qw-ar ar' }, ' ');
         trEl = h('span', { class: 'qw-tr' }, ' ');
       }
-      const kids = mode === 'arabic' ? [arEl] : mode === 'both' ? [arEl, trEl] : [arEl, trEl];
+      const kids = mode === 'arabic' ? [arEl] : [arEl, trEl];
       const btn = h('button', {
         class: cls, type: 'button', 'data-i': i,
         title: state === 'show' ? (verse.w[i] || '') : 'Tap to peek',
@@ -152,7 +152,7 @@
       Q.RECITERS_ELSEWHERE && Q.RECITERS_ELSEWHERE.length ? h('p', { class: 'small muted elsewhere' }, 'Also a teacher’s pick, on YouTube: ',
         Q.RECITERS_ELSEWHERE.map((r, i) => [i ? ' · ' : '', h('a', { href: 'https://www.youtube.com/results?search_query=' + encodeURIComponent(r.q), target: '_blank', rel: 'noopener', title: r.note }, r.name)])) : null);
     return h('div', { class: 'qbar-controls' },
-      seg('Text', 'text', [['translit', 'Transliteration'], ['both', 'Both'], ['arabic', 'Arabic']]),
+      seg('Text', 'text', [['translit', 'With transliteration'], ['arabic', 'Arabic only']]),
       h('div', { class: 'field' }, h('span', { class: 'label' }, 'Translation'),
         h('div', { class: 'seg' }, [['off', 'Off'], ['en', 'English'], ['pt', 'Português']].map(([val, text]) => h('button', {
           type: 'button', 'aria-pressed': String(val === 'off' ? !p.trans : (p.trans && p.transLang === val)),
