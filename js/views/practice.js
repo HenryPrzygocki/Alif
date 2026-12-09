@@ -1220,8 +1220,10 @@
 
     renderSetup();
     startSession();
+    Q.keepAwake(true);   // reading aloud for minutes without touching the phone
 
     return () => {
+      Q.keepAwake(false);
       document.removeEventListener('keydown', onKey);
       finishSession(false);
     };

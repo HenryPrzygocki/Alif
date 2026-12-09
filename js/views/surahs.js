@@ -521,7 +521,9 @@
         if (tabCleanup) tabCleanup(keepState);
         tabCleanup = null;
         body.replaceChildren();
-        if (tab === 'listen') tabCleanup = listenTab(doc, body, r => { run = r; });
+        // the screen stays on while you memorize or test yourself, and in Read while it recites
+        Q.keepAwake(tab !== 'listen');
+        if (tab === 'listen') tabCleanup = listenTab(doc, body, r => { run = r; Q.keepAwake(!!r); });
         else if (tab === 'learn') tabCleanup = learnTab(doc, body, r => { run = r; }, keepState, () => renderHead());
         else tabCleanup = testTab(doc, body, r => { run = r; }, () => { renderHead(); });
         renderHead();
@@ -536,7 +538,7 @@
       cleanup.push(() => { if (run) run.cancel(); if (tabCleanup) tabCleanup(); });
     }
 
-    return () => { alive = false; cleanup.forEach(fn => fn()); Q.audio.stop(); };
+    return () => { alive = false; cleanup.forEach(fn => fn()); Q.audio.stop(); Q.keepAwake(false); };
   };
 
   /* ---------- 1 Listen ---------- */

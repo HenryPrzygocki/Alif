@@ -129,6 +129,19 @@
   };
 
   /* a short message; action = { label, fn } adds a button (e.g. Undo) and keeps it up longer */
+  /* Keep the screen on (phones lock after 30 s untouched, mid-verse). Q.keepAwake(true / false) */
+  let wakeLock = null, wantAwake = false;
+  async function lockNow() {
+    if (!wantAwake || wakeLock || !navigator.wakeLock || document.visibilityState !== 'visible') return;
+    try { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); if (!wantAwake) Q.keepAwake(false); } catch (e) { wakeLock = null; }
+  }
+  Q.keepAwake = function (on) {
+    wantAwake = !!on;
+    if (on) lockNow();
+    else if (wakeLock) { const w = wakeLock; wakeLock = null; w.release().catch(() => {}); }
+  };
+  document.addEventListener('visibilitychange', lockNow);   // the lock is dropped when the tab is hidden; take it back on return
+
   Q.toast = function (msg, action) {
     let t = Q.$('#toast');
     if (!t) { t = Q.h('div', { id: 'toast', role: 'status', 'aria-live': 'polite' }); document.body.append(t); }
