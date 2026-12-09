@@ -198,6 +198,9 @@
   }
 
   /* "I already know some": tap the surahs you know by heart; they go straight to revision */
+  /* search that forgives spelling: "yasin" finds Ya-Sin, "ikhlas" finds Al-Ikhlas */
+  const norm = x => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\u0600-\u06ff]/g, '');
+  const matches = (m, f) => { const q = norm(f); return !q || [m.name, m.en, m.pt, m.ar].some(t => norm(t).includes(q)) || String(m.n) === f.trim(); };
   function knownPicker(index, onDone) {
     const list = [1, ...Array.from({ length: 37 }, (_, i) => 114 - i), 67, 36, 55, 56, 18, 32, 76, 62, 63, 2].map(n => index.find(m => m.n === n)).filter(Boolean);
     const others = index.filter(m => isKnown(m.n) && !list.includes(m));
@@ -210,6 +213,18 @@
       count.textContent = chosen.size ? `${chosen.size} selected` : 'None selected';
     } }, h('span', { class: 'snum' }, m.n), h('b', null, m.name), h('span', { class: 'ar' }, m.ar));
     const count = h('span', { class: 'small muted' }, chosen.size ? `${chosen.size} selected` : 'None selected');
+    // the usual ones first; search finds any of the 114
+    const usual = h('div', null,
+      h('div', { class: 'kchips' }, list.map(chip)),
+      others.length ? [h('div', { class: 'eyebrow', style: { marginTop: '14px' } }, 'Also marked'), h('div', { class: 'kchips' }, others.map(chip))] : null);
+    const results = h('div', { class: 'kchips', hidden: true });
+    const find = h('input', { class: 'input known-find', type: 'search', placeholder: 'Find another surah: name or number', oninput: e => {
+      const f = e.target.value.trim().toLowerCase();
+      usual.hidden = !!f; results.hidden = !f;
+      if (!f) return;
+      const hits = index.filter(m => matches(m, f));
+      results.replaceChildren(...(hits.length ? hits.map(chip) : [h('p', { class: 'small muted' }, 'No surah matches.')]));
+    } });
     const close = () => { dlg.close(); dlg.remove(); };
     const save = () => {
       const added = [...chosen].filter(n => !before.has(n));
@@ -228,10 +243,7 @@
       h('div', { class: 'sheet-head' },
         h('div', null, h('h2', null, 'Surahs you already know'), h('p', { class: 'small muted' }, 'Tap the ones you can recite by heart; tap again to take one off. Suggestions use their words.')),
         h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': 'Close', onclick: close }, '✕')),
-      h('div', { class: 'sheet-body' },
-        h('div', { class: 'kchips' }, list.map(chip)),
-        others.length ? [h('div', { class: 'eyebrow', style: { marginTop: '14px' } }, 'Also marked'), h('div', { class: 'kchips' }, others.map(chip))] : null,
-        h('p', { class: 'small muted', style: { marginTop: '12px' } }, 'Know another one? Open it from the list and press “I’ve memorized this surah”.')),
+      h('div', { class: 'sheet-body' }, find, results, usual),
       h('div', { class: 'sheet-foot' }, count, h('div', { class: 'row' },
         h('button', { class: 'btn ghost', type: 'button', onclick: close }, 'Cancel'),
         h('button', { class: 'btn primary', type: 'button', onclick: save }, 'Save'))));
@@ -338,7 +350,7 @@
         let items = index.slice();
         if (sort === 'short') items.sort((a, b) => a.words - b.words);
         const f = filter.trim().toLowerCase();
-        if (f) items = items.filter(x => (x.name + ' ' + x.en + ' ' + x.pt + ' ' + x.n + ' ' + x.ar).toLowerCase().includes(f));
+        if (f) items = items.filter(x => matches(x, f));
         const learned = items.filter(m => isKnown(m.n)).length;
         if (hideLearned) items = items.filter(m => !isKnown(m.n));
         hiddenNote.textContent = hideLearned && learned ? `${learned} memorized ${learned === 1 ? 'surah' : 'surahs'} hidden` : '';

@@ -1347,3 +1347,4 @@ dialog.sheet::backdrop { background: rgba(10, 25, 20, .45); }
   .lstep { flex: 1 1 auto; justify-content: center; padding: 7px 8px; gap: 6px; white-space: nowrap; min-width: 0; }
   .lstep-more { display: none; }
 }
+.known-find { margin-bottom: 12px; }
