@@ -55,7 +55,16 @@
       const hearEl = Q.letterAudioOn() ? h('div', { class: 'stack', style: { gap: '8px' } }, h('div', { class: 'eyebrow' }, 'Hear it')) : null;
       currentHearEl = hearEl;
       if (hearEl) fillHear(hearEl, selected);
+      const order = Q.LETTERS.map(x => x.id), at = order.indexOf(selected);
+      const prev = Q.L[order[at - 1]], next = Q.L[order[at + 1]];
+      const step = o => o ? h('button', { class: 'btn ghost sm', type: 'button', onclick: () => select(o.id) }, h('span', { class: 'ar' }, o.ch), ' ', o.name) : h('span');
+      const nav = h('div', { class: 'letter-nav' },
+        step(prev),
+        h('button', { class: 'btn ghost sm', type: 'button', onclick: () => groupsEl.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 'All letters'),
+        step(next));
+      if (prev) nav.firstChild.prepend('‹ '); if (next) nav.lastChild.append(' ›');
       detailEl.replaceChildren(...[
+        nav,
         h('div', { class: 'hero' },
           h('span', { class: 'ar' }, l.ch),
           h('div', { class: 'stack', style: { gap: '6px' } },
