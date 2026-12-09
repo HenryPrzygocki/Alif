@@ -455,13 +455,15 @@
         };
         const state = done
           ? h('div', { class: 'surah-progress done' },
-            h('span', { class: 'mem-badge' }, '✓ Memorized', done.at ? h('span', { class: 'small' }, ' · ' + Q.fmtDate(new Date(done.at), { month: 'short', day: 'numeric' })) : null),
-            Q.voice.canRecord ? h('div', { class: 'row', style: { gap: '6px', justifyContent: 'flex-end' } },
-              hasKeep && !recording ? h('button', { class: 'btn sm', type: 'button', onclick: () => { Q.audio.stop(); Q.voice.play(keepKey); } }, '▶ Your recitation') : null,
-              h('button', { class: 'btn sm' + (recording ? ' danger' : ' ghost'), type: 'button', onclick: toggleRecord },
-                recording ? ['■ Stop ', h('span', { class: 'rec-time' }, '0s')] : hasKeep ? '● Record again' : '● Record yourself reciting it')) : null,
-            nextLink(),
-            h('button', { class: 'btn ghost sm unmark-btn', type: 'button', onclick: unmark }, 'Not memorized? Remove it'))
+            h('div', { class: 'row done-line' },
+              h('span', { class: 'mem-badge' }, '✓ Memorized', done.at ? h('span', { class: 'small' }, ' · ' + Q.fmtDate(new Date(done.at), { month: 'short', day: 'numeric' })) : null),
+              h('button', { class: 'btn ghost sm unmark-btn', type: 'button', onclick: unmark, title: 'Take it off your memorized surahs' }, 'Not memorized?')),
+            h('div', { class: 'row done-actions' },
+              nextLink(),
+              Q.voice.canRecord ? [
+                hasKeep && !recording ? h('button', { class: 'btn sm', type: 'button', onclick: () => { Q.audio.stop(); Q.voice.play(keepKey); } }, '▶ Your recitation') : null,
+                h('button', { class: 'btn sm' + (recording ? ' danger' : ' ghost'), type: 'button', onclick: toggleRecord },
+                  recording ? ['■ Stop ', h('span', { class: 'rec-time' }, '0s')] : hasKeep ? '● Record again' : '● Record yourself')] : null))
           : h('div', { class: 'surah-progress' + (sum.mem + sum.learning ? '' : ' fresh') },
             sum.mem + sum.learning ? segBar(sum) : null,
             h('div', { class: 'row prog-line' },
@@ -1054,8 +1056,8 @@
             h('button', { class: 'btn', type: 'button', onclick: () => { checked = false; peek = new Set(); draw(); } }, 'Not yet, try again'),
             h('button', { class: 'btn primary lg', type: 'button', onclick: () => { if (v < count) go(v + 1, 'listen'); else go(v, 'done'); } }, v < count ? `Yes. On to verse ${v + 1} →` : 'Yes. Finish', h('kbd', null, 'Space')))
           : h('div', { class: 'row' },
-            h('button', { class: 'btn primary lg', type: 'button', onclick: () => { checked = true; draw(); playVerses(from, v); } }, 'Check: show and play', h('kbd', null, 'Space')),
-            joinSeg));
+            h('button', { class: 'btn primary lg', type: 'button', onclick: () => { checked = true; draw(); playVerses(from, v); } }, 'Check: show and play', h('kbd', null, 'Space'))),
+        checked ? null : joinSeg);
     }
 
     function drawDone() {
@@ -1067,10 +1069,14 @@
           ? `All ${count} verses of ${doc.name} are memorized. Recite the whole surah once from memory to seal it.`
           : `You went through to the end. ${sum.mem} of ${count} verses are memorized; the others are marked in the verse row above.`)));
       const next = sum.mem === count && Q.quran.index ? Q.surahLib.nextOnPath(Q.quran.index, n) : null;
-      setControls(h('div', { class: 'row' },
-        h('button', { class: 'btn', type: 'button', onclick: () => go(1, 'listen') }, 'Go through it again'),
-        h('button', { class: 'btn' + (next ? '' : ' primary lg'), type: 'button', onclick: () => { store().qSetLast({ n, tab: 'test' }); Q.go('surah-' + n); } }, 'Recite the whole surah', next ? null : h('kbd', null, 'Space')),
-        next ? h('a', { class: 'btn primary lg', href: '#surah-' + next.n, onclick: () => store().qSetLast({ n: next.n, tab: 'learn' }) }, `Next: ${next.name} →`) : null));
+      const recite = primary => h('button', { class: 'btn' + (primary ? ' primary lg' : ''), type: 'button', onclick: () => { store().qSetLast({ n, tab: 'test' }); Q.go('surah-' + n); } }, 'Recite the whole surah', primary ? h('kbd', null, 'Space') : null);
+      setControls(
+        h('div', { class: 'row' }, next
+          ? h('a', { class: 'btn primary lg', href: '#surah-' + next.n, onclick: () => store().qSetLast({ n: next.n, tab: 'learn' }) }, `Next: ${next.name} →`)
+          : recite(true)),
+        h('div', { class: 'row' },
+          next ? recite(false) : null,
+          h('button', { class: 'btn', type: 'button', onclick: () => go(1, 'listen') }, 'Go through it again')));
     }
 
     function recorderBlock(v) {
@@ -1103,6 +1109,14 @@
     let run = null;
     let mode = null;
     function stopRun() { if (run) { run.cancel(); run = null; setRun(null); } }
+    /* draw the test; on phones, bring it to the top of the screen */
+    let shown = false;
+    function show(...kids) {
+      body.replaceChildren(...kids);
+      if (window.innerWidth > 760 || !shown && !kids.length) return;
+      const first = shown; shown = true;
+      requestAnimationFrame(() => { if (body.isConnected) body.scrollIntoView({ block: 'start', behavior: first ? 'smooth' : 'auto' }); });
+    }
     const scores = store().state.quran.tests || (store().state.quran.tests = {});
     let redrawActive = null;
 
@@ -1115,7 +1129,7 @@
         h('span', { class: 'qchip ' + (who === 'auto' ? 'auto' : '') }, who === 'auto' ? 'Checked for you' : 'You check'),
         h('b', null, title), h('span', { class: 'small muted' }, desc),
         best[id] ? h('span', { class: 'small' }, `Last time: ${Q.pct(best[id].score)} · ${Q.fmtDate(new Date(best[id].t), { month: 'short', day: 'numeric' })}`) : null);
-      body.replaceChildren(
+      show(
         h('div', { class: 'tcards' },
           card('recall', 'Say it from memory', 'self', 'Each verse starts hidden. Say it, reveal it, be honest.'),
           card('order', 'Put the words in order', 'auto', 'The words of each verse are shuffled. Tap them in the right order.'),
@@ -1130,6 +1144,7 @@
     function start(id) {
       mode = id;
       if (id === 'recall') { const sess = recallRun(doc.verses.map(v => v.key), body, setRun, r => { run = r; }, res => { saveScore('recall', res.score); onProgress(); }, menu); redrawActive = sess.redraw; }
+      if (id === 'recall' && window.innerWidth <= 760) requestAnimationFrame(() => body.scrollIntoView({ block: 'start', behavior: 'smooth' }));
       else if (id === 'order') orderRun();
       else nextRun();
     }
@@ -1166,7 +1181,7 @@
           } }, label(x));
           pool.append(btn);
         });
-        body.replaceChildren(
+        show(
           h('div', { class: 'stage-top' }, h('span', { class: 'eyebrow' }, `Put the words in order · verse ${v} of ${count}`), h('button', { class: 'btn ghost sm', type: 'button', onclick: menu }, 'End test')),
           h('div', { class: 'frame lstage' },
             h('div', { class: 'row' }, verseBadge(v, { tabindex: -1 }), h('span', { class: 'small muted' }, p.trans ? Q.quran.translation(verse) : '')),
@@ -1192,7 +1207,7 @@
       function done() {
         const score = total ? perfect / total : 0;
         saveScore('order', score);
-        body.replaceChildren(h('div', { class: 'frame lstage' }, h('div', { class: 'summary' },
+        show(h('div', { class: 'frame lstage' }, h('div', { class: 'summary' },
           h('div', { class: 'big num' }, Q.pct(score)), h('p', null, `${perfect} of ${total} verses with no slips · ${errors} slips in total`))),
           h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onclick: menu }, 'Back to tests'), h('button', { class: 'btn primary', type: 'button', onclick: orderRun }, 'Again')));
       }
@@ -1243,7 +1258,7 @@
             p.text !== 'arabic' ? h('span', { class: 'qw-tr' }, o.tr) : null);
           return btn;
         }));
-        body.replaceChildren(
+        show(
           h('div', { class: 'stage-top' }, h('span', { class: 'eyebrow' }, `What comes next? · ${k + 1} of ${order.length}`), h('button', { class: 'btn ghost sm', type: 'button', onclick: menu }, 'End test')),
           h('div', { class: 'frame lstage' },
             h('div', { class: 'eyebrow' }, `After verse ${v}…`),
@@ -1254,7 +1269,7 @@
       function done() {
         const score = order.length ? right / order.length : 0;
         saveScore('next', score);
-        body.replaceChildren(h('div', { class: 'frame lstage' }, h('div', { class: 'summary' },
+        show(h('div', { class: 'frame lstage' }, h('div', { class: 'summary' },
           h('div', { class: 'big num' }, Q.pct(score)), h('p', null, `${right} of ${order.length} right`))),
           h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onclick: menu }, 'Back to tests'), h('button', { class: 'btn primary', type: 'button', onclick: nextRun }, 'Again')));
       }

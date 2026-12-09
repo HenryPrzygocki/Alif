@@ -1281,7 +1281,7 @@ dialog.sheet::backdrop { background: rgba(10, 25, 20, .45); }
     background: var(--desk); box-shadow: 0 -6px 14px -8px rgba(18, 33, 29, .25);
     margin: 0 -16px; padding: 10px 16px; border-top: 1px solid var(--line-2);
   }
-  .laction > .row { flex-wrap: nowrap; }
+  .laction > .row { flex-wrap: wrap; }
   .laction > .row > .btn { flex: 0 1 auto; min-width: 0; white-space: nowrap; }
   .laction > .row > .btn.lg { flex: 1 1 auto; justify-content: center; padding-inline: 12px;
   }
@@ -1297,3 +1297,6 @@ dialog.sheet::backdrop { background: rgba(10, 25, 20, .45); }
   #toast.show { transform: translate(-50%, 0); }
 }
 .btn.playing { background: var(--ink); color: var(--sheet); border-color: var(--ink); }
+.surah-progress .done-line { gap: 4px 10px; align-items: center; }
+.surah-progress .done-actions { gap: 6px 8px; align-items: center; }
+.surah-progress.done { justify-items: start; }
