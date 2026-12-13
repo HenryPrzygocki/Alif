@@ -4,6 +4,14 @@
 (function (Q) {
   'use strict';
   const { h } = Q;
+  /* lesson notes quote readings ("سَجَىٰ is “sajā”"); in Portuguese, give the Portuguese spelling,
+     but only where the English one comes straight from the word (some quotes join it to the next word) */
+  const SAY_RE = /([\u0600-\u06FF\u08D3-\u08FF]+) is “([^”]+)”/g;
+  function sayText(s) {
+    if (!s || Q.SCHEME !== 'pt' || !Q.words) return s;
+    return s.replace(SAY_RE, (m, ar, tr) => (Q.words.read(ar, 'en').text === tr ? `${ar} is “${Q.words.read(ar, 'pt').text}”` : m));
+  }
+
   Q.views = Q.views || {};
 
   const ROUND_CHOICES = [8, 12, 20, 30];
@@ -103,7 +111,7 @@
         const said = other && !l.tip.includes(other.ch) ? [' Not ', other.name + ' ', h('span', { class: 'ar inline' }, other.ch), '.'] : null;
         return [h('b', null, l.name + ' '), h('span', { class: 'ar inline' }, l.ch), ': ', Q.mixed(l.tip), said];
       }
-      return ls.say;
+      return sayText(ls.say);
     }
     function iqLog(entry) {
       const st = store.state;
@@ -688,7 +696,7 @@
       const head = h('div', { class: 'iq-head' },
         h('div', { class: 'iq-show', lang: 'ar', dir: 'rtl' }, ls.show),
         h('div', { class: 'iq-title' }, h('b', null, ls.title), h('span', { class: 'small muted' }, `Iqra ${ls.book} · page ${ls.page}`)),
-        ls.say ? h('p', { class: 'iq-say' }, Q.mixed(ls.say)) : null);
+        ls.say ? h('p', { class: 'iq-say' }, Q.mixed(sayText(ls.say))) : null);
       const rows = pg.rows.map((items, r) => {
         const state = r < round.r ? 'done' : r === round.r ? 'now' : 'later';
         const el = h('div', { class: 'iq-row ' + state, 'data-row': r },
@@ -758,7 +766,7 @@
       if (round.iq && p.length) {
         why = 'Long or short: ' + (p.text.length > item.reading.text.length ? 'there is no long vowel there.' : 'a long vowel is held for two counts.');
       } else if (round.iq && p.why === 'rule') {
-        why = Q.mixed(session.iqLesson.say);
+        why = Q.mixed(sayText(session.iqLesson.say));
       } else if (round.iq && p.other) {
         why = [`“${p.text}” is `, p.ar ? h('span', { class: 'ar inline' }, p.ar) : 'another one', '.'];
       } else if (p.said && at >= 0 && Q.L[item.units[at].letter]) {
@@ -803,7 +811,7 @@
       }
       if (round.iq && item.iq.phrase) {
         return h('div', { class: 'feedback bad' }, h('div', null, 'It reads “', item.reading.text, '”'),
-          h('div', { class: 'tip' }, res.rule ? ['That is how it reads without this page’s rule. ', Q.mixed(session.iqLesson.say)] : Q.mixed(session.iqLesson.say)),
+          h('div', { class: 'tip' }, res.rule ? ['That is how it reads without this page’s rule. ', Q.mixed(sayText(session.iqLesson.say))] : Q.mixed(sayText(session.iqLesson.say))),
           wordMeta(item));
       }
       if (res.noLastVowel) {
