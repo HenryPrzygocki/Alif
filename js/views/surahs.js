@@ -486,13 +486,14 @@
       async function toggleRecord() {
         if (recorder && recorder.recording) {
           const blob = await recorder.stop(); clearInterval(recTimer); recorder = null;
+          if (blob && blob.size && hasKeep && !confirm('Keep this new recording instead of the one you saved before?')) { renderHead(); return; }
           if (blob && blob.size) { await Q.voice.save(keepKey, blob); hasKeep = true; const d = store().qDone(n); if (d) { d.rec = Date.now(); store().save(); } Q.toast('Saved. Mā shāʾ Allāh'); }
           renderHead(); return;
         }
         try { Q.audio.stop(); recorder = Q.voice.recorder(); await recorder.start(); }
         catch (e) { recorder = null; Q.toast('Microphone not allowed. Check the browser’s site settings.'); return; }
         recStart = Date.now(); renderHead();
-        recTimer = setInterval(() => { const el = head.querySelector('.rec-time'); if (el) el.textContent = Q.fmtDuration ? Q.fmtDuration(Date.now() - recStart) : Math.round((Date.now() - recStart) / 1000) + 's'; }, 500);
+        recTimer = setInterval(() => { const el = head.querySelector('.rec-time'); const s = Math.floor((Date.now() - recStart) / 1000); if (el) el.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }, 500);
       }
       cleanup.push(() => { clearInterval(recTimer); if (recorder) recorder.dispose(); });
 
@@ -528,7 +529,7 @@
               Q.voice.canRecord ? [
                 hasKeep && !recording ? h('button', { class: 'btn sm', type: 'button', onclick: () => { Q.audio.stop(); Q.voice.play(keepKey); } }, '▶ Your recitation') : null,
                 h('button', { class: 'btn sm' + (recording ? ' danger' : ' ghost'), type: 'button', onclick: toggleRecord },
-                  recording ? ['■ Stop ', h('span', { class: 'rec-time' }, '0s')] : hasKeep ? '● Record again' : '● Record yourself')] : null))
+                  recording ? [h('i', { class: 'rec-dot', 'aria-hidden': 'true' }), '■ Stop · ', h('span', { class: 'rec-time num' }, '0:00')] : hasKeep ? '● Record again' : '● Record your recitation')] : null))
           : h('div', { class: 'surah-progress' + (sum.mem + sum.learning ? '' : ' fresh') },
             sum.mem + sum.learning ? segBar(sum) : null,
             h('div', { class: 'row prog-line' },
@@ -1590,7 +1591,7 @@
   /* ---------------- record yourself ---------------- */
   Q.recorder = function () {
     if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder)) return null;
-    let media = null, chunks = [], url = null, stream = null;
+    let media = null, chunks = [], url = null, stream = null, tick = null;
     const mine = new Audio();
     const playMine = () => new Promise(res => { if (!url) return res(); mine.src = url; mine.onended = res; mine.play().catch(res); });
     return {
@@ -1600,7 +1601,7 @@
           wrap.replaceChildren(...[
             h('span', { class: 'small muted' }, 'Pronunciation check: '),
             state === 'rec'
-              ? h('button', { class: 'btn danger', type: 'button', onclick: stopRec }, '■ Stop recording')
+              ? h('button', { class: 'btn danger rec-on', type: 'button', 'aria-label': 'Stop recording', onclick: stopRec }, h('i', { class: 'rec-dot', 'aria-hidden': 'true' }), '■ Stop · ', h('span', { class: 'rec-time num' }, '0:00'))
               : h('button', { class: 'btn', type: 'button', onclick: startRec }, url ? '● Record again' : '● Record yourself'),
             url && state !== 'rec' ? h('button', { class: 'btn', type: 'button', onclick: () => { stopOthers(); playMine(); } }, '▶ Mine') : null,
             url && state !== 'rec' ? h('button', { class: 'btn', type: 'button', onclick: async () => { stopOthers(); try { await playReciter(); } catch (e) { if (!isStop(e)) audioProblem(e); return; } await playMine(); } }, '⇄ Reciter, then me') : null].filter(Boolean));
@@ -1620,13 +1621,23 @@
           };
           media.start();
           draw('rec');
+          // how long it has been recording; it stops on its own after 90 seconds, if you forget
+          const t0 = Date.now();
+          clearInterval(tick);
+          tick = setInterval(() => {
+            const s = Math.floor((Date.now() - t0) / 1000);
+            const el = wrap.querySelector('.rec-time');
+            if (el) el.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+            if (s >= 90 || !wrap.isConnected) stopRec();
+          }, 250);
         }
-        function stopRec() { if (media && media.state === 'recording') media.stop(); }
+        function stopRec() { clearInterval(tick); if (media && media.state === 'recording') media.stop(); }
         draw(url ? 'ready' : 'idle');
         return wrap;
       },
       reset() { mine.pause(); if (url) URL.revokeObjectURL(url); url = null; },
       dispose() {
+        clearInterval(tick);
         try { if (media && media.state === 'recording') media.stop(); } catch (e) { /* ignore */ }
         if (stream) stream.getTracks().forEach(t => t.stop());
         mine.pause();

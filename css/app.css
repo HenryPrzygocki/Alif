@@ -1435,3 +1435,7 @@ dialog.sheet::backdrop { background: rgba(10, 25, 20, .45); }
 @media (max-width: 760px) {
   .qplayer > .row:not(.qplayer-opts) .small { min-width: 0; overflow: hidden; text-overflow: ellipsis; flex: 1 1 auto; }
 }
+.rec-on { gap: 6px; }
+.rec-dot { width: 9px; height: 9px; border-radius: 50%; background: currentColor; animation: rec-pulse 1s ease-in-out infinite; }
+@keyframes rec-pulse { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .rec-dot { animation: none; } }
