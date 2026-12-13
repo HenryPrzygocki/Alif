@@ -23,7 +23,9 @@
   ];
   Q.RECITERS = [
     /* recommended by an Iqra teacher: the first four are easy to follow and good to copy; the last two have a style of their own */
-    { id: 'muaiqly', group: 'teacher', label: 'Māhir al-Muʿayqlī', sub: 'imam of the Grand Mosque, Makkah · easy to follow, good to copy', everyayah: 'MaherAlMuaiqly128kbps', mq: [133, 'maher-muaiqly/r3'] },
+    /* his murattal, verse by verse, also when it plays straight through (the files are tight, so no gaps);
+       mp3quran's timed recording of him is the mujawwad one, listed on its own below */
+    { id: 'muaiqly', group: 'teacher', label: 'Māhir al-Muʿayqlī', sub: 'imam of the Grand Mosque, Makkah · easy to follow, good to copy', everyayah: 'MaherAlMuaiqly128kbps' },
     { id: 'dukhain', group: 'teacher', label: 'Haytham ad-Dukhayn', sub: 'easy to follow, good to copy', mq: [273, 'haitham-dukhain/r1'] },
     { id: 'badr-turki', group: 'teacher', label: 'Badr at-Turkī', sub: 'easy to follow, deep voice · whole surahs', verse: 'muaiqly', chapter: ['https://cdn.mp3quran.net/audio/badr-turki/r1/{n}.mp3', 'https://download.quranicaudio.com/quran/badr_al_turki/mp3/{n}.mp3'] },
     { id: 'afasy', group: 'teacher', label: 'Mishārī al-ʿAfāsī', sub: 'easy to follow, good to copy', everyayah: 'Alafasy_128kbps', qcom: 7, mq: [123, 'mishary-alafasy/r1'], qdcChapter: true },
@@ -49,6 +51,7 @@
     { id: 'rifai', group: 'murattal', label: 'Hānī ar-Rifāʿī', sub: 'murattal', everyayah: 'Hani_Rifai_192kbps', qcom: 5, qdcChapter: true },
     { id: 'tablawi', group: 'murattal', label: 'Muḥammad aṭ-Ṭablāwī', sub: 'murattal', everyayah: 'Mohammad_al_Tablaway_128kbps', qcom: 11 },
     { id: 'minshawi-mj', group: 'mujawwad', label: 'Al-Minshāwī', sub: 'mujawwad', everyayah: 'Minshawy_Mujawwad_192kbps', qcom: 8 },
+    { id: 'muaiqly-mj', group: 'mujawwad', label: 'Māhir al-Muʿayqlī', sub: 'mujawwad', mq: [133, 'maher-muaiqly/r3'] },
     { id: 'abdulbasit-mj', group: 'mujawwad', label: 'ʿAbd al-Bāsiṭ ʿAbd aṣ-Ṣamad', sub: 'mujawwad', everyayah: 'Abdul_Basit_Mujawwad_128kbps', qcom: 1, mq: [51, 'abdulbasit-abdulsamad/r1'], qdcChapter: true },
     { id: 'noreen', group: 'other', label: 'Noreen Muḥammad Ṣiddīq', sub: 'ad-Dūrī ʿan Abī ʿAmr · whole surahs', riwaya: 'ad-Dūrī ʿan Abī ʿAmr',
       chapter: ['https://download.quranicaudio.com/quran/noreen_siddiq/{n}.mp3', 'https://cdn.mp3quran.net/audio/noreen-siddiq/r1/{n}.mp3'] },
