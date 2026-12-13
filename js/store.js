@@ -383,10 +383,18 @@
 
     /* ---------- data ---------- */
     exportJSON() { return JSON.stringify(S, null, 1); },
-    importJSON(text) {
-      const data = JSON.parse(text);
+    /* what a backup holds, to show before it replaces anything: { verses, surahs, days, saved } */
+    peekJSON(text) {
+      let data;
+      try { data = JSON.parse(text); } catch (e) { throw new Error('This file is not an Alif backup.'); }
       if (!data || typeof data !== 'object' || !data.v) throw new Error('This file is not an Alif backup.');
-      S = merge(fresh(), data);
+      const q = data.quran || {};
+      const days = Object.keys(data.days || {}).sort();
+      return { verses: Object.keys(q.v || {}).length, surahs: Object.keys(q.done || {}).length, days: days.length, last: days[days.length - 1] || null };
+    },
+    importJSON(text) {
+      store.peekJSON(text);   // throws a plain message for a wrong file
+      S = merge(fresh(), JSON.parse(text));
       store.save(true);
     },
     reset() { S = fresh(); store.save(true); },

@@ -49,13 +49,24 @@
     const fileIn = h('input', { id: 'set-import', type: 'file', accept: 'application/json,.json', hidden: true, onchange: async e => {
       const f = e.target.files[0];
       if (!f) return;
-      try { Q.store.importJSON(await f.text()); Q.toast('Backup restored'); Q.go('setup'); }
-      catch (err) { Q.toast(err.message || 'Could not read that file'); }
+      e.target.value = '';   // the same file can be picked again
+      try {
+        const text = await f.text();
+        const got = Q.store.peekJSON(text), now = Q.store.peekJSON(Q.store.exportJSON());
+        const say = x => `${x.verses} ${x.verses === 1 ? 'verse' : 'verses'} learned, ${x.surahs} ${x.surahs === 1 ? 'surah' : 'surahs'} marked memorized, ${x.days} ${x.days === 1 ? 'day' : 'days'} of practice${x.last ? ' (last on ' + x.last + ')' : ''}`;
+        if (!confirm(`Replace the progress on this device with this backup?\n\nIn the backup: ${say(got)}.\nOn this device now: ${say(now)}.`)) return;
+        const before = Q.store.exportJSON();
+        Q.store.importJSON(text);
+        Q.go('setup');
+        Q.toast('Backup restored', { label: 'Undo', fn: () => { Q.store.importJSON(before); Q.go('setup'); Q.toast('Back as it was'); } });
+      } catch (err) { Q.toast(err.message || 'Could not read that file'); }
     } });
     let armed = false;
     const resetBtn = h('button', { class: 'btn danger', type: 'button', onclick: () => {
-      if (!armed) { armed = true; resetBtn.textContent = 'Click again to erase everything'; setTimeout(() => { armed = false; resetBtn.textContent = 'Reset all progress'; }, 4000); return; }
-      Q.store.reset(); Q.toast('Progress erased'); Q.go('setup');
+      if (!armed) { armed = true; resetBtn.textContent = (matchMedia('(hover: none)').matches ? 'Tap' : 'Click') + ' again to erase everything'; setTimeout(() => { armed = false; resetBtn.textContent = 'Reset all progress'; }, 4000); return; }
+      const before = Q.store.exportJSON();
+      Q.store.reset(); Q.go('setup');
+      Q.toast('Progress erased', { label: 'Undo', fn: () => { Q.store.importJSON(before); Q.go('setup'); Q.toast('Back as it was'); } });
     } }, 'Reset all progress');
 
     const exportBtn = h('button', { class: 'btn', type: 'button', onclick: () => {
@@ -92,7 +103,7 @@
       h('section', { class: 'card stack' },
         h('h2', null, 'Your data'),
         h('p', { class: 'small', style: { color: 'var(--ink-2)', maxWidth: '70ch' } },
-          'Your progress lives only in this browser on this device. Download a backup now and then, and use it to move your progress to another device or browser.'),
+          'Your progress lives only in this browser on this device. Download a backup now and then, and use it to move your progress to another device or browser. Recordings (yours and your teacher’s) stay on this device; they are not in the backup.'),
         h('div', { class: 'row' }, exportBtn, h('button', { class: 'btn', type: 'button', onclick: () => fileIn.click() }, 'Restore from backup'), fileIn, resetBtn),
         h('p', { class: 'small muted' }, (() => { const v = Q.store.qTotals().learned, d = Object.keys(st.days).length, n = Q.store.totals().n; return `Saved here: ${v} ${v === 1 ? 'verse' : 'verses'} learned, ${d} ${d === 1 ? 'day' : 'days'} of practice, ${Q.fmtInt(n)} letters read.`; })())),
       h('p', { class: 'small muted' }, 'Version ' + (Q.VERSION ? Q.VERSION.replace(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2}).*/, '$1-$2-$3 $4:$5 UTC') : 'local'),
