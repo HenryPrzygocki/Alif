@@ -120,7 +120,12 @@
       const minus = Q.h('button', { type: 'button', 'aria-label': `Smaller ${what}` }, '−');
       const plus = Q.h('button', { type: 'button', 'aria-label': `Larger ${what}` }, '+');
       const draw = () => { const i = cur(); val.textContent = Math.round(Q.TEXT_SIZES[i] * 100) + '%'; minus.disabled = i === 0; plus.disabled = i === Q.TEXT_SIZES.length - 1; };
-      const step = d => { const i = Math.min(Q.TEXT_SIZES.length - 1, Math.max(0, cur() + d)); Q.store.setQPref(key, Q.TEXT_SIZES[i]); Q.applyTextSize(); draw(); if (opts.onChange) opts.onChange(); };
+      const step = d => {
+        const i = Math.min(Q.TEXT_SIZES.length - 1, Math.max(0, cur() + d));
+        Q.store.setQPref(key, Q.TEXT_SIZES[i]); Q.applyTextSize(); draw(); if (opts.onChange) opts.onChange();
+        // phones hide the percentage beside the buttons: say it briefly
+        if (getComputedStyle(val).display === 'none') Q.toast(`${what[0].toUpperCase() + what.slice(1)} ${Math.round(Q.TEXT_SIZES[i] * 100)}%`);
+      };
       minus.onclick = () => step(-1); plus.onclick = () => step(1);
       draw();
       return Q.h('div', { class: 'stepper', role: 'group', 'aria-label': `${what} size` }, Q.h('span', { class: 'st-label' }, label), minus, val, plus);
