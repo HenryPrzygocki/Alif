@@ -33,7 +33,7 @@
     return {
       list: [],        // surahs you are learning, most recent first
       v: {},           // "surah:verse" -> { s: stage 1-6, due: YYYY-MM-DD, n: reviews, miss: lapses, last }
-      prefs: { text: 'translit', meaning: false, trans: true, reciter: 'husary', verseReciter: 'husary', speed: 1, repeat: 1, gap: false, loop: false, basmala: true, transLang: 'en', remind: false, arK: 1, trK: 1, tajweed: false,
+      prefs: { text: 'translit', meaning: false, trans: true, reciter: 'husary', verseReciter: 'husary', speed: 1, repeat: 1, gap: false, loop: false, basmala: true, transLang: 'en', remind: false, arK: 1, trK: 1, tajweed: false, readRange: 'all',
         reps: 3, join: 'prev', guideSeen: false },   // memorize: times to listen and repeat, join with the 2 verses before or all
       done: {},        // surah -> { at } when you said "I've memorized this surah"
       last: null,      // { n, tab, verse }

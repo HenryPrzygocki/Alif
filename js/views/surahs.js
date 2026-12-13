@@ -731,7 +731,15 @@
       player.insertBefore(turnEl, player.querySelector(':scope > .row'));
     }
 
-    async function playFrom(start, end = count) {
+    /* "Verses: what I've learned": half-way through memorizing, play (and loop) only those */
+    function learnedRange() {
+      const l = doc.verses.filter(x => store().qStatus(x.key) !== 'new').map(x => x.n);
+      return l.length && l.length < count ? [l[0], l[l.length - 1]] : null;
+    }
+    const range = () => (prefs().readRange === 'learned' && learnedRange()) || [1, count];
+    async function playFrom(start, end) {
+      const [ra, rb] = range();
+      if (end == null) { end = rb; if (start < ra || start > rb) start = ra; }
       stopRun();
       foldOptions();
       run = makeRun();
@@ -757,7 +765,7 @@
               mark(v, r === 0);
               // no pause for you to repeat: the next verse is loaded ahead and follows without a gap
               const lastOne = r === prefs().repeat - 1;
-              const nextV = !lastOne ? v : v < end ? v + 1 : (prefs().loop === true && end === count ? 1 : 0);
+              const nextV = !lastOne ? v : v < end ? v + 1 : (prefs().loop === true && end === rb ? ra : 0);
               const flow = !prefs().gap && !!nextV;
               const playing = Q.audio.verse(n, v, prefs().reciter, (w, p) => highlightWord(list, v, w, p), { flow, continuous: !prefs().gap, next: nextV ? [n, nextV] : null });
               setTimeout(drawFollow, 50);
@@ -773,8 +781,8 @@
               }
             }
           }
-          start = 1;
-        } while (prefs().loop === true && end === count && !tok.stopped);
+          start = ra;
+        } while (prefs().loop === true && end === rb && !tok.stopped);
         finished = end === count;
         if (finished) { pos = 1; mark(1, false); }
       } catch (e) { audioProblem(e); }
@@ -862,6 +870,7 @@
       wholeNote,
       h('div', { class: 'row' }, prevBtn, playBtn, nextBtn, status, followNote, optsBtn),
       h('div', { class: 'row qplayer-opts', hidden: !optsOpen },
+        learnedRange() ? opt('Verses', 'readRange', [['all', 'Whole surah'], ['learned', `${learnedRange()[0]}–${learnedRange()[1]} · what I’ve learned`]]) : null,
         opt('Each verse', 'repeat', [[1, '1×'], [2, '2×'], [3, '3×'], [5, '5×']]),
         opt('Pause for you to repeat', 'gap', [[false, 'Off'], [true, 'On']]),
         opt('When it ends', 'loop', [[false, 'Stop'], [true, 'Start again'], ['next', 'Next surah']]),
