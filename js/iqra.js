@@ -220,24 +220,26 @@
   const SUK = m => has(m, 'ۡ');
   const HL = {
     'b3-i-short': u => has(u.m, K), 'b3-i': u => has(u.m, K),
-    'b3-ii': (u, i, all) => longAfter(all, i, 'ي', K) || (u.b === 'ي' && all[i - 1] && has(all[i - 1].m, K)),
+    'b3-ii': (u, i, all) => longAfter(all, i, 'ي', K) || (u.b === 'ي' && !/[َُِ]/.test(u.m) && all[i - 1] && has(all[i - 1].m, K)),   // not a يَ with its own vowel
     'b3-hi': u => has(u.m, 'ۦ'), 'b3-hu': u => has(u.m, 'ۥ'), 'b3-ti': u => u.b === 'ة',
     'b3-fi': (u, i, all) => i >= all.length - 2 && (u.b === 'ي' || has(u.m, K)),
     'b3-ai': u => has(u.m, K), 'b3-u-short': u => has(u.m, D), 'b3-all': u => has(u.m, D) || has(u.m, K),
-    'b3-uu': (u, i, all) => longAfter(all, i, 'و', D) || (u.b === 'و' && all[i - 1] && has(all[i - 1].m, D)),
+    'b3-uu': (u, i, all) => longAfter(all, i, 'و', D) || (u.b === 'و' && !/[َُِ]/.test(u.m) && all[i - 1] && has(all[i - 1].m, D)),
     'b3-wa': (u, i, all) => (u.b === 'ا' && has(u.m, 'ْ')) || (u.b === 'و' && all[i + 1] && has(all[i + 1].m, 'ْ')),
     'b4-an': u => /[ًٗ]/.test(u.m), 'b4-in': u => /[ٍٖ]/.test(u.m), 'b4-un': u => /[ٌٞ]/.test(u.m),
     'b4-tanwin': u => /[ً-ٍٖٗٞ]/.test(u.m),
     'b4-ay': u => u.b === 'ي' && SUK(u.m), 'b4-aw': u => u.b === 'و' && SUK(u.m),
     'b4-m': u => u.b === 'م' && SUK(u.m), 'b4-n': u => u.b === 'ن' && SUK(u.m),
     'b4-qalqala': u => 'بجدطق'.includes(u.b) && SUK(u.m), 'b4-sukun': u => SUK(u.m),
-    'b4-hamza-ayn': u => 'أءعكق'.includes(u.b) && SUK(u.m), 'b4-all': u => SUK(u.m) || /[ً-ٍ]/.test(u.m),
+    'b4-hamza-ayn': u => 'أءؤئعكق'.includes(u.b) && SUK(u.m), 'b4-all': u => SUK(u.m) || /[ً-ٍ]/.test(u.m),
     'b5-qamar': (u, i, all) => (u.b === 'ٱ' || (u.b === 'ل' && all[i - 1] && all[i - 1].b === 'ٱ')),
     'b5-shams': (u, i, all) => u.b === 'ٱ' || (all[i - 1] && all[i - 1].b === 'ٱ') || (all[i - 2] && all[i - 2].b === 'ٱ' && has(u.m, 'ّ')),
     'b5-shadda': u => has(u.m, 'ّ'), 'b5-ghunnah': u => 'نم'.includes(u.b) && has(u.m, 'ّ'), 'b5-all': u => has(u.m, 'ّ'),
     'b5-madd': u => has(u.m, 'ٓ'), 'b5-madd-lazim': u => has(u.m, 'ٓ') || has(u.m, 'ّ'),
   };
-  const ACROSS = (u, i, all, k, n) => (k === 0 && i === all.length - 1) || (k === 1 && i === 0);
+  // the end of the first word (the letter with the nūn or tanwīn, not the alif after a tanwīn fatḥ) and the start of the next
+  const lastSounded = all => { let j = all.length - 1; while (j > 0 && 'اى'.includes(all[j].b) && !/[ً-ْ]/.test(all[j].m)) j--; return j; };
+  const ACROSS = (u, i, all, k, n) => (k === 0 && i === lastSounded(all)) || (k === 1 && i === 0);
   const LAST = (u, i, all, k, n) => k === n - 1 && i >= all.length - 1;
   function phraseHl(rule) {
     if (/^(idgham|ikhfa|iqlab)/.test(rule)) return (u, i, all, k, n) => (n === 1 ? (u.b === 'ن' && !/[ً-ّْۡ]/.test(u.m)) || (all[i - 1] && all[i - 1].b === 'ن' && !/[ً-ّْۡ]/.test(all[i - 1].m)) : ACROSS(u, i, all, k, n));
@@ -298,12 +300,14 @@
     return wordItem(ar, (u, i, all) => hlIds.has(LETTER_OF(u.b)) || (long && (u.b === 'ا' || u.b === 'ى' || (all[i + 1] && 'اى'.includes(all[i + 1].b)))) || (lesson.hamza && u.b === 'ء'));
   }
   /* real Quran words that fit book 2 (fatḥa only, long ā) */
-  function realB2(long, pool) {
+  function realB2(long, pool, fresh) {
+    const focus = new Set(fresh || []);
     const ok = pool ? new Set([...pool, 'alif', 'hamza']) : null;
     const list = (Q.words.list || []).filter(w => w.lv === 2 && w.n >= 2 && w.n <= 4 && (long ? /َ[اى]/.test(w.ar) : !/َ[اى]/.test(w.ar)) && (!ok || [...w.ids].every(id => ok.has(id))));
     if (!list.length) return null;
     const w = pick(list);
-    return wordItem(w.ar, long ? (u, i, all) => u.b === 'ا' || (all[i + 1] && all[i + 1].b === 'ا') : null, { ref: w.ref, m: w.m });
+    // the page's letters in red, as on the generated rows (and the long ā on the long pages)
+    return wordItem(w.ar, (u, i, all) => focus.has(LETTER_OF(u.b)) || (long && (u.b === 'ا' || (all[i + 1] && all[i + 1].b === 'ا'))), { ref: w.ref, m: w.m });
   }
 
   /* nothing on a page that its book has not taught yet:
@@ -338,7 +342,7 @@
     if (k === 'join' || k === 'long') {
       await Q.words.load().catch(() => null);
       const long = k === 'long';
-      return Array.from({ length: count }, () => (Math.random() < (long ? 0.35 : 0.15) && realB2(long, lesson.pool)) || joined(lesson, long));
+      return Array.from({ length: count }, () => (Math.random() < (long ? 0.35 : 0.15) && realB2(long, lesson.pool, lesson.fresh)) || joined(lesson, long));
     }
     const d = await load();
     if (k === 'verses') return d.verses[lesson.verses].map(([words, ref]) => phraseItem(words, null, { ref, verse: true }));
