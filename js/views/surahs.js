@@ -13,11 +13,18 @@
   /* ---------------- shared pieces ---------------- */
 
   function loading(root, text) { root.replaceChildren(h('div', { class: 'page' }, h('p', { class: 'empty' }, text || 'Loading…'))); }
+  let onlineRetry = null;
   /* the surah text could not be fetched: almost always the connection. Try again, by hand or when it is back */
   function failed(root, err) {
     const fromDisk = location.protocol === 'file:';
-    const retry = () => { window.removeEventListener('online', retry); if (root.isConnected) Q.go((location.hash || '#today').slice(1)); };
-    if (!fromDisk) window.addEventListener('online', retry);
+    // try again by itself when the connection is back, but only if you are still on this page
+    const here = location.hash;
+    if (onlineRetry) window.removeEventListener('online', onlineRetry);
+    const retry = () => {
+      window.removeEventListener('online', retry); if (onlineRetry === retry) onlineRetry = null;
+      if (location.hash === here) Q.go((here || '#today').slice(1));
+    };
+    if (!fromDisk) { onlineRetry = retry; window.addEventListener('online', retry); }
     root.replaceChildren(h('div', { class: 'page' }, h('div', { class: 'card stack' },
       h('h2', null, fromDisk ? 'Could not load the surah data' : navigator.onLine ? 'Could not load this surah' : 'You are offline'),
       h('p', { class: 'muted' }, fromDisk
@@ -643,7 +650,7 @@
     const whole = () => Q.RECITER[prefs().reciter] && Q.RECITER[prefs().reciter].chapter ? Q.RECITER[prefs().reciter] : null;
     let resumeAt = (readState[n] && readState[n].resumeAt) || 0;
     const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
-    const playBtn = h('button', { class: 'btn primary', type: 'button', onclick: () => run ? stopRun() : whole() ? playWhole() : playFrom(pos) });
+    const playBtn = h('button', { class: 'btn primary', type: 'button', onclick: () => run ? stopRun() : whole() ? playWhole() : playFrom(startPos()) });
     // phones: the open options cover half the screen, so fold them away once it plays
     const foldOptions = () => { if (window.innerWidth <= 760 && optsOpen) optsBtn.click(); };
     async function playWhole() {
@@ -750,6 +757,8 @@
       return [l[0], b];
     }
     const range = () => (prefs().readRange === 'learned' && learnedRange()) || [1, count];
+    // Play (not a tapped verse) starts inside the range: your place, or the range's first verse
+    const startPos = () => { const [a, b] = range(); return pos < a || pos > b ? a : pos; };
     async function playFrom(start, end) {
       let [ra, rb] = range();
       // a verse outside the range you tapped: play on from there, through the surah
@@ -839,7 +848,7 @@
         }
         ms.playbackState = run ? 'playing' : 'paused';
         const set = (k, fn) => { try { ms.setActionHandler(k, fn); } catch (e) { /* not supported here */ } };
-        set('play', () => { if (!run) whole() ? playWhole() : playFrom(pos); });
+        set('play', () => { if (!run) whole() ? playWhole() : playFrom(startPos()); });
         set('pause', () => { if (run) stopRun(); });
         set('previoustrack', whole() ? null : () => prevBtn.click());
         set('nexttrack', whole() ? null : () => nextBtn.click());
@@ -934,7 +943,7 @@
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const t = e.target;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return;
-      if (e.key === ' ') { e.preventDefault(); run ? stopRun() : whole() ? playWhole() : playFrom(pos); }
+      if (e.key === ' ') { e.preventDefault(); run ? stopRun() : whole() ? playWhole() : playFrom(startPos()); }
       else if (whole()) return;
       else if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); pos = Math.min(count, pos + 1); run ? playFrom(pos) : (mark(pos, true), drawButton()); }
       else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); pos = Math.max(1, pos - 1); run ? playFrom(pos) : (mark(pos, true), drawButton()); }
@@ -945,7 +954,7 @@
       stopRun(); readState[n] = { pos, resumeAt };
       if (navigator.mediaSession) for (const k of ['play', 'pause', 'previoustrack', 'nexttrack']) try { navigator.mediaSession.setActionHandler(k, null); } catch (e) { /* */ } };
     cleanup.redraw = () => { drawViewBar(); drawVerses(); focus.redraw(); drawMode(); };
-    cleanup.resume = () => { resumeAt = 0; whole() ? playWhole() : playFrom(pos); };
+    cleanup.resume = () => { resumeAt = 0; whole() ? playWhole() : playFrom(startPos()); };
     return cleanup;
   }
 

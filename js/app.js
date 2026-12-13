@@ -165,7 +165,12 @@
   render();
   // offline: pages and surahs you opened before still load (sw.js; network first, so never out of date online)
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+    navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(reg => {
+      // the first visit loaded everything before the worker was there: hand it the list, so offline works from now on
+      const here = [location.href.split('#')[0], ...performance.getEntriesByType('resource').map(e => e.name)]
+        .filter(u => u.startsWith(location.origin));
+      if (reg.active) reg.active.postMessage({ cache: here });
+    }).catch(() => {});
   }
   // a new day while the tab stays open (or comes back from the background, as iPhones do):
   // redraw the countdown, the Revise badge, and the page if it shows "today"

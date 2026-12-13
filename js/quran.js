@@ -222,8 +222,9 @@
     if (chapMem[key] !== undefined) return Promise.resolve(chapMem[key]);
     const cached = Q.storage.get(key, null);
     if (cached && Date.now() - cached.t < 30 * 86400000) return Promise.resolve(chapMem[key] = cached.d);
-    if (!chapWait[key]) chapWait[key] = fetchChapter(r, n).then(d => { chapMem[key] = d; if (d) Q.storage.set(key, { t: Date.now(), d }); return d; })
-      .catch(() => (chapMem[key] = null)).finally(() => { delete chapWait[key]; });
+    // a failure is not remembered: the next try (back online, the API answering again) fetches anew
+    if (!chapWait[key]) chapWait[key] = fetchChapter(r, n).then(d => { if (d) { chapMem[key] = d; Q.storage.set(key, { t: Date.now(), d }); } return d; })
+      .catch(() => null).finally(() => { delete chapWait[key]; });
     return chapWait[key];
   }
   async function fetchChapter(r, n) {
@@ -405,15 +406,17 @@
     return new Promise((resolve, reject) => {
       current = newCurrent(resolve, reject, onWord, opts);
       const mine = current;
-      let i = 0, attempt = 0, stall = null;
+      let i = 0, attempt = 0, stall = null, tried = null;
+      // a source given up on must not start later on its own (a slow host answering after all)
+      const silence = el => { if (!el) return; try { el.onerror = null; el.pause(); if (!el.currentTime) { el.removeAttribute('src'); el.load(); } } catch (e) { /* */ } };
       // one source failing moves on to the next exactly once (its error and its play() rejection both report it),
       // and a source that has not started after STALL_MS counts as failed: a host that never answers can't hang the player
       const done = () => { clearTimeout(stall); loading(false); };
       const tryNext = () => {
         if (current !== mine) { done(); return; }
-        if (i >= clips.length) { done(); current = null; reject(new Error('audio-unavailable')); return; }
+        if (i >= clips.length) { done(); silence(tried); current = null; reject(new Error('audio-unavailable')); return; }
         const my = ++attempt;
-        const fail = () => { if (my !== attempt || current !== mine) return; clearTimeout(stall); tryNext(); };
+        const fail = () => { if (my !== attempt || current !== mine) return; clearTimeout(stall); silence(tried); tryNext(); };
         clearTimeout(stall);
         stall = setTimeout(fail, STALL_MS);
         loading(true);
@@ -425,6 +428,7 @@
         if (!sameSrc(audio, clip.src) && sameSrc(spare(), clip.src)) { audio = spare(); swapped = true; }
         else if (!sameSrc(audio, clip.src)) audio.src = clip.src;
         const el = audio;
+        tried = el;
         el.onerror = () => { if (el === audio) fail(); };
         el.playbackRate = rate;
         const go = () => {
@@ -434,8 +438,8 @@
             if (current !== mine || my !== attempt) return;
             if (err && err.name === 'NotAllowedError' && swapped) {
               // this phone won't start the second element: play it on the first one instead
-              swapped = false; audio = spare(); audio.src = clip.src; audio.playbackRate = rate; audio.onerror = () => fail();
-              audio.play().then(() => { if (my === attempt) done(); mine.raf = requestAnimationFrame(track); }).catch(e2 => { if (current !== mine) return; done(); current = null; reject(e2); });
+              swapped = false; audio = spare(); tried = audio; audio.src = clip.src; audio.playbackRate = rate; audio.onerror = () => fail();
+              audio.play().then(() => { if (my === attempt) done(); mine.raf = requestAnimationFrame(track); }).catch(e2 => { if (current !== mine || my !== attempt) return; done(); current = null; reject(e2); });
             } else if (err && err.name === 'NotAllowedError') { done(); current = null; reject(err); }
             else fail();
           });

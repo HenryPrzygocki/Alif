@@ -24,7 +24,13 @@
   /* how many fasts from this first one to Eid: 29 or 30 by the Umm al-Qura calendar (30 without it) */
   function lengthFrom(fast) {
     if (!fmt) return 30;
-    for (let n = 28; n <= 31; n++) { const x = hijri(Q.addDays(fast, n)); if (x.m === 10 && x.d === 1) return n; }
+    // the calendar's own 1 Ramadan nearest this date (a mosque's sighting can be a day or two off it)
+    for (const off of [0, -1, 1, -2, 2, -3, 3]) {
+      const s = Q.addDays(fast, off), x = hijri(s);
+      if (x.m === 9 && x.d === 1) {
+        for (let n = 29; n <= 30; n++) { const y = hijri(Q.addDays(s, n)); if (y.m === 10 && y.d === 1) return n; }
+      }
+    }
     return 30;
   }
   /* First fast of the next (or current) Ramadan */
@@ -48,7 +54,10 @@
     const today = Q.addDays(new Date(), 0);
     const custom = Q.store.state.settings.ramadan;
     let info;
-    if (custom && /^\d{4}-\d{2}-\d{2}$/.test(custom) && Q.daysBetween(today, Q.parseDay(custom)) > -lengthFrom(Q.parseDay(custom))) {
+    const customDay = custom && /^\d{4}-\d{2}-\d{2}$/.test(custom) ? Q.parseDay(custom) : null;
+    // the day after your last fast is Eid (with your own date, counted from it)
+    const eidAfter = fast => Q.daysBetween(fast, today) === lengthFrom(fast);
+    if (customDay && Q.daysBetween(today, customDay) > -lengthFrom(customDay)) {
       info = { fast: Q.parseDay(custom), year: null, source: 'custom' };
     } else {
       info = firstFast(today);
@@ -60,7 +69,10 @@
     const length = lengthFrom(info.fast);
     // the day after the last fast: Eid al-Fiṭr (1 Shawwāl)
     let eid = false;
-    try { if (fmt) { const x = hijri(today); eid = x.m === 10 && x.d === 1; } } catch (e) { /* */ }
+    try {
+      if (customDay && Math.abs(Q.daysBetween(customDay, today) - 30) <= 3) eid = eidAfter(customDay);   // your date decides around its Eid
+      else if (fmt) { const x = hijri(today); eid = x.m === 10 && x.d === 1; }
+    } catch (e) { /* */ }
     return Object.assign(info, { night, days: Math.max(0, days), dayOf, phase, inRamadan: phase === 'during', start: night, length, last: Q.addDays(info.fast, length - 1), eid });
   };
 })(window.Q = window.Q || {});

@@ -7,6 +7,19 @@ const CACHE = 'alif-v1';
 self.addEventListener('install', e => { self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(self.clients.claim()); });
 
+// the page's own files from the first visit (fetched before this worker existed)
+self.addEventListener('message', e => {
+  const urls = e.data && e.data.cache;
+  if (!Array.isArray(urls)) return;
+  e.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await Promise.all(urls.filter(u => new URL(u).origin === self.location.origin).map(async u => {
+      if (await cache.match(u)) return;
+      try { const res = await fetch(u); if (res.ok && res.status === 200) await cache.put(u, res); } catch (err) { /* offline already: skip */ }
+    }));
+  })());
+});
+
 self.addEventListener('fetch', e => {
   const req = e.request;
   const url = new URL(req.url);
