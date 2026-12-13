@@ -66,6 +66,23 @@
     return Q.RECITER[alt] && !Q.RECITER[alt].chapter ? alt : 'husary';
   };
   Q.BASMALA = 'بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ';
+  /* tajweed colours of the basmala above each surah (data/tajweed has the verses; see tools/build_tajweed.py) */
+  Q.BASMALA_TJ = [0, [['ٱ', 's'], ['للَّهِ', '']], [['ٱل', 's'], ['رَّحۡمَ', ''], ['ٰ', 'm2'], ['نِ', '']], [['ٱل', 's'], ['رَّح', ''], ['ِي', 'mp'], ['مِ', '']]];
+  /* the rules, by the code each coloured letter carries */
+  Q.TAJWEED = [
+    { c: 's', name: 'Not pronounced', ar: 'لا يُلفَظ', say: 'Written but silent here: hamzat al-waṣl in the middle of reading, the lām of al- before a sun letter, and silent letters.' },
+    { c: 'm2', name: 'Madd ṭabīʿī', ar: 'مَدّ طَبِيعِي', say: 'The natural stretch: hold the long vowel 2 counts.' },
+    { c: 'mp', name: 'Madd: 2, 4 or 6', ar: 'مَدّ جَائِز', say: 'A long vowel before a hamza in the next word, or before a stop: stretch 2, 4 or 6 counts. Keep it the same each time.' },
+    { c: 'mo', name: 'Madd: 4 or 5', ar: 'مَدّ وَاجِب', say: 'A long vowel followed by a hamza in the same word: always stretch it, 4 or 5 counts.' },
+    { c: 'mn', name: 'Madd: 6', ar: 'مَدّ لَازِم', say: 'A long vowel followed by a shadda or sukūn: stretch it the full 6 counts.' },
+    { c: 'g', name: 'Ghunnah', ar: 'غُنَّة', say: 'Nūn or mīm with a shadda: hum it through the nose for 2 counts.' },
+    { c: 'k', name: 'Ikhfāʾ', ar: 'إِخْفَاء', say: 'Hide the n (or m) sound: let it fade into a nasal hum before the next letter, 2 counts.' },
+    { c: 'd', name: 'Idghām with ghunnah', ar: 'إِدْغَام بِغُنَّة', say: 'The n merges into the next letter (ي ن م و), with a nasal hum.' },
+    { c: 'dn', name: 'Idghām without ghunnah', ar: 'إِدْغَام بِلَا غُنَّة', say: 'The n merges completely into a following ل or ر, no hum.' },
+    { c: 'dx', name: 'Merged letters', ar: 'إِدْغَام', say: 'Two close letters meet: the first is not read, it merges into the second.' },
+    { c: 'q', name: 'Iqlāb', ar: 'إِقْلَاب', say: 'N before ب turns into an m sound, with a nasal hum.' },
+    { c: 'l', name: 'Qalqalah', ar: 'قَلْقَلَة', say: 'ق ط ب ج د with a sukūn: let the letter bounce with a small echo.' },
+  ];
 
   /* Suggested first surahs for a new Muslim: needed for prayer, short, very common */
   Q.STARTER_SURAHS = [1, 112, 113, 114, 108, 103, 110, 109, 111, 106, 105, 107];
@@ -90,6 +107,15 @@
       doc.verses.forEach((v, i) => { v.n = i + 1; v.key = n + ':' + (i + 1); v.words = v.words || v.ar.split(' '); });
       doc._tr = {};
       docs[n] = doc;
+      return doc;
+    },
+    /* tajweed colours for a loaded surah: doc.tj[v - 1][i] = [[text, code], …] or 0 */
+    async tajweed(n) {
+      const doc = await quran.load(n);
+      if (doc.tj) return doc;
+      const res = await fetch(Q.asset(`data/tajweed/${n}.json`));
+      if (!res.ok) throw new Error('Could not load the tajweed colours');
+      doc.tj = (await res.json()).v;
       return doc;
     },
     /* transliteration of one verse, per word, in the current scheme */

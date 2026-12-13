@@ -43,6 +43,36 @@
     return h('button', Object.assign({ class: 'vbadge', type: 'button', 'aria-label': 'Verse ' + n }, attrs), h('span', null, n));
   }
 
+  /* one word's Arabic, in tajweed colours when they are on (v = 0 is the basmala) */
+  function tjOf(doc, v, i) {
+    if (!prefs().tajweed) return 0;
+    return v === 0 ? Q.BASMALA_TJ[i] : (doc && doc.tj && doc.tj[v - 1] && doc.tj[v - 1][i]) || 0;
+  }
+  function arWord(doc, v, i, text) {
+    const t = tjOf(doc, v, i);
+    return t ? t.map(([x, c]) => c ? h('span', { class: 'tj tj-' + c }, x) : x) : text;
+  }
+
+  /* what the colours mean: a key that opens on tap, each rule with an example colour */
+  function tajweedKey() {
+    return h('details', { class: 'tj-key' },
+      h('summary', null, h('span', { class: 'tj-dots', 'aria-hidden': 'true' }, ['s', 'm2', 'mn', 'g', 'k', 'd', 'q', 'l'].map(c => h('i', { class: 'tj-' + c }))), 'What the colours mean'),
+      h('ul', null, Q.TAJWEED.map(r => h('li', null,
+        h('b', { class: 'tj tj-' + r.c }, r.name), ' ', h('span', { class: 'ar' }, r.ar), h('span', { class: 'small muted' }, r.say)))),
+      h('p', { class: 'small muted' }, 'Tap a coloured word to hear it and see which rule it has. Your teacher’s way of reading always comes first.'));
+  }
+  /* the rules in one word, for the tapped-word card */
+  function tajweedHere(doc, v, i) {
+    const t = tjOf(doc, v, i);
+    if (!t) return null;
+    const rules = Q.TAJWEED.filter(r => t.some(([, c]) => c === r.c));
+    if (!rules.length) return null;
+    const say = h('p', { class: 'small tj-say' }, rules[0].say);
+    return h('div', { class: 'tj-here' },
+      h('div', { class: 'row' }, rules.map(r => h('button', { class: 'tj-chip tj-' + r.c, type: 'button', onclick: () => { say.textContent = r.say; } }, r.name))),
+      say);
+  }
+
   /* Words of one verse. hide(i) → 'show' | 'cue' | 'blank'. */
   function wordLine(doc, v, opt = {}) {
     const p = prefs();
@@ -56,7 +86,7 @@
       const cls = 'qw' + (state !== 'show' ? ' hidden ' + state : '');
       let arEl, trEl;
       if (state === 'show') {
-        arEl = h('span', { class: 'qw-ar ar' }, ar);
+        arEl = h('span', { class: 'qw-ar ar' }, arWord(doc, v, i, ar));
         trEl = h('span', { class: 'qw-tr' }, tr[i]);
       } else if (state === 'cue') {
         arEl = h('span', { class: 'qw-ar ar' }, Q.quran.cue(ar, true));
@@ -109,8 +139,9 @@
       const tr = Q.quran.translit(doc, cur.v);
       el.hidden = false;
       el.replaceChildren(
-        h('span', { class: 'qw static' }, h('span', { class: 'qw-ar ar' }, verse.words[cur.i])),
+        h('span', { class: 'qw static' }, h('span', { class: 'qw-ar ar' }, arWord(doc, cur.v, cur.i, verse.words[cur.i]))),
         h('div', null, h('div', { class: 'tr' }, tr[cur.i]), h('div', { class: 'm' }, `${verse.w[cur.i] || ''} · verse ${cur.v}, word ${cur.i + 1}`)),
+        tajweedHere(doc, cur.v, cur.i),
         h('div', { class: 'row' },
           h('button', { class: 'btn sm', type: 'button', onclick: () => say(1) }, '▶ Again'),
           h('button', { class: 'btn sm', type: 'button', onclick: () => say(3), title: 'Plays it 3 times with a pause after each so you can repeat' }, 'Repeat ×3'),
@@ -148,6 +179,7 @@
         Q.RECITERS_ELSEWHERE.map((r, i) => [i ? ' · ' : '', h('a', { href: 'https://www.youtube.com/results?search_query=' + encodeURIComponent(r.q), target: '_blank', rel: 'noopener', title: r.note }, r.name)])) : null);
     return h('div', { class: 'qbar-controls' },
       seg('Text', 'text', [['translit', 'With transliteration'], ['arabic', 'Arabic only']]),
+      seg('Tajweed colours', 'tajweed', [[false, 'Off'], [true, 'On']]),
       h('div', { class: 'field' }, h('span', { class: 'label' }, 'Translation'),
         h('div', { class: 'seg' }, [['off', 'Off'], ['en', 'English'], ['pt', 'Português']].map(([val, text]) => h('button', {
           type: 'button', 'aria-pressed': String(val === 'off' ? !p.trans : (p.trans && p.transLang === val)),
@@ -408,7 +440,9 @@
     loading(root);
     let alive = true;
     let cleanup = [];
-    Promise.all([Q.quran.loadIndex(), Q.quran.load(n)]).then(([, doc]) => { if (alive) build(doc); }).catch(e => alive && failed(root, e));
+    Promise.all([Q.quran.loadIndex(), Q.quran.load(n)])
+      .then(([, doc]) => prefs().tajweed ? Q.quran.tajweed(n).catch(() => doc) : doc)
+      .then(doc => { if (alive) build(doc); }).catch(e => alive && failed(root, e));
 
     function build(doc) {
       const count = doc.verses.length;
@@ -504,7 +538,11 @@
         }, h('span', { class: 'qtab-num' }, num), h('span', null, h('b', null, label), h('span', null, sub)))));
       }
 
-      function onPref(key) {
+      async function onPref(key) {
+        if (key === 'tajweed' && prefs().tajweed && !doc.tj) {
+          try { await Q.quran.tajweed(n); } catch (e) { Q.toast('Could not load the tajweed colours. Check your connection.'); }
+          if (!alive) return;
+        }
         if (key === 'speed') { Q.audio.setRate(prefs().speed); }
         if (key === 'scheme') renderHead();
         if (key === 'reciter' && run) { run.cancel(); run = null; }
@@ -596,11 +634,11 @@
       page.append(h('div', { class: 'mushaf-title', lang: 'ar', dir: 'rtl' }, h('span', null, 'سُورَةُ ' + doc.ar)));
       if (n !== 1 && n !== 9) {
         page.append(h('div', { class: 'mushaf-basmala qverse', 'data-verse': '0', lang: 'ar', dir: 'rtl' },
-          h('span', { class: 'qline' }, Q.BASMALA.split(' ').map((w, i) => [i ? ' ' : null, h('span', { class: 'qw', 'data-i': i }, w)]))));
+          h('span', { class: 'qline' }, Q.BASMALA.split(' ').map((w, i) => [i ? ' ' : null, h('span', { class: 'qw', 'data-i': i }, arWord(doc, 0, i, w))]))));
       }
       page.append(h('div', { class: 'mushaf-text', lang: 'ar', dir: 'rtl' }, doc.verses.map(verse => [
         h('span', { class: 'qverse mv', 'data-verse': verse.n, onclick: () => tapVerse(verse.n) },
-          h('span', { class: 'qline' }, verse.words.map((w, i) => [i ? ' ' : null, h('span', { class: 'qw', 'data-i': i }, w)])),
+          h('span', { class: 'qline' }, verse.words.map((w, i) => [i ? ' ' : null, h('span', { class: 'qw', 'data-i': i }, arWord(doc, verse.n, i, w))])),
           ' ', h('span', { class: 'ayah', 'aria-label': 'verse ' + verse.n }, AR_DIGITS(verse.n))),
         ' ',
       ])));
@@ -639,7 +677,7 @@
         const tr = Q.quran.basmalaTranslit();
         list.append(h('div', { class: 'qverse basmala', 'data-verse': '0' },
           h('div', { class: 'qline mode-' + prefs().text, dir: 'rtl' },
-            Q.BASMALA.split(' ').map((w, i) => h('span', { class: 'qw static', 'data-i': i }, h('span', { class: 'qw-ar ar' }, w), prefs().text !== 'arabic' ? h('span', { class: 'qw-tr' }, tr[i]) : null)))));
+            Q.BASMALA.split(' ').map((w, i) => h('span', { class: 'qw static', 'data-i': i }, h('span', { class: 'qw-ar ar' }, arWord(doc, 0, i, w)), prefs().text !== 'arabic' ? h('span', { class: 'qw-tr' }, tr[i]) : null)))));
       }
       doc.verses.forEach(verse => {
         list.append(h('div', { class: 'qverse', 'data-verse': verse.n },
@@ -811,7 +849,8 @@
           onclick: () => { if (layout() === id) return; store().setQPref('layout', id); vcard.hidden = true; focus.stop(); drawViewBar(); drawVerses(); },
         }, label))),
         h('p', { class: 'hint-line' }, mush ? 'Tap a verse for its meaning, or to play from there. ' : 'Tap any word to hear it alone. Tap a verse number to start there. ',
-          h('span', { class: 'kb-only' }, h('kbd', { class: 'key' }, 'Space'), ' play or pause, ', h('kbd', { class: 'key' }, '↑'), h('kbd', { class: 'key' }, '↓'), ' change verse.')));
+          h('span', { class: 'kb-only' }, h('kbd', { class: 'key' }, 'Space'), ' play or pause, ', h('kbd', { class: 'key' }, '↑'), h('kbd', { class: 'key' }, '↓'), ' change verse.')),
+        prefs().tajweed ? tajweedKey() : null);
     }
     body.append(viewBar, list, player);
     drawViewBar();

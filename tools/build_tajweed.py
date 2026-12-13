@@ -1,0 +1,106 @@
+"""Build data/tajweed/*.json: tajweed colours for the site's own Quran text.
+
+Source: Quran.com's tajweed markup (text_uthmani_tajweed), one file per surah, fetched with
+  for c in $(seq 1 114); do curl -sf "https://api.qurancdn.com/api/qdc/verses/by_chapter/$c?per_page=300&fields=text_uthmani_tajweed" -o SRC/$c.json; done
+
+Quran.com's text spells a few marks differently from ours (sukūn, open tanwīn, the ۞ marker),
+so the colours are carried over letter by letter with a sequence alignment onto OUR words:
+the text you see never changes, only its colour.
+
+Output per surah: {"v": [verse, ...]}, verse = [word, ...], word = 0 (no rule) or
+[[text, code], ...] whose texts join back to exactly our word (code "" = plain).
+
+usage: python3 -I tools/build_tajweed.py SRC_DIR OUT_DIR   (run from the repository root)
+"""
+import json, os, re, sys, difflib, unicodedata
+
+src, out = sys.argv[1:3]
+os.makedirs(out, exist_ok=True)
+
+# Quran.com class → short code used by the site (css/app.css .tj-*)
+CODE = {
+    'ham_wasl': 's', 'laam_shamsiyah': 's', 'slnt': 's',            # not pronounced
+    'madda_normal': 'm2', 'madda_permissible': 'mp', 'madda_obligatory': 'mo', 'madda_necessary': 'mn',
+    'ghunnah': 'g', 'ikhafa': 'k', 'ikhafa_shafawi': 'k',
+    'idgham_ghunnah': 'd', 'idgham_shafawi': 'd', 'idgham_wo_ghunnah': 'dn',
+    'idgham_mutajanisayn': 'dx', 'idgham_mutaqaribayn': 'dx',
+    'iqlab': 'q', 'qalaqah': 'l',
+}
+# characters spelled differently in the two texts, compared as one
+SAME = {'ۡ': 'ْ', 'ٗ': 'ٌ', 'ٞ': 'ً', 'ٖ': 'ٍ', 'ۤ': 'ٓ',
+        'ٲ': 'أ', 'ٮ': 'ى'}
+DROP = {'‌', 'ـ', '۞'}   # zero-width non-joiner, tatweel, ۞
+
+
+def parse(html):
+    """→ list of words, each a list of (char, class or None)"""
+    html = re.sub(r'<span class=end>.*?</span>', '', html)
+    chars, cls = [], None
+    for tok in re.split(r'(<tajweed class=[a-z_]+>|</tajweed>)', html):
+        m = re.match(r'<tajweed class=([a-z_]+)>', tok)
+        if m: cls = m.group(1); continue
+        if tok == '</tajweed>': cls = None; continue
+        chars += [(ch, cls) for ch in tok]
+    words, cur = [], []
+    for ch, c in chars:
+        if ch.isspace():
+            if cur: words.append(cur); cur = []
+        elif ch not in DROP:
+            cur.append((ch, c))
+    if cur: words.append(cur)
+    return [w for w in words if any(not unicodedata.category(ch).startswith('M') for ch, _ in w)]
+
+
+def colour(word, theirs):
+    """our word + their (char, class) list → segments over our word"""
+    a = [SAME.get(ch, ch) for ch in word]
+    b = [SAME.get(ch, ch) for ch, _ in theirs]
+    got = [None] * len(word)
+    for blk in difflib.SequenceMatcher(None, a, b, autojunk=False).get_matching_blocks():
+        for k in range(blk.size):
+            got[blk.a + k] = theirs[blk.b + k][1]
+    # a mark we could not match takes the colour of the letter it sits on
+    for i, ch in enumerate(word):
+        if got[i] is None and i and unicodedata.category(ch).startswith('M'):
+            got[i] = got[i - 1]
+    codes = [CODE.get(c, '') if c else '' for c in got]
+    if not any(codes): return 0
+    segs = []
+    for ch, c in zip(word, codes):
+        if segs and segs[-1][1] == c: segs[-1][0] += ch
+        else: segs.append([ch, c])
+    return segs
+
+
+skipped = 0
+for c in range(1, 115):
+    ours = json.load(open(f'data/quran/{c}.json', encoding='utf8'))['verses']
+    theirs = json.load(open(os.path.join(src, f'{c}.json'), encoding='utf8'))['verses']
+    assert len(ours) == len(theirs), c
+    verses = []
+    for o, t in zip(ours, theirs):
+        words = o['ar'].split(' ')
+        tw = parse(t['text_uthmani_tajweed'])
+        if len(tw) != len(words):
+            # a different word split: align the whole verse as one run, then cut it back into our words
+            flat_t = [x for w in tw for x in w + [(' ', None)]][:-1]
+            joined = colour(' '.join(words), flat_t)
+            if not joined: verses.append(0); continue
+            per, cur, i = [], [], 0
+            for text, code in joined:
+                for ch in text:
+                    if ch == ' ': per.append(cur); cur = []; continue
+                    if cur and cur[-1][1] == code: cur[-1][0] += ch
+                    else: cur.append([ch, code])
+            per.append(cur)
+            per = [w if any(code for _, code in w) else 0 for w in per]
+            assert len(per) == len(words), (c, o)
+            verses.append(per if any(per) else 0)
+            skipped += 1
+            continue
+        vw = [colour(w, x) for w, x in zip(words, tw)]
+        verses.append(vw if any(vw) else 0)
+    for v, o in zip(verses, ours):   # the text must come back exactly
+        if v: assert [''.join(s for s, _ in w) if w else x for w, x in zip(v, o['ar'].split(' '))] == o['ar'].split(' ')
+    json.dump({'v': verses}, open(os.path.join(out, f'{c}.json'), 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
+print('done;', skipped, 'verses aligned as a whole')
