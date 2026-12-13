@@ -106,12 +106,29 @@
     return line;
   }
 
+  /* keep the word being recited on screen: a long verse (or a Join of several) runs past the bottom,
+     under the player or the sticky buttons, so scroll when the next word would be hidden */
+  let followAt = 0;
+  function follow(el) {
+    const b = el.getBoundingClientRect();
+    if (!b.height) return;
+    const bar = document.querySelector('.qplayer, .laction');
+    const screenBottom = window.innerHeight - (window.innerWidth <= 760 ? 66 : 0);   // phones: the tab bar
+    const bottom = Math.min(screenBottom, bar ? bar.getBoundingClientRect().top : screenBottom) - 12;
+    if (b.top >= 64 && b.bottom <= bottom) return;
+    if (Date.now() - followAt < 600) return;   // not on every word while one is already scrolling
+    followAt = Date.now();
+    const target = window.scrollY + b.top - Math.max(80, (bottom - b.height) * 0.35);
+    window.scrollTo({ top: Math.max(0, target), behavior: 'smooth' });
+  }
+
   /* light up the word being recited; p (0–1) sweeps through it, like karaoke */
   function highlightWord(container, v, w, p = 0) {
     const line = container.querySelector(`[data-verse="${v}"] .qline`);
     const el = w >= 0 && line ? line.querySelector(`.qw[data-i="${w}"]`) : null;
     container.querySelectorAll('.qw.now').forEach(x => { if (x !== el) x.classList.remove('now'); });
     if (!el) return;
+    if (!el.classList.contains('now')) follow(el);
     el.classList.add('now');
     el.style.setProperty('--p', p.toFixed(3));
   }
@@ -483,8 +500,12 @@
         const recording = !!(recorder && recorder.recording);
         const refresh = () => { if (!alive) return; renderHead(); if (tab === 'learn') renderBody(true); };
         const mark = () => {
+          const sum = store().qSummary(n, count);
+          // half-way through memorizing it: make sure this is meant (Undo is there too)
+          if ((sum.mem + sum.learning) > 0 && !confirm(`Mark all ${count} verses of ${doc.name} as memorized? You have learned ${sum.mem + sum.learning} so far.`)) return;
           const before = store().qMemorizeSurah(n, count);
           refresh();
+          window.scrollTo({ top: 0, behavior: 'smooth' });   // so you see the ✓ Memorized line
           Q.toast(`${doc.name} marked as memorized`, { label: 'Undo', fn: () => { store().qRestoreSurah(n, count, before); refresh(); Q.toast('Undone'); } });
         };
         const unmark = () => {
@@ -545,12 +566,14 @@
         }
         if (key === 'speed') { Q.audio.setRate(prefs().speed); }
         if (key === 'scheme') renderHead();
+        const resume = key === 'reciter' && run && tab === 'listen';   // a new reciter carries on from the same verse
         if (key === 'reciter' && run) { run.cancel(); run = null; }
         bar.replaceChildren(displayBar(onPref));
         if (key === 'text') tools.replaceChild(Q.sizeTools({ translit: prefs().text !== 'arabic' }), tools.firstChild);
         if (key !== 'speed') {
           if (tabCleanup && tabCleanup.redraw) tabCleanup.redraw(); else renderBody(true);
         }
+        if (resume && tabCleanup && tabCleanup.resume) tabCleanup.resume();
       }
 
       let tabCleanup = null;
@@ -581,6 +604,7 @@
 
   /* ---------- 1 Listen ---------- */
   const learnState = {};   // per surah: { v, step, level } kept while the page is open
+  const readState = {};    // per surah: { pos, resumeAt } so Read → Memorize → Read keeps your place
 
   const AR_DIGITS = v => String(v).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
 
@@ -595,6 +619,7 @@
     let jumpTo = Q.readAt && Q.readAt.n === n ? Q.readAt.v : null;
     Q.readAt = null;
     if (jumpTo) pos = Math.min(count, Math.max(1, jumpTo));
+    else if (readState[n] && readState[n].pos > 1) { pos = readState[n].pos; jumpTo = pos; }
 
     const list = h('div', { class: 'qverses' });
     const status = h('span', { class: 'small muted', 'aria-live': 'polite' });
@@ -606,9 +631,11 @@
     }
     /* reciters with whole-surah recordings only: play the surah from start to end, with pause and resume */
     const whole = () => Q.RECITER[prefs().reciter] && Q.RECITER[prefs().reciter].chapter ? Q.RECITER[prefs().reciter] : null;
-    let resumeAt = 0;
+    let resumeAt = (readState[n] && readState[n].resumeAt) || 0;
     const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
     const playBtn = h('button', { class: 'btn primary', type: 'button', onclick: () => run ? stopRun() : whole() ? playWhole() : playFrom(pos) });
+    // phones: the open options cover half the screen, so fold them away once it plays
+    const foldOptions = () => { if (window.innerWidth <= 760 && optsOpen) optsBtn.click(); };
     async function playWhole() {
       stopRun();
       run = makeRun(); setRun(run);
@@ -699,14 +726,14 @@
     }
     function yourTurn(v, ms) {
       if (turnEl) turnEl.remove();
-      const el = list.querySelector(`[data-verse="${v}"] .qverse-main`);
-      if (!el) return;
-      turnEl = h('div', { class: 'your-turn' }, h('span', null, 'Your turn: say it'), h('i', { style: { animationDuration: ms + 'ms' } }));
-      el.append(turnEl);
+      // in the player, not at the end of the verse: a long verse would hide it, and the player would look stuck
+      turnEl = h('div', { class: 'your-turn player-turn' }, h('span', null, `Your turn: say verse ${v}`), h('i', { style: { animationDuration: ms + 'ms' } }));
+      player.insertBefore(turnEl, player.querySelector(':scope > .row'));
     }
 
     async function playFrom(start, end = count) {
       stopRun();
+      foldOptions();
       run = makeRun();
       setRun(run);
       const tok = run;
@@ -884,9 +911,12 @@
       else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); pos = Math.max(1, pos - 1); run ? playFrom(pos) : (mark(pos, true), drawButton()); }
     }
     document.addEventListener('keydown', onKey);
-    const cleanup = () => { document.removeEventListener('keydown', onKey); window.removeEventListener('scroll', onScroll); clearTimeout(readTimer); stopRun();
+    const cleanup = () => { document.removeEventListener('keydown', onKey); window.removeEventListener('scroll', onScroll); clearTimeout(readTimer);
+      if (run && whole()) resumeAt = Q.audio.position().t || resumeAt;
+      stopRun(); readState[n] = { pos, resumeAt };
       if (navigator.mediaSession) for (const k of ['play', 'pause', 'previoustrack', 'nexttrack']) try { navigator.mediaSession.setActionHandler(k, null); } catch (e) { /* */ } };
     cleanup.redraw = () => { drawViewBar(); drawVerses(); focus.redraw(); drawMode(); };
+    cleanup.resume = () => { resumeAt = 0; whole() ? playWhole() : playFrom(pos); };
     return cleanup;
   }
 
