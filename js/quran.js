@@ -13,6 +13,7 @@
      mq        = [read id, folder] at mp3quran.net: a whole-surah file with verse timings, for playing verses back to back
      chapter   = whole-surah files only: no verse by verse, so line-by-line practice uses another reciter
      (a reciter with only mq has no per-verse files: each verse is cut from the whole-surah file by its timings)
+     snapped   = those timings corrected to the pauses in the recording, in data/timings (tools/snap_timings.py)
      repeats   = children repeat each verse after the reciter (the old way of teaching: talqīn) */
   Q.RECITER_GROUPS = [
     { id: 'teacher', label: 'Teacher’s picks' },
@@ -26,12 +27,12 @@
     /* his murattal, verse by verse, also when it plays straight through (the files are tight, so no gaps);
        mp3quran's timed recording of him is the mujawwad one, listed on its own below */
     { id: 'muaiqly', group: 'teacher', label: 'Māhir al-Muʿayqlī', sub: 'imam of the Grand Mosque, Makkah · easy to follow, good to copy', everyayah: 'MaherAlMuaiqly128kbps' },
-    { id: 'dukhain', group: 'teacher', label: 'Haytham ad-Dukhayn', sub: 'easy to follow, good to copy', mq: [273, 'haitham-dukhain/r1'] },
+    { id: 'dukhain', group: 'teacher', label: 'Haytham ad-Dukhayn', sub: 'easy to follow, good to copy', mq: [273, 'haitham-dukhain/r1'], snapped: true },
     { id: 'badr-turki', group: 'teacher', label: 'Badr at-Turkī', sub: 'easy to follow, deep voice · whole surahs', verse: 'muaiqly', chapter: ['https://cdn.mp3quran.net/audio/badr-turki/r1/{n}.mp3', 'https://download.quranicaudio.com/quran/badr_al_turki/mp3/{n}.mp3'] },
     { id: 'afasy', group: 'teacher', label: 'Mishārī al-ʿAfāsī', sub: 'easy to follow, good to copy', everyayah: 'Alafasy_128kbps', qcom: 7, mq: [123, 'mishary-alafasy/r1'], qdcChapter: true },
     { id: 'luhaidan', group: 'teacher', label: 'Muḥammad al-Luḥaydān', sub: 'a style of his own, harder to copy · whole surahs', verse: 'muaiqly', chapter: ['https://cdn.mp3quran.net/audio/muhammad-luhaidan/r1/{n}.mp3', 'https://download.quranicaudio.com/quran/muhammad_alhaidan/{n}.mp3'] },
-    { id: 'baleela', group: 'teacher', label: 'Bandar Balīlah', sub: 'imam of the Grand Mosque, Makkah · a style of his own', mq: [217, 'bandar-baleela/r1'] },
-    { id: 'abkar', group: 'teacher', label: 'Idrīs Abkar', sub: 'murattal', mq: [12, 'idrees-abkar/r1'] },
+    { id: 'baleela', group: 'teacher', label: 'Bandar Balīlah', sub: 'imam of the Grand Mosque, Makkah · a style of his own', mq: [217, 'bandar-baleela/r1'], snapped: true },
+    { id: 'abkar', group: 'teacher', label: 'Idrīs Abkar', sub: 'murattal', mq: [12, 'idrees-abkar/r1'], snapped: true },
     { id: 'muallim', group: 'learn', label: 'Al-Ḥuṣarī · teaching', sub: 'slow, made for learners', everyayah: 'Husary_Muallim_128kbps', qcom: 12, qdcChapter: true },
     { id: 'minshawi-kids', group: 'learn', label: 'Al-Minshāwī · with children', sub: 'children repeat each verse after him', qcom: 168, qdc: true, everyayah: 'Minshawy_Murattal_128kbps', repeats: true, qdcChapter: true },
     { id: 'husary', group: 'learn', label: 'Al-Ḥuṣarī', sub: 'steady and clear', everyayah: 'Husary_128kbps', qcom: 6, mq: [118, 'mahmoud-husary/r1'], qdcChapter: true },
@@ -51,7 +52,7 @@
     { id: 'rifai', group: 'murattal', label: 'Hānī ar-Rifāʿī', sub: 'murattal', everyayah: 'Hani_Rifai_192kbps', qcom: 5, qdcChapter: true },
     { id: 'tablawi', group: 'murattal', label: 'Muḥammad aṭ-Ṭablāwī', sub: 'murattal', everyayah: 'Mohammad_al_Tablaway_128kbps', qcom: 11 },
     { id: 'minshawi-mj', group: 'mujawwad', label: 'Al-Minshāwī', sub: 'mujawwad', everyayah: 'Minshawy_Mujawwad_192kbps', qcom: 8 },
-    { id: 'muaiqly-mj', group: 'mujawwad', label: 'Māhir al-Muʿayqlī', sub: 'mujawwad', mq: [133, 'maher-muaiqly/r3'] },
+    { id: 'muaiqly-mj', group: 'mujawwad', label: 'Māhir al-Muʿayqlī', sub: 'mujawwad', mq: [133, 'maher-muaiqly/r3'], snapped: true },
     { id: 'abdulbasit-mj', group: 'mujawwad', label: 'ʿAbd al-Bāsiṭ ʿAbd aṣ-Ṣamad', sub: 'mujawwad', everyayah: 'Abdul_Basit_Mujawwad_128kbps', qcom: 1, mq: [51, 'abdulbasit-abdulsamad/r1'], qdcChapter: true },
     { id: 'noreen', group: 'other', label: 'Noreen Muḥammad Ṣiddīq', sub: 'ad-Dūrī ʿan Abī ʿAmr · whole surahs', riwaya: 'ad-Dūrī ʿan Abī ʿAmr',
       chapter: ['https://download.quranicaudio.com/quran/noreen_siddiq/{n}.mp3', 'https://cdn.mp3quran.net/audio/noreen-siddiq/r1/{n}.mp3'] },
@@ -76,9 +77,9 @@
   /* the rules, by the code each coloured letter carries */
   Q.TAJWEED = [
     { c: 's', name: 'Not pronounced', ar: 'لا يُلفَظ', say: 'Written but silent here: hamzat al-waṣl in the middle of reading, the lām of al- before a sun letter, and silent letters.' },
-    { c: 'm2', name: 'Madd ṭabīʿī', ar: 'مَدّ طَبِيعِي', say: 'The natural stretch: hold the long vowel 2 counts.' },
-    { c: 'mp', name: 'Madd: 2, 4 or 6', ar: 'مَدّ جَائِز', say: 'A long vowel before a hamza in the next word, or before a stop: stretch 2, 4 or 6 counts. Keep it the same each time.' },
-    { c: 'mo', name: 'Madd: 4 or 5', ar: 'مَدّ وَاجِب', say: 'A long vowel followed by a hamza in the same word: always stretch it, 4 or 5 counts.' },
+    { c: 'm2', name: 'Madd ṭabīʿī', ar: 'مَدّ طَبِيعِي', say: 'A long vowel written with a small sign (the small alif, wāw or yāʾ): hold it 2 counts. Plain long vowels (ا و ي) are not coloured, but are 2 counts too.' },
+    { c: 'mp', name: 'Madd where you stop: 2, 4 or 6', ar: 'مَدّ عَارِض', say: 'A long vowel just before the last letter when you stop, as at the end of a verse: stretch it 2, 4 or 6 counts. Keep it the same each time.' },
+    { c: 'mo', name: 'Madd before a hamza: 4 or 5', ar: 'مَدّ مُتَّصِل وَمُنْفَصِل', say: 'A long vowel followed by a hamza, in the same word or at the start of the next: stretch it 4 or 5 counts.' },
     { c: 'mn', name: 'Madd: 6', ar: 'مَدّ لَازِم', say: 'A long vowel followed by a shadda or sukūn: stretch it the full 6 counts.' },
     { c: 'g', name: 'Ghunnah', ar: 'غُنَّة', say: 'Nūn or mīm with a shadda: hum it through the nose for 2 counts.' },
     { c: 'k', name: 'Ikhfāʾ', ar: 'إِخْفَاء', say: 'Hide the n (or m) sound: let it fade into a nasal hum before the next letter, 2 counts.' },
@@ -217,7 +218,7 @@
   function chapterTimings(n, reciter) {
     const r = Q.RECITER[reciter];
     if (!r || (!r.qdcChapter && !r.mq)) return Promise.resolve(null);
-    const key = `huruf.ch1.${r.id}.${n}`;
+    const key = `huruf.ch2.${r.id}.${n}`;   // ch2: cuts snapped to the pauses (tools/snap_timings.py)
     if (chapMem[key] !== undefined) return Promise.resolve(chapMem[key]);
     const cached = Q.storage.get(key, null);
     if (cached && Date.now() - cached.t < 30 * 86400000) return Promise.resolve(chapMem[key] = cached.d);
@@ -244,6 +245,17 @@
       } catch (e) { /* try the other source */ }
     }
     if (r.mq) {
+      const url = `https://cdn.mp3quran.net/audio/${r.mq[1]}/${pad(n)}.mp3`;
+      // our own copy, with each cut moved into the breath between verses (mp3quran's can be off by half a second)
+      if (r.snapped) try {
+        const res = await fetch(Q.asset(`data/timings/${r.id}/${n}.json`));
+        if (res.ok) {
+          const d = await res.json();
+          const v = {};
+          d.v.forEach(([st, en], i) => { v[i + 1] = { start: st, end: en, seg: null }; });
+          if (v[1]) return { url, intro: d.i || (v[1].start > 1.5 ? [0, v[1].start] : null), v };
+        }
+      } catch (e) { /* use mp3quran's timings */ }
       const rows = await fetchJSON(`https://www.mp3quran.net/api/v3/ayat_timing?surah=${n}&read=${r.mq[0]}`);
       if (!Array.isArray(rows) || !rows.length) return null;
       const v = {};
@@ -255,7 +267,7 @@
       });
       if (!v[1]) return null;
       if (!intro && v[1].start > 1.5) intro = [0, v[1].start];
-      return { url: `https://cdn.mp3quran.net/audio/${r.mq[1]}/${pad(n)}.mp3`, intro, v };
+      return { url, intro, v };
     }
     return null;
   }

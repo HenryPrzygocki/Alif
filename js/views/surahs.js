@@ -68,9 +68,11 @@
     const rules = Q.TAJWEED.filter(r => t.some(([, c]) => c === r.c));
     if (!rules.length) return null;
     const say = h('p', { class: 'small tj-say' }, rules[0].say);
-    return h('div', { class: 'tj-here' },
-      h('div', { class: 'row' }, rules.map(r => h('button', { class: 'tj-chip tj-' + r.c, type: 'button', onclick: () => { say.textContent = r.say; } }, r.name))),
-      say);
+    const chips = rules.map((r, i) => h('button', { class: 'tj-chip tj-' + r.c, type: 'button', 'aria-pressed': String(i === 0), onclick: e => {
+      say.textContent = r.say;
+      chips.forEach(c => c.setAttribute('aria-pressed', String(c === e.currentTarget)));
+    } }, h('span', null, r.name)));
+    return h('div', { class: 'tj-here' }, h('div', { class: 'row' }, chips), say);
   }
 
   /* Words of one verse. hide(i) → 'show' | 'cue' | 'blank'. */
@@ -734,12 +736,18 @@
     /* "Verses: what I've learned": half-way through memorizing, play (and loop) only those */
     function learnedRange() {
       const l = doc.verses.filter(x => store().qStatus(x.key) !== 'new').map(x => x.n);
-      return l.length && l.length < count ? [l[0], l[l.length - 1]] : null;
+      if (!l.length || l.length === count) return null;
+      let b = l[0];
+      while (l.includes(b + 1)) b++;   // the unbroken run from the first verse you learned
+      return [l[0], b];
     }
     const range = () => (prefs().readRange === 'learned' && learnedRange()) || [1, count];
     async function playFrom(start, end) {
-      const [ra, rb] = range();
-      if (end == null) { end = rb; if (start < ra || start > rb) start = ra; }
+      let [ra, rb] = range();
+      // a verse outside the range you tapped: play on from there, through the surah
+      if (end == null && (start < ra || start > rb)) [ra, rb] = [1, count];
+      if (end == null) end = rb;
+      let pass = 0;
       stopRun();
       foldOptions();
       run = makeRun();
@@ -754,7 +762,7 @@
         do {
           for (let v = start; v <= end; v++) {
             pos = v;
-            if (v === 1 && n !== 1 && n !== 9 && prefs().basmala) {
+            if (v === 1 && n !== 1 && n !== 9 && prefs().basmala && (pass === 0 || end === count)) {   // looping a few verses: the Bismillah once
               mark(0, true);
               const onB = (w, p) => highlightWord(list, 0, w, p);
               const fromRecording = !prefs().gap && await Q.audio.intro(n, prefs().reciter, onB, { flow: true });
@@ -781,10 +789,11 @@
               }
             }
           }
-          start = ra;
+          start = ra; pass++;
         } while (prefs().loop === true && end === rb && !tok.stopped);
         finished = end === count;
         if (finished) { pos = 1; mark(1, false); }
+        else if (!tok.stopped && end === rb && rb < count) { pos = ra; mark(ra, false); }   // the learned verses played: back to their start
       } catch (e) { audioProblem(e); }
       finally { if (run === tok) { run = null; setRun(null); drawButton(); } if (turnEl) { turnEl.remove(); turnEl = null; } }
       if (finished && !tok.stopped) nextSurah();

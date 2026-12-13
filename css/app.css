@@ -175,7 +175,7 @@ main.view {
   padding-left: max(36px, env(safe-area-inset-left, 0px));
   padding-right: max(36px, env(safe-area-inset-right, 0px));
 }
-.page { max-width: 1160px; margin: 0 auto; display: grid; gap: 26px; }
+.page { max-width: 1160px; margin: 0 auto; display: grid; gap: 26px; grid-template-columns: minmax(0, 1fr); }   /* never wider than the screen, whatever a child holds */
 .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .page-head p { color: var(--ink-2); max-width: 62ch; margin-top: 6px; }
 
@@ -640,7 +640,7 @@ hr.soft { border: 0; border-top: 1px dashed var(--line); margin: 6px 0; width: 1
 .srow .sname { font-size: 24px; text-align: right; }
 
 /* surah page */
-.surah-head { display: grid; gap: 10px; }
+.surah-head { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
 .surah-title { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; }
 .surah-title h1 { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
 .title-ar { font-size: 34px; color: var(--gold); font-weight: 400; }
@@ -657,7 +657,7 @@ hr.soft { border: 0; border-top: 1px dashed var(--line); margin: 6px 0; width: 1
 .qdisplay { padding: 12px 16px; }
 .qbar-controls { display: flex; gap: 14px 22px; flex-wrap: wrap; align-items: flex-end; }
 .qbar-controls select.input { max-width: 290px; }
-.qbody { display: grid; gap: 14px; }
+.qbody { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
 .hint-line { font-size: 13px; color: var(--ink-3); display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
 
 /* verses and words */
@@ -1364,16 +1364,16 @@ dialog.sheet::backdrop { background: rgba(10, 25, 20, .45); }
 
 /* ---------- tajweed colours (the usual colour-coded mushaf palette) ---------- */
 :root {
-  --tj-s: #9a9a9a; --tj-m2: #c9862a; --tj-mp: #e0610e; --tj-mo: #c2260f; --tj-mn: #8c0e2e;
-  --tj-g: #2e9c3f; --tj-k: #7d3fbf; --tj-d: #1b8a8a; --tj-dn: #5c78b3; --tj-dx: #9a9a9a; --tj-q: #2c7fd6; --tj-l: #1f5fb8;
+  --tj-s: #7a807d; --tj-m2: #a8670c; --tj-mp: #c4510a; --tj-mo: #bf2418; --tj-mn: #8c0e2e;
+  --tj-g: #1d7f2f; --tj-k: #7a39bb; --tj-d: #0d7576; --tj-dn: #4f6ba6; --tj-dx: #7a807d; --tj-q: #b1287d; --tj-l: #1d5cb3;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --tj-s: #8a918e; --tj-m2: #f0b45e; --tj-mp: #ff9050; --tj-mo: #ff6a52; --tj-mn: #ff6b8e;
-  --tj-g: #5fd16f; --tj-k: #c08cff; --tj-d: #4fd0d0; --tj-dn: #9fb3e6; --tj-dx: #8a918e; --tj-q: #6cb6ff; --tj-l: #7aa7ff;
+  --tj-g: #5fd16f; --tj-k: #c08cff; --tj-d: #4fd0d0; --tj-dn: #9fb3e6; --tj-dx: #8a918e; --tj-q: #ff7ac8; --tj-l: #7aa7ff;
 } }
 :root[data-theme="dark"] {
   --tj-s: #8a918e; --tj-m2: #f0b45e; --tj-mp: #ff9050; --tj-mo: #ff6a52; --tj-mn: #ff6b8e;
-  --tj-g: #5fd16f; --tj-k: #c08cff; --tj-d: #4fd0d0; --tj-dn: #9fb3e6; --tj-dx: #8a918e; --tj-q: #6cb6ff; --tj-l: #7aa7ff;
+  --tj-g: #5fd16f; --tj-k: #c08cff; --tj-d: #4fd0d0; --tj-dn: #9fb3e6; --tj-dx: #8a918e; --tj-q: #ff7ac8; --tj-l: #7aa7ff;
 }
 .tj-s { color: var(--tj-s); } .tj-m2 { color: var(--tj-m2); } .tj-mp { color: var(--tj-mp); } .tj-mo { color: var(--tj-mo); }
 .tj-mn { color: var(--tj-mn); } .tj-g { color: var(--tj-g); } .tj-k { color: var(--tj-k); } .tj-d { color: var(--tj-d); }
@@ -1429,3 +1429,9 @@ dialog.sheet::backdrop { background: rgba(10, 25, 20, .45); }
 .tj-key li .ar { justify-self: start; }
 .test-scope { display: grid; justify-items: start; }
 .test-scope .seg { width: auto; max-width: 100%; }
+.tj-chip[aria-pressed="true"] { background: currentColor; }
+.tj-chip[aria-pressed="true"] > span { color: var(--sheet); }
+.surah-head > * { min-width: 0; }
+@media (max-width: 760px) {
+  .qplayer > .row:not(.qplayer-opts) .small { min-width: 0; overflow: hidden; text-overflow: ellipsis; flex: 1 1 auto; }
+}

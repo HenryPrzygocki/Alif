@@ -59,11 +59,27 @@ def colour(word, theirs):
     for blk in difflib.SequenceMatcher(None, a, b, autojunk=False).get_matching_blocks():
         for k in range(blk.size):
             got[blk.a + k] = theirs[blk.b + k][1]
-    # a mark we could not match takes the colour of the letter it sits on
+    mark = lambda ch: unicodedata.category(ch).startswith('M')
+    # a mark we could not match takes the colour of the letter it sits on (not "silent": a dagger alif is read)
     for i, ch in enumerate(word):
-        if got[i] is None and i and unicodedata.category(ch).startswith('M'):
+        if got[i] is None and i and mark(ch) and CODE.get(got[i - 1]) != 's':
             got[i] = got[i - 1]
     codes = [CODE.get(c, '') if c else '' for c in got]
+    # a colour on marks alone (the small alif of a madd) is drawn in its letter's colour by browsers,
+    # so it would not show: colour the letter that carries it too
+    i = 0
+    while i < len(word):
+        if codes[i] and mark(word[i]) and (i == 0 or codes[i - 1] != codes[i]):
+            j = i
+            while j < len(word) and codes[j] == codes[i] and mark(word[j]): j += 1
+            if j == len(word) or codes[j] != codes[i] or mark(word[j]):   # the run is marks only
+                b = i - 1
+                while b > 0 and mark(word[b]): b -= 1
+                if b >= 0 and all(not codes[k] for k in range(b, i)):
+                    for k in range(b, i): codes[k] = codes[i]
+            i = j
+        else:
+            i += 1
     if not any(codes): return 0
     segs = []
     for ch, c in zip(word, codes):
