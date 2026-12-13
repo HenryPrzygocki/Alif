@@ -7,8 +7,8 @@ Quran.com's text spells a few marks differently from ours (sukūn, open tanwīn,
 so the colours are carried over letter by letter with a sequence alignment onto OUR words:
 the text you see never changes, only its colour.
 
-Output per surah: {"v": [verse, ...]}, verse = [word, ...], word = 0 (no rule) or
-[[text, code], ...] whose texts join back to exactly our word (code "" = plain).
+Output per surah: {"v": [verse, ...]}, verse = 0 or [word, ...], word = 0 (no rule) or "s0.1,l6.2":
+a rule letter (see LETTER), where its colour starts in the word and how long it runs (UTF-16 units).
 
 usage: python3 -I tools/build_tajweed.py SRC_DIR OUT_DIR   (run from the repository root)
 """
@@ -88,6 +88,23 @@ def colour(word, theirs):
     return segs
 
 
+# compact form for the site: the text is already in data/quran, so only say where each colour runs.
+# word = 0 or "s0.1,l6.2" (rule letter, start, length in UTF-16 units of the word); verse = 0 or [word, ...]
+LETTER = {'s': 's', 'm2': 'a', 'mp': 'b', 'mo': 'c', 'mn': 'n', 'g': 'g', 'k': 'k', 'd': 'd', 'dn': 'e', 'dx': 'x', 'q': 'q', 'l': 'l'}
+def u16(t): return len(t.encode('utf-16-le')) // 2
+def pack(verse):
+    if not verse: return 0
+    out = []
+    for w in verse:
+        if not w: out.append(0); continue
+        at, runs = 0, []
+        for text, code in w:
+            if code: runs.append(f'{LETTER[code]}{at}.{u16(text)}')
+            at += u16(text)
+        out.append(','.join(runs) or 0)
+    return out
+
+
 skipped = 0
 for c in range(1, 115):
     ours = json.load(open(f'data/quran/{c}.json', encoding='utf8'))['verses']
@@ -95,20 +112,22 @@ for c in range(1, 115):
     assert len(ours) == len(theirs), c
     verses = []
     for o, t in zip(ours, theirs):
-        words = o['ar'].split(' ')
+        words = o.get('words') or o['ar'].split(' ')   # the site's own word split (a few verses keep بَعۡدَ مَا together)
         tw = parse(t['text_uthmani_tajweed'])
         if len(tw) != len(words):
             # a different word split: align the whole verse as one run, then cut it back into our words
             flat_t = [x for w in tw for x in w + [(' ', None)]][:-1]
             joined = colour(' '.join(words), flat_t)
             if not joined: verses.append(0); continue
-            per, cur, i = [], [], 0
-            for text, code in joined:
-                for ch in text:
-                    if ch == ' ': per.append(cur); cur = []; continue
+            # cut back by each word's length (a word may itself hold a space), skipping the joining spaces
+            chars = [(ch, code) for text, code in joined for ch in text]
+            per, at = [], 0
+            for w in words:
+                cur = []
+                for ch, code in chars[at:at + len(w)]:
                     if cur and cur[-1][1] == code: cur[-1][0] += ch
                     else: cur.append([ch, code])
-            per.append(cur)
+                per.append(cur); at += len(w) + 1
             per = [w if any(code for _, code in w) else 0 for w in per]
             assert len(per) == len(words), (c, o)
             verses.append(per if any(per) else 0)
@@ -117,6 +136,7 @@ for c in range(1, 115):
         vw = [colour(w, x) for w, x in zip(words, tw)]
         verses.append(vw if any(vw) else 0)
     for v, o in zip(verses, ours):   # the text must come back exactly
-        if v: assert [''.join(s for s, _ in w) if w else x for w, x in zip(v, o['ar'].split(' '))] == o['ar'].split(' ')
-    json.dump({'v': verses}, open(os.path.join(out, f'{c}.json'), 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
+        ws = o.get('words') or o['ar'].split(' ')
+        if v: assert [''.join(s for s, _ in w) if w else x for w, x in zip(v, ws)] == ws
+    json.dump({'v': [pack(v) for v in verses]}, open(os.path.join(out, f'{c}.json'), 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
 print('done;', skipped, 'verses aligned as a whole')

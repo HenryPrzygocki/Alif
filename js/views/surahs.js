@@ -58,9 +58,25 @@
   }
 
   /* one word's Arabic, in tajweed colours when they are on (v = 0 is the basmala) */
+  // data/tajweed stores "s0.1,l6.2": rule letter, start and length in the word (see tools/build_tajweed.py)
+  const TJ_CODE = { s: 's', a: 'm2', b: 'mp', c: 'mo', n: 'mn', g: 'g', k: 'k', d: 'd', e: 'dn', x: 'dx', q: 'q', l: 'l' };
+  function unpackTj(word, packed) {
+    const segs = []; let at = 0;
+    for (const m of packed.matchAll(/([a-z])(\d+)\.(\d+)/g)) {
+      const start = +m[2], len = +m[3];
+      if (start > at) segs.push([word.slice(at, start), '']);
+      segs.push([word.slice(start, start + len), TJ_CODE[m[1]] || '']);
+      at = start + len;
+    }
+    if (at < word.length) segs.push([word.slice(at), '']);
+    return segs;
+  }
   function tjOf(doc, v, i) {
     if (!prefs().tajweed) return 0;
-    return v === 0 ? Q.BASMALA_TJ[i] : (doc && doc.tj && doc.tj[v - 1] && doc.tj[v - 1][i]) || 0;
+    if (v === 0) return Q.BASMALA_TJ[i];
+    const t = doc && doc.tj && doc.tj[v - 1] && doc.tj[v - 1][i];
+    if (!t) return 0;
+    return typeof t === 'string' ? unpackTj(doc.verses[v - 1].words[i], t) : t;
   }
   function arWord(doc, v, i, text) {
     const t = tjOf(doc, v, i);
