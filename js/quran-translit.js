@@ -60,6 +60,8 @@
     const T = [];
     const lastTok = () => T[T.length - 1];
     let sunNext = false, afterWasl = false;
+    // the article after the prefix li- (لِلنَّاسِ, لِلۡمُتَّقِينَ), alone or after wa- / fa-: its alif is not even written
+    const liBefore = i => U[i - 1] && U[i - 1].b === 'ل' && U[i - 1].m.includes(K) && (i === 1 || (i === 2 && 'وف'.includes(U[0].b)));
     for (let i = 0; i < U.length; i++) {
       const u = U[i];
       const m = u.m;
@@ -110,6 +112,7 @@
       }
       if (b === 'ا') {
         const t = lastTok();
+        if (has(SMALL_SEEN) && i === U.length - 1 && t) t.sakt = true;   // مَّرۡقَدِنَاۜ: sakt on the long ā
         if (t && t.tan) continue;                               // seat of tanween fatḥ
         if (t && t.v === 'a') { t.long = true; continue; }      // long ā
         if (t && t.long) continue;
@@ -132,17 +135,18 @@
       if (unmarked && b !== 'ل' && b !== 'ن' && U[i + 1] && U[i + 1].m.includes(SHADDA) && CONS[U[i + 1].b] && CONS[U[i + 1].b] !== c && !has(MEEM_HIGH)) continue;
       // lam of the article (or of Allah / alladhī) merging into a doubled letter: silent
       if (b === 'ل' && unmarked && U[i + 1] && U[i + 1].m.includes(SHADDA)) {
-        sunNext = !!(U[i - 1] && U[i - 1].b === 'ٱ');
+        sunNext = !!(U[i - 1] && U[i - 1].b === 'ٱ') || liBefore(i);
         continue;
       }
       const tok = { c, v, dbl: shad, tan, u: i, suk };
       if (afterWasl && c === 'hamza') { tok.afterWasl = true; afterWasl = false; }
       if (b === 'ص' && has(SMALL_SEEN)) tok.c = 'seen';   // يَبۡصُۜطُ: read with sīn
+      else if (has(SMALL_SEEN) && i === U.length - 1) tok.sakt = true;   // sakt (18:1, 36:52, 75:27, 83:14): a short pause, no breath
       if (has(IMALA)) { tok.v = 'e'; }                     // مَجۡر۪ىٰهَا: imāla, majrēhā
       // hamza with madda (ٱلۡأٓخِرَةِ, ءَادَمَ written أٓ): a long ā
       if (c === 'hamza' && !v && has(MADDA)) { tok.v = 'a'; tok.long = true; }
       if (sunNext) { tok.sun = true; sunNext = false; }
-      if (b === 'ل' && suk && U[i - 1] && U[i - 1].b === 'ٱ') tok.art = true;
+      if (b === 'ل' && suk && ((U[i - 1] && U[i - 1].b === 'ٱ') || liBefore(i))) tok.art = true;
       if (b === 'ن' && has(MEEM_HIGH) && !v) tok.c = 'meem';   // noon iqlab
       if (dag) { tok.v = 'a'; tok.long = true; }
       // the name Allah (ٱللَّه, لِلَّه): the mushaf leaves its long ā unwritten
@@ -209,7 +213,7 @@
       }
       let tan = '';
       if (t.tan) tan = t.tanAssim != null ? t.tanAssim : (t.tan === 'm' ? 'm' : 'n') + (t.tanWasl ? 'i' : '');
-      out.push(cons + vow + tan + (t.art ? '-' : ''));
+      out.push(cons + vow + tan + (t.art ? '-' : '') + (t.sakt ? '·' : ''));
       prev = t;
     }
     return out;

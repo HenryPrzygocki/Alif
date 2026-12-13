@@ -94,15 +94,19 @@
   Q.STARTER_SURAHS = [1, 112, 113, 114, 108, 103, 110, 109, 111, 106, 105, 107];
 
   const docs = {};
+  let indexWait = null;
   const quran = Q.quran = {
     index: null,
-    async loadIndex() {
-      if (!quran.index) {
-        const res = await fetch(Q.asset('data/quran/index.json'));
-        if (!res.ok) throw new Error('Could not load the surah list');
-        quran.index = await res.json();
+    /* one request, shared: the page itself starts it (window.ALIF_INDEX in index.html); a failure is retried next time */
+    loadIndex() {
+      if (quran.index) return Promise.resolve(quran.index);
+      if (!indexWait) {
+        const early = window.ALIF_INDEX; window.ALIF_INDEX = null;
+        indexWait = (early || fetch(Q.asset('data/quran/index.json')).then(res => { if (!res.ok) throw new Error('Could not load the surah list'); return res.json(); }))
+          .then(d => (quran.index = d))
+          .catch(e => { indexWait = null; throw e; });
       }
-      return quran.index;
+      return indexWait;
     },
     meta(n) { return (quran.index || []).find(x => x.n === n) || null; },
     async load(n) {
