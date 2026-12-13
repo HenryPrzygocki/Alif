@@ -33,7 +33,7 @@
       Q.storage.set('huruf.letter', id);
       renderGroups();
       renderDetail();
-      if (window.innerWidth <= 1100) detailEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (getComputedStyle(detailEl.parentNode).gridTemplateColumns.split(' ').length < 2) detailEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     function renderDetail() {

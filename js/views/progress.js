@@ -64,14 +64,16 @@
     const cross = s('line', { y1: T, y2: T + ih, stroke: 'var(--ink-3)', 'stroke-width': '1', 'stroke-dasharray': '3 3', opacity: '0' });
     svg.append(cross);
     const hit = s('rect', { x: L, y: T, width: iw, height: ih, fill: 'transparent' });
-    hit.addEventListener('mousemove', e => {
+    hit.addEventListener('pointermove', show);
+    hit.addEventListener('pointerdown', show);   // a tap on a phone
+    function show(e) {
       const pt = svg.getBoundingClientRect();
       const px = (e.clientX - pt.left) / pt.width * W;
       const i = Math.max(0, Math.min(n - 1, Math.floor((px - L) / band)));
       cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.setAttribute('opacity', '1');
       Q.showTip(`<b>${Q.fmtDate(data[i].date, { weekday: 'short', month: 'short', day: 'numeric' })}</b><br>${fmtTip(data[i])}`, e.clientX, e.clientY);
-    });
-    hit.addEventListener('mouseleave', () => { cross.setAttribute('opacity', '0'); Q.hideTip(); });
+    }
+    hit.addEventListener('pointerleave', () => { cross.setAttribute('opacity', '0'); Q.hideTip(); });
     svg.append(hit);
     return h('div', { class: 'chart' }, svg);
   }
@@ -90,8 +92,8 @@
     if (Q.daysBetween(today, end) > 7 * 48) end = Q.addDays(today, 7 * 48);   // the grid scrolls sideways
     start = Q.addDays(start, -start.getDay());   // weeks start on Sunday
 
-    const grid = h('div', { class: 'heat', role: 'img', 'aria-label': 'Practice calendar up to Ramadan' });
-    grid.style.gridTemplateRows = '16px repeat(7, 15px)';
+    const grid = h('div', { class: 'heat', role: 'img', tabindex: '0', 'aria-label': 'Practice calendar up to Ramadan' });   // focusable: it scrolls sideways on narrow screens
+    grid.style.gridTemplateRows = '16px repeat(7, auto)';   // squares grow with the space, up to 26px
     let lastMonth = -1;
     const weeks = Math.ceil((Q.daysBetween(start, end) + 1) / 7);
     for (let w = 0; w < weeks; w++) {
@@ -115,14 +117,16 @@
         if (diff === 0) cls += ' today';
         const cell = h('i', { class: cls });
         if (cls === 'pad') { grid.append(cell); continue; }   // filler after the end: no tooltip
-        cell.addEventListener('mouseenter', e => {
+        const show = e => {
           let txt = `<b>${Q.fmtDate(date, { weekday: 'short', month: 'short', day: 'numeric' })}</b><br>`;
           if (cls.includes('ramadan')) txt += key === Q.dayKey(r.night) ? 'Ramadan begins at sunset · first taraweeh' : 'First fast of Ramadan';
           else if (diff > 0) txt += `${diff} ${diff === 1 ? 'day' : 'days'} from now`;
           else txt += rec && (rec.n || rec.q) ? [rec.n ? `${rec.n} letters · ${Q.pct(1 - rec.w / rec.n)} right` : '', rec.q ? `${rec.q} verse ${rec.q === 1 ? 'practice' : 'practices'}` : ''].filter(Boolean).join('<br>') : 'No practice';
           Q.showTip(txt, e.clientX, e.clientY);
-        });
-        cell.addEventListener('mouseleave', Q.hideTip);
+        };
+        cell.addEventListener('pointerenter', show);
+        cell.addEventListener('pointerdown', show);   // a tap on a phone shows the day too
+        cell.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') Q.hideTip(); });
         grid.append(cell);
       }
     }

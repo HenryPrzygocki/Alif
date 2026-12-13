@@ -144,6 +144,9 @@
     tip.style.left = left + 'px'; tip.style.top = top + 'px';
   };
   Q.hideTip = () => tip.classList.remove('show');
+  // on a phone a tip stays up after a tap: the next tap elsewhere, or scrolling, puts it away
+  document.addEventListener('pointerdown', e => { if (tip.classList.contains('show') && !e.target.closest('.heat, .chart')) Q.hideTip(); }, true);
+  window.addEventListener('scroll', () => { if (tip.classList.contains('show')) Q.hideTip(); }, { passive: true });
 
   /* New version published? Offer a one-click reload (checks on load, on return to the tab, every 20 min) */
   async function checkUpdate() {
