@@ -84,6 +84,7 @@
     const foot = Q.$('#rail-foot');
     const head = Q.$('#phone-count');
     if (Q.store.state.settings.countdown === false) { if (head) head.textContent = ''; foot.replaceChildren(); return; }
+    if (r.eid) { if (head) head.textContent = 'Eid Mubarak'; foot.replaceChildren(h('div', { class: 'big' }, 'Eid Mubarak'), h('div', { class: 'small' }, 'Taqabbal Allāhu minnā wa minkum')); return; }
     if (head) head.textContent = r.phase === 'during' ? `Day ${r.dayOf} of Ramadan` : r.phase === 'tonight' ? 'Ramadan tonight' : `${r.days} ${r.days === 1 ? 'day' : 'days'} to Ramadan`;
     foot.replaceChildren(...(
       r.phase === 'during'
@@ -162,6 +163,16 @@
     return wrap;
   };
   render();
-  // keep the countdown honest if the tab stays open past midnight
-  setInterval(railFoot, 60 * 60 * 1000);
+  // a new day while the tab stays open (or comes back from the background, as iPhones do):
+  // redraw the countdown, the Revise badge, and the page if it shows "today"
+  let shownDay = Q.dayKey();
+  function newDay() {
+    if (Q.dayKey() === shownDay) return;
+    shownDay = Q.dayKey();
+    railFoot(); drawNav();
+    const page = (location.hash || '').replace(/^#/, '') || 'today';
+    if (['today', 'progress', 'review'].includes(page) && !document.querySelector('dialog[open]')) render();   // never a surah page: it may be reciting
+  }
+  setInterval(newDay, 5 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') newDay(); });
 })(window.Q = window.Q || {});

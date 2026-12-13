@@ -8,6 +8,7 @@
     const st = Q.store.state;
     const set = Q.store.state.settings;
     const auto = (() => { const keep = set.ramadan; set.ramadan = ''; const r = Q.ramadan(); set.ramadan = keep; return r; })();
+    const customLive = !!set.ramadan && Q.ramadan().source === 'custom';   // a date you set, still ahead or under way
 
     const field = (label, id, control, help) => h('div', { class: 'field' },
       h('label', { for: id }, label), control, help ? h('p', { class: 'small muted' }, help) : null);
@@ -18,7 +19,11 @@
       h('option', { value: 0, selected: set.iqraBook === 0 }, 'Not using Iqra (hide the Iqra path)'));
     const page = h('input', { id: 'set-page', class: 'input num', type: 'number', min: 1, max: 32, value: parseInt(set.iqraPage, 10) || '', placeholder: 'e.g. 14', oninput: e => Q.store.setSetting('iqraPage', parseInt(e.target.value, 10) || '') });
     const goal = h('input', { id: 'set-goal', class: 'input num', type: 'number', min: 20, max: 2000, step: 10, value: set.goal, onchange: e => { const v = Math.max(20, Math.min(2000, Number(e.target.value) || 150)); e.target.value = v; Q.store.setSetting('goal', v); } });
-    const ram = h('input', { id: 'set-ramadan', class: 'input', type: 'date', value: set.ramadan || '', onchange: e => { Q.store.setSetting('ramadan', e.target.value); Q.toast(e.target.value ? 'Ramadan date saved' : 'Using the calendar date'); } });
+    const ram = h('input', { id: 'set-ramadan', class: 'input', type: 'date', value: customLive ? set.ramadan : Q.dayKey(auto.fast), onchange: e => {
+      // the calendar's own date typed back in is not an override
+      const v = e.target.value === Q.dayKey(auto.fast) ? '' : e.target.value;
+      Q.store.setSetting('ramadan', v); Q.toast(v ? 'Ramadan date saved' : 'Using the calendar date');
+    } });
 
     const remind = h('div', { class: 'seg', role: 'group', 'aria-label': 'Revision reminders' }, [[true, 'On'], [false, 'Off']].map(([v, label]) =>
       h('button', { type: 'button', 'aria-pressed': String(Q.store.remindOn() === v), onclick: e => {
@@ -53,7 +58,7 @@
       try {
         const text = await f.text();
         const got = Q.store.peekJSON(text), now = Q.store.peekJSON(Q.store.exportJSON());
-        const say = x => `${x.verses} ${x.verses === 1 ? 'verse' : 'verses'} learned, ${x.surahs} ${x.surahs === 1 ? 'surah' : 'surahs'} marked memorized, ${x.days} ${x.days === 1 ? 'day' : 'days'} of practice${x.last ? ' (last on ' + x.last + ')' : ''}`;
+        const say = x => `${x.verses} ${x.verses === 1 ? 'verse' : 'verses'} learned, ${x.surahs} ${x.surahs === 1 ? 'surah' : 'surahs'} marked memorized, ${x.days} ${x.days === 1 ? 'day' : 'days'} of practice${x.last ? ' (last on ' + Q.fmtDate(Q.parseDay(x.last), { day: 'numeric', month: 'short', year: 'numeric' }) + ')' : ''}`;
         if (!confirm(`Replace the progress on this device with this backup?\n\nIn the backup: ${say(got)}.\nOn this device now: ${say(now)}.`)) return;
         const before = Q.store.exportJSON();
         Q.store.importJSON(text);
@@ -89,7 +94,9 @@
           h('div', { class: 'field' }, h('span', { class: 'label' }, 'Revision reminders'), remind,
             h('p', { class: 'small muted' }, 'Off by default: nothing tells you to revise. On: suggests surahs to recite again after a few days, then a week, then a month.')),
           field('First day of fasting (optional)', 'set-ramadan', ram,
-            `Already filled in for you: Ramadan begins at sunset on ${Q.fmtDate(auto.night, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })} and the first fast is ${Q.fmtDate(auto.fast, { weekday: 'long', month: 'long', day: 'numeric' })}. Only change this if your mosque announces a different day.`)),
+            customLive
+              ? `You set this date. By the calendar, the first fast is ${Q.fmtDate(auto.fast, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}; clear the field to use that.`
+              : `Filled in from the Umm al-Qura calendar: Ramadan begins at sunset on ${Q.fmtDate(auto.night, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })} and the first fast is ${Q.fmtDate(auto.fast, { weekday: 'long', month: 'long', day: 'numeric' })}. Only change this if your mosque announces a different day.`)),
         h('section', { class: 'card stack' },
           h('h2', null, 'Look'),
           h('div', { class: 'field' }, h('span', { class: 'label' }, 'Text size'), Q.sizeTools(),

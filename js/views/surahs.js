@@ -1561,7 +1561,8 @@
       };
       const recite = (meta) => {
         Q.quran.load(meta.n).then(doc => {
-          session = recallRun(doc.verses.map(v => v.key), body, r => { run = r; }, () => {}, () => { session = null; },
+          const known = doc.verses.filter(v => store().qStatus(v.key) !== 'new').map(v => v.key);   // revise what you have learned, not the rest
+          session = recallRun(known.length ? known : doc.verses.map(v => v.key), body, r => { run = r; }, () => {}, () => { session = null; },
             () => { session = null; render(index); }, { title: 'Revise · ' + meta.name, exitLabel: 'Stop', doneLabel: 'Done' });
         });
       };

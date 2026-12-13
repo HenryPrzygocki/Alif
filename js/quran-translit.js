@@ -13,7 +13,7 @@
   const SHADDA = 'ّ', SUKUN_SILENT = 'ْ', SUKUN = 'ۡ';
   const DAGGER = 'ٰ', HAMZA_ABOVE = 'ٔ', HAMZA_BELOW = 'ٕ';
   const MEEM_HIGH = 'ۢ', MEEM_LOW = 'ۭ', SMALL_WAW = 'ۥ', SMALL_YAA = 'ۦ', ROUND_ZERO = '۠';
-  const SMALL_HIGH_YAA = '\u06E7', SMALL_HIGH_NOON = '\u06E8';
+  const SMALL_HIGH_YAA = '\u06E7', SMALL_HIGH_NOON = '\u06E8', MADDA = '\u0653';
 
   const isMark = ch => /[ً-ٰٟۖ-ۭ]/.test(ch);
 
@@ -33,10 +33,12 @@
     },
     pt: {
       baa: 'b', taa: 't', thaa: 'th', jeem: 'dj', Haa: 'ḥ', khaa: 'rh', daal: 'd', dhaal: 'dh', raa: 'r', zaay: 'z',
-      seen: 's', sheen: 'ch', Saad: 'ṣ', Daad: 'ḍ', Taa: 'ṭ', Zaa: 'ẓ', ayn: 'ʿ', ghayn: 'gh', faa: 'f', qaaf: 'q',
+      seen: 's', sheen: 'ch', Saad: 'ṣ', Daad: 'ḍ', Taa: 'ṭ', Zaa: 'ḍh', ayn: 'ʿ', ghayn: 'gh', faa: 'f', qaaf: 'q',
       kaaf: 'k', laam: 'l', meem: 'm', noon: 'n', haa: 'h', waaw: 'w', yaa: 'y', taM: 't', hamza: "'",
     },
   };
+  // two letters that would read as one sound when written together (t+h is ث, r+h is خ in Portuguese…)
+  const DIGRAPH = { en: /[tskdg]$/, pt: /[tdgcr]$/ };
   // letters that make a following "a" sound deep: written "o" in the Portuguese style
   const HEAVY = new Set(['khaa', 'Saad', 'Daad', 'Taa', 'Zaa', 'ghayn', 'qaaf', 'raa']);
 
@@ -110,18 +112,22 @@
       const c = CONS[b];
       if (!c) continue;
       const unmarked = !v && !suk && !shad && !dag;
+      // a letter written with no sukūn before a different doubled letter is not read: it merges (عَبَدتُّمۡ → ʿabattum)
+      if (unmarked && b !== 'ل' && b !== 'ن' && U[i + 1] && U[i + 1].m.includes(SHADDA) && CONS[U[i + 1].b] && CONS[U[i + 1].b] !== c && !has(MEEM_HIGH)) continue;
       // lam of the article (or of Allah / alladhī) merging into a doubled letter: silent
       if (b === 'ل' && unmarked && U[i + 1] && U[i + 1].m.includes(SHADDA)) {
         sunNext = !!(U[i - 1] && U[i - 1].b === 'ٱ');
         continue;
       }
-      const tok = { c, v, dbl: shad, tan, u: i };
+      const tok = { c, v, dbl: shad, tan, u: i, suk };
+      // hamza with madda (ٱلۡأٓخِرَةِ, ءَادَمَ written أٓ): a long ā
+      if (c === 'hamza' && !v && has(MADDA)) { tok.v = 'a'; tok.long = true; }
       if (sunNext) { tok.sun = true; sunNext = false; }
       if (b === 'ل' && suk && U[i - 1] && U[i - 1].b === 'ٱ') tok.art = true;
       if (b === 'ن' && has(MEEM_HIGH) && !v) tok.c = 'meem';   // noon iqlab
       if (dag) { tok.v = 'a'; tok.long = true; }
       // the name Allah (ٱللَّه, لِلَّه): the mushaf leaves its long ā unwritten
-      if (b === 'ل' && shad && v === 'a' && U[i + 1] && U[i + 1].b === 'ه' && U[i - 1] && U[i - 1].b === 'ل') tok.long = true;
+      if (b === 'ل' && shad && v === 'a' && U[i + 1] && U[i + 1].b === 'ه' && U[i - 1] && U[i - 1].b === 'ل') { tok.long = true; tok.allah = true; }
       if (has(SMALL_WAW) || has(SMALL_YAA)) { tok.long = true; tok.silah = true; }
       T.push(tok);
     }
@@ -165,16 +171,18 @@
         if (t.c === 'hamza' && (firstCons && wordStart)) cons = '';
         if (prev && prev.art && t.c === 'hamza') cons = '';
         // diphthongs: aw / ay  (Portuguese: au / ai)
-        if ((t.c === 'waaw' || t.c === 'yaa') && !t.v && !t.dbl && prev && prev.v === 'a' && !prev.long && !prev.tan && scheme === 'pt') {
+        if ((t.c === 'waaw' || t.c === 'yaa') && !t.v && !t.dbl && !t.assim && prev && prev.v === 'a' && !prev.long && !prev.tan && scheme === 'pt') {
           cons = t.c === 'waaw' ? 'u' : 'i';
         }
         if (t.dbl) cons = t.sun && t.c !== 'laam' ? cons + '-' + cons : cons + cons;
+        // jāʾat-humu, not jāʾathumu (th would read as ث)
+        if (cons[0] === 'h' && prev && prev.c && !prev.v && out.length && DIGRAPH[scheme].test(out[out.length - 1])) cons = '-' + cons;
         firstCons = false;
       }
       let vow = '';
       if (t.v) {
         if (scheme === 'pt') {
-          const heavy = t.c && HEAVY.has(t.c) && t.v === 'a';
+          const heavy = t.c && (HEAVY.has(t.c) || t.heavyL) && t.v === 'a';
           vow = t.long ? { a: heavy ? 'ó' : 'á', i: 'í', u: 'ú' }[t.v] : (heavy ? 'o' : t.v);
         } else vow = t.long ? { a: 'ā', i: 'ī', u: 'ū' }[t.v] : t.v;
       }
@@ -202,13 +210,26 @@
         continue;
       }
       const head = nxt[0];
-      if (!head || !head.dbl || !head.c) continue;
+      if (!head || !head.c) continue;
+      // nūn sākinah / tanwīn into ي or و of the next word: idghām with ghunnah (famay yaʿmal, sinatuw walā)
+      if ((head.c === 'yaa' || head.c === 'waaw') && head.v && !head.dbl) {
+        if (last.tan) last.tanAssim = SPELL[scheme][head.c];
+        else if (last.c === 'noon' && !last.v && !last.suk) { last.c = head.c; last.assim = true; }
+        continue;
+      }
+      if (!head.dbl) continue;
       if (last.tan) { last.tanAssim = SPELL[scheme][head.c]; head.dbl = false; }
-      else if (!last.v && (last.c === 'noon' || last.c === head.c)) { last.c = head.c; head.dbl = false; }
+      else if (!last.v && (last.c === 'noon' || last.c === head.c || !last.suk)) { last.c = head.c; last.assim = true; head.dbl = false; }
     }
     // a verse never starts doubled (that shadda belongs to the previous verse's last word)
     if (toks[0] && toks[0][0] && toks[0][0].dbl && toks[0][0].c) toks[0][0].dbl = false;
     if (toks.length) waqf(toks[toks.length - 1]);
+    // the lām of Allāh is heavy after fatḥa or ḍamma (Allóh in Portuguese), light after kasra (lilláh)
+    let before = null;
+    toks.forEach(T => T.forEach(t => {
+      if (t.allah) t.heavyL = before !== 'i';
+      if (t.v) before = t.v;
+    }));
     return toks.map((T, i) => disjoined(words[i], scheme) || render(T, scheme, true));
   };
 
@@ -234,6 +255,6 @@
     const bare = word.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, '');
     const ids = DISJOINED[bare];
     if (!ids || !(word.includes('\u0653') || bare === 'طه')) return null;
-    return ids.map(id => scheme === 'pt' && Q.PT && Q.PT[id] ? Q.PT[id].name.toLowerCase() : SAY_EN[id]).join('-');
+    return ids.map(id => (scheme === 'pt' && id === 'alif' ? 'alif' : scheme === 'pt' && Q.PT && Q.PT[id] ? Q.PT[id].name.toLowerCase() : SAY_EN[id])).join('-');
   }
 })(window.Q = window.Q || {});

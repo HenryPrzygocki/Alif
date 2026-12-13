@@ -86,8 +86,8 @@
     const minStart = Q.addDays(today, -7 * 8);
     if (start > minStart) start = minStart;
     if (Q.daysBetween(start, today) > 7 * 26) start = Q.addDays(today, -7 * 26);
-    let end = r.inRamadan ? Q.addDays(r.fast, 29) : r.fast;
-    if (Q.daysBetween(today, end) > 7 * 30) end = Q.addDays(today, 7 * 30);
+    let end = r.inRamadan ? r.last : r.fast;
+    if (Q.daysBetween(today, end) > 7 * 48) end = Q.addDays(today, 7 * 48);   // the grid scrolls sideways
     start = Q.addDays(start, -start.getDay());   // weeks start on Sunday
 
     const grid = h('div', { class: 'heat', role: 'img', 'aria-label': 'Practice calendar up to Ramadan' });
@@ -106,14 +106,15 @@
         const rec = st.days[key];
         let cls = '';
         if (Q.daysBetween(end, date) > 0) cls = 'pad';
-        else if (key === Q.dayKey(r.night) || key === Q.dayKey(r.fast)) cls = 'ramadan';
-        else if (diff > 0) cls = 'future';
-        else if (rec && (rec.n || rec.q)) {
+        else if (rec && (rec.n || rec.q) && diff <= 0) {
           const f = (rec.n + 5 * (rec.q || 0)) / goal;
           cls = f >= 1 ? 'h4' : f >= 0.5 ? 'h3' : f >= 0.25 ? 'h2' : 'h1';
         }
+        else if (key === Q.dayKey(r.night) || key === Q.dayKey(r.fast)) cls = 'ramadan';   // a day you practised shows that, Ramadan or not
+        else if (diff > 0) cls = 'future';
         if (diff === 0) cls += ' today';
         const cell = h('i', { class: cls });
+        if (cls === 'pad') { grid.append(cell); continue; }   // filler after the end: no tooltip
         cell.addEventListener('mouseenter', e => {
           let txt = `<b>${Q.fmtDate(date, { weekday: 'short', month: 'short', day: 'numeric' })}</b><br>`;
           if (cls.includes('ramadan')) txt += key === Q.dayKey(r.night) ? 'Ramadan begins at sunset · first taraweeh' : 'First fast of Ramadan';

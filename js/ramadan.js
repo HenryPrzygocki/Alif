@@ -21,17 +21,23 @@
     return { y: parseInt(p.year, 10), m: parseInt(p.month, 10), d: parseInt(p.day, 10) };
   }
 
+  /* how many fasts from this first one to Eid: 29 or 30 by the Umm al-Qura calendar (30 without it) */
+  function lengthFrom(fast) {
+    if (!fmt) return 30;
+    for (let n = 28; n <= 31; n++) { const x = hijri(Q.addDays(fast, n)); if (x.m === 10 && x.d === 1) return n; }
+    return 30;
+  }
   /* First fast of the next (or current) Ramadan */
   function firstFast(today) {
     for (const [year, key] of Object.entries(KNOWN_FIRST_FAST)) {
       const d = Q.parseDay(key);
-      if (Q.daysBetween(today, d) > -30) return { fast: d, year: Number(year), source: 'known' };
+      if (Q.daysBetween(today, d) > -lengthFrom(d)) return { fast: d, year: Number(year), source: 'known' };
     }
     if (fmt) {
-      for (let i = -30; i < 400; i++) {
+      for (let i = -31; i < 400; i++) {
         const d = Q.addDays(today, i);
         const x = hijri(d);
-        if (x.m === 9 && x.d === 1 && Q.daysBetween(today, d) > -30) return { fast: d, year: x.y, source: 'calendar' };
+        if (x.m === 9 && x.d === 1 && Q.daysBetween(today, d) > -lengthFrom(d)) return { fast: d, year: x.y, source: 'calendar' };
       }
     }
     return { fast: Q.parseDay('2027-02-08'), year: 1448, source: 'known' };
@@ -42,7 +48,7 @@
     const today = Q.addDays(new Date(), 0);
     const custom = Q.store.state.settings.ramadan;
     let info;
-    if (custom && /^\d{4}-\d{2}-\d{2}$/.test(custom) && Q.daysBetween(today, Q.parseDay(custom)) > -30) {
+    if (custom && /^\d{4}-\d{2}-\d{2}$/.test(custom) && Q.daysBetween(today, Q.parseDay(custom)) > -lengthFrom(Q.parseDay(custom))) {
       info = { fast: Q.parseDay(custom), year: null, source: 'custom' };
     } else {
       info = firstFast(today);
@@ -51,6 +57,10 @@
     const days = Q.daysBetween(today, night);
     const dayOf = Q.daysBetween(info.fast, today) + 1;
     const phase = days > 0 ? 'before' : days === 0 ? 'tonight' : 'during';
-    return Object.assign(info, { night, days: Math.max(0, days), dayOf, phase, inRamadan: phase === 'during', start: night });
+    const length = lengthFrom(info.fast);
+    // the day after the last fast: Eid al-Fiṭr (1 Shawwāl)
+    let eid = false;
+    try { if (fmt) { const x = hijri(today); eid = x.m === 10 && x.d === 1; } } catch (e) { /* */ }
+    return Object.assign(info, { night, days: Math.max(0, days), dayOf, phase, inRamadan: phase === 'during', start: night, length, last: Q.addDays(info.fast, length - 1), eid });
   };
 })(window.Q = window.Q || {});
