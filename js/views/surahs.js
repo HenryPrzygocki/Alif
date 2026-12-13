@@ -148,12 +148,14 @@
   /* after a jump, verses above settle to their real height (they are laid out only near the screen,
      and fonts arrive late): keep the verse in place until then, or until you scroll yourself */
   function holdVerse(el) {
-    let done = false, raf = 0;
+    let done = false;
     const evs = ['wheel', 'touchstart', 'keydown', 'pointerdown'];
-    const stop = () => { done = true; ro.disconnect(); cancelAnimationFrame(raf); evs.forEach(e => removeEventListener(e, stop, true)); };
-    const ro = new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { if (!done && el.isConnected) showVerse(el, false); }); });
+    const stop = () => { done = true; ro.disconnect(); evs.forEach(e => removeEventListener(e, stop, true)); };
+    const ro = new ResizeObserver(() => { if (!done && el.isConnected) showVerse(el, false); });   // before the frame is painted
     ro.observe(el.parentNode);
     evs.forEach(e => addEventListener(e, stop, { capture: true, passive: true }));
+    // the first jump aims at estimated heights: aim again once the verses around it are laid out
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (!done && el.isConnected) showVerse(el, false); }));
     setTimeout(stop, 2500);
   }
 
