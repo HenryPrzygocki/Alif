@@ -52,7 +52,7 @@
   --accent: #0D6B55;        /* mushaf green */
   --accent-ink: #FFFFFF;
   --accent-soft: #D9ECE4;
-  --gold: #9A6F14;          /* illumination gold, used sparingly */
+  --gold: #7A570C;          /* illumination gold, used sparingly */
   --gold-soft: #F2E6C6;
   --frame: #B9975A;         /* reading-frame rules */
   --bad: #B3372D;
@@ -82,7 +82,7 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --desk: #0C1513; --sheet: #121D1A; --ink: #E4ECE8; --ink-2: #A7B6B0; --ink-3: #788A83;
+    --desk: #0C1513; --sheet: #121D1A; --ink: #E4ECE8; --ink-2: #A7B6B0; --ink-3: #8FA19A;
     --line: #26352F; --line-2: #1C2925; --accent: #4DBA98; --accent-ink: #062019; --accent-soft: #163A30;
     --gold: #D8B160; --gold-soft: #3A2F17; --frame: #8C7340; --bad: #EE8174; --bad-soft: #3D1E1A; --good: #6CC793;
     --rail: #08100E; --rail-ink: #E4ECE8; --rail-muted: #7F948C; --rail-hover: #12201C; --rail-active: #183029; --rail-gold: #E2C77F;
@@ -93,7 +93,7 @@
   }
 }
 :root[data-theme="dark"] {
-  --desk: #0C1513; --sheet: #121D1A; --ink: #E4ECE8; --ink-2: #A7B6B0; --ink-3: #788A83;
+  --desk: #0C1513; --sheet: #121D1A; --ink: #E4ECE8; --ink-2: #A7B6B0; --ink-3: #8FA19A;
   --line: #26352F; --line-2: #1C2925; --accent: #4DBA98; --accent-ink: #062019; --accent-soft: #163A30;
   --gold: #D8B160; --gold-soft: #3A2F17; --frame: #8C7340; --bad: #EE8174; --bad-soft: #3D1E1A; --good: #6CC793;
   --rail: #08100E; --rail-ink: #E4ECE8; --rail-muted: #7F948C; --rail-hover: #12201C; --rail-active: #183029; --rail-gold: #E2C77F;
@@ -1112,7 +1112,7 @@ dialog.sheet::backdrop { background: rgba(10, 25, 20, .45); }
 .iq-rows { display: grid; }
 .iq-row { padding: 8px 6px; border-bottom: 1px solid var(--line-2); border-radius: 8px; transition: background .2s, opacity .2s; }
 .iq-row:last-child { border-bottom: 0; }
-.iq-row.later { opacity: .5; }
+.iq-row.later { opacity: .68; }   /* rows to come: quieter, still readable */
 .iq-row.now { background: var(--gold-soft); }
 .iq-items { display: flex; justify-content: space-around; align-items: flex-start; gap: 6px 18px; flex-wrap: wrap; }
 .iq-item { display: grid; justify-items: center; gap: 4px; min-width: 70px; }
@@ -1466,3 +1466,11 @@ dialog.sheet::backdrop { background: rgba(10, 25, 20, .45); }
     padding: 10px 0 12px; box-shadow: 0 -8px 12px -10px rgba(18, 33, 29, .3);
   }
 }
+
+.iq-hint { color: var(--ink-2); }
+/* the tajweed key: names in plain text with a dot of the rule's colour (coloured small text can't be read well enough) */
+.tj-key li b.tj { color: var(--ink); }
+.tj-key li b .tj-dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 7px; vertical-align: 0; }
+.tj-dot.tj-s { background: var(--tj-s); } .tj-dot.tj-m2 { background: var(--tj-m2); } .tj-dot.tj-mp { background: var(--tj-mp); } .tj-dot.tj-mo { background: var(--tj-mo); }
+.tj-dot.tj-mn { background: var(--tj-mn); } .tj-dot.tj-g { background: var(--tj-g); } .tj-dot.tj-k { background: var(--tj-k); } .tj-dot.tj-d { background: var(--tj-d); }
+.tj-dot.tj-dn { background: var(--tj-dn); } .tj-dot.tj-dx { background: var(--tj-dx); } .tj-dot.tj-q { background: var(--tj-q); } .tj-dot.tj-l { background: var(--tj-l); }

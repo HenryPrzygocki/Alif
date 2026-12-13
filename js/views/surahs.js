@@ -88,7 +88,7 @@
     return h('details', { class: 'tj-key' },
       h('summary', null, h('span', { class: 'tj-dots', 'aria-hidden': 'true' }, ['s', 'm2', 'mn', 'g', 'k', 'd', 'q', 'l'].map(c => h('i', { class: 'tj-' + c }))), 'What the colours mean'),
       h('ul', null, Q.TAJWEED.map(r => h('li', null,
-        h('b', { class: 'tj tj-' + r.c }, r.name), ' ', h('span', { class: 'ar' }, r.ar), h('span', { class: 'small muted' }, r.say)))),
+        h('b', { class: 'tj' }, h('i', { class: 'tj-dot tj-' + r.c, 'aria-hidden': 'true' }), r.name), ' ', h('span', { class: 'ar' }, r.ar), h('span', { class: 'small muted' }, r.say)))),
       h('p', { class: 'small muted' }, `${Q.tapWord} a coloured word to hear it and see which rule it has. Your teacher’s way of reading always comes first.`));
   }
   /* the rules in one word, for the tapped-word card */
