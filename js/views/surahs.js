@@ -138,6 +138,25 @@
     return line;
   }
 
+  /* bring a verse into view: centred, or from its first line when it is taller than the screen */
+  function showVerse(el, smooth) {
+    el.scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'auto' });
+    const r = el.getBoundingClientRect();
+    const room = window.innerHeight - (window.innerWidth <= 760 ? 66 : 0) - 150;   // under the header, above the tab bar and player
+    if (r.height > room) window.scrollTo({ top: Math.max(0, window.scrollY + r.top - 72), behavior: smooth ? 'smooth' : 'auto' });
+  }
+  /* after a jump, verses above settle to their real height (they are laid out only near the screen,
+     and fonts arrive late): keep the verse in place until then, or until you scroll yourself */
+  function holdVerse(el) {
+    let done = false, raf = 0;
+    const evs = ['wheel', 'touchstart', 'keydown', 'pointerdown'];
+    const stop = () => { done = true; ro.disconnect(); cancelAnimationFrame(raf); evs.forEach(e => removeEventListener(e, stop, true)); };
+    const ro = new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { if (!done && el.isConnected) showVerse(el, false); }); });
+    ro.observe(el.parentNode);
+    evs.forEach(e => addEventListener(e, stop, { capture: true, passive: true }));
+    setTimeout(stop, 2500);
+  }
+
   /* keep the word being recited on screen: a long verse (or a Join of several) runs past the bottom,
      under the player or the sticky buttons, so scroll when the next word would be hidden */
   let followAt = 0;
@@ -757,7 +776,7 @@
     function mark(v, scroll) {
       list.querySelectorAll('.qverse.current').forEach(x => x.classList.remove('current'));
       const el = list.querySelector(`[data-verse="${v}"]`);
-      if (el) { el.classList.add('current'); if (scroll) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+      if (el) { el.classList.add('current'); if (scroll) showVerse(el, true); }
       if (run && v > 0) lockScreen();
       status.textContent = v ? `Verse ${v} of ${count}` : 'Bismillah';
     }
@@ -938,7 +957,7 @@
     drawViewBar();
     drawVerses();
     drawMode();
-    if (jumpTo) requestAnimationFrame(() => { const el = list.querySelector(`[data-verse="${pos}"]`); if (el) el.scrollIntoView({ block: 'center' }); });
+    if (jumpTo) requestAnimationFrame(() => { const el = list.querySelector(`[data-verse="${pos}"]`); if (el) { showVerse(el, false); holdVerse(el); } });
     if (Q.autoPlay === n) {
       const r = Q.autoPlayRange; Q.autoPlay = null; Q.autoPlayRange = null;   // from Learn: "Listen to verses 1–5"
       setTimeout(() => { if (list.isConnected) whole() ? playWhole() : r ? playFrom(r[0], r[1]) : playFrom(1); }, 400);

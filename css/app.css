@@ -672,6 +672,7 @@ hr.soft { border: 0; border-top: 1px dashed var(--line); margin: 6px 0; width: 1
 /* verses and words */
 .qverses { display: grid; gap: 4px; }
 .qverse { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 14px; align-items: start; padding: 12px 12px; border-radius: var(--r); border: 1px solid transparent; }
+.qverses > .qverse { content-visibility: auto; contain-intrinsic-size: auto 150px; }   /* long surahs: lay out only the verses near the screen */
 .qverse.current { background: var(--sheet); border-color: var(--line); box-shadow: inset 3px 0 0 var(--gold); }
 .qverse.basmala { grid-template-columns: minmax(0, 1fr); justify-items: center; }
 .qverse.basmala .qline { justify-content: center; }
