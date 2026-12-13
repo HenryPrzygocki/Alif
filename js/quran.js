@@ -12,6 +12,7 @@
      everyayah = per-verse files on EveryAyah: a backup, or the only source (then the highlight is estimated)
      mq        = [read id, folder] at mp3quran.net: a whole-surah file with verse timings, for playing verses back to back
      chapter   = whole-surah files only: no verse by verse, so line-by-line practice uses another reciter
+     (a reciter with only mq has no per-verse files: each verse is cut from the whole-surah file by its timings)
      repeats   = children repeat each verse after the reciter (the old way of teaching: talqīn) */
   Q.RECITER_GROUPS = [
     { id: 'teacher', label: 'Teacher’s picks' },
@@ -23,11 +24,12 @@
   Q.RECITERS = [
     /* recommended by an Iqra teacher: the first four are easy to follow and good to copy; the last two have a style of their own */
     { id: 'muaiqly', group: 'teacher', label: 'Māhir al-Muʿayqlī', sub: 'imam of the Grand Mosque, Makkah · easy to follow, good to copy', everyayah: 'MaherAlMuaiqly128kbps', mq: [133, 'maher-muaiqly/r3'] },
-    { id: 'dukhain', group: 'teacher', label: 'Haytham ad-Dukhayn', sub: 'easy to follow, good to copy · whole surahs', verse: 'muaiqly', chapter: ['https://cdn.mp3quran.net/audio/haitham-dukhain/r1/{n}.mp3'] },
+    { id: 'dukhain', group: 'teacher', label: 'Haytham ad-Dukhayn', sub: 'easy to follow, good to copy', mq: [273, 'haitham-dukhain/r1'] },
     { id: 'badr-turki', group: 'teacher', label: 'Badr at-Turkī', sub: 'easy to follow, deep voice · whole surahs', verse: 'muaiqly', chapter: ['https://cdn.mp3quran.net/audio/badr-turki/r1/{n}.mp3', 'https://download.quranicaudio.com/quran/badr_al_turki/mp3/{n}.mp3'] },
     { id: 'afasy', group: 'teacher', label: 'Mishārī al-ʿAfāsī', sub: 'easy to follow, good to copy', everyayah: 'Alafasy_128kbps', qcom: 7, mq: [123, 'mishary-alafasy/r1'], qdcChapter: true },
     { id: 'luhaidan', group: 'teacher', label: 'Muḥammad al-Luḥaydān', sub: 'a style of his own, harder to copy · whole surahs', verse: 'muaiqly', chapter: ['https://cdn.mp3quran.net/audio/muhammad-luhaidan/r1/{n}.mp3', 'https://download.quranicaudio.com/quran/muhammad_alhaidan/{n}.mp3'] },
-    { id: 'baleela', group: 'teacher', label: 'Bandar Balīlah', sub: 'imam of the Grand Mosque, Makkah · a style of his own · whole surahs', verse: 'muaiqly', chapter: ['https://cdn.mp3quran.net/audio/bandar-baleela/r1/{n}.mp3', 'https://download.quranicaudio.com/quran/bandar_baleela/complete/{n}.mp3'] },
+    { id: 'baleela', group: 'teacher', label: 'Bandar Balīlah', sub: 'imam of the Grand Mosque, Makkah · a style of his own', mq: [217, 'bandar-baleela/r1'] },
+    { id: 'abkar', group: 'teacher', label: 'Idrīs Abkar', sub: 'murattal', mq: [12, 'idrees-abkar/r1'] },
     { id: 'muallim', group: 'learn', label: 'Al-Ḥuṣarī · teaching', sub: 'slow, made for learners', everyayah: 'Husary_Muallim_128kbps', qcom: 12, qdcChapter: true },
     { id: 'minshawi-kids', group: 'learn', label: 'Al-Minshāwī · with children', sub: 'children repeat each verse after him', qcom: 168, qdc: true, everyayah: 'Minshawy_Murattal_128kbps', repeats: true, qdcChapter: true },
     { id: 'husary', group: 'learn', label: 'Al-Ḥuṣarī', sub: 'steady and clear', everyayah: 'Husary_128kbps', qcom: 6, mq: [118, 'mahmoud-husary/r1'], qdcChapter: true },
@@ -432,7 +434,11 @@
     const est = docs[n] && docs[n].verses[v - 1] ? wordWeights(docs[n].verses[v - 1].words) : null;
     const clips = [];
     if (t && t[v] && t[v].url) clips.push({ src: t[v].url, start: t[v].start, end: t[v].end, seg: t[v].seg, est });
-    clips.push({ src: everyAyah(r, n, v), est });
+    if (r.everyayah) clips.push({ src: everyAyah(r, n, v), est });
+    else {   // no per-verse files: the verse cut from the whole-surah recording
+      const ch = await chapterTimings(n, r.id);
+      if (ch && ch.v[v]) clips.push({ src: ch.url, start: ch.v[v].start, end: ch.v[v].end, seg: ch.v[v].seg, est });
+    }
     if (r.id === 'husary') clips.push({ src: `https://verses.quran.com/Husary/mp3/${pad(n)}${pad(v)}.mp3`, est });
     return clips;
   }
@@ -488,7 +494,8 @@
       const est = wordWeights(Q.BASMALA.split(' '));
       const clips = [];
       if (t && t[1] && t[1].url) clips.push({ src: t[1].url, start: t[1].start, end: t[1].end, seg: t[1].seg, est });
-      clips.push({ src: everyAyah(r, 1, 1), est });
+      if (r.everyayah) clips.push({ src: everyAyah(r, 1, 1), est });
+      else { const ch = await chapterTimings(1, r.id); if (ch && ch.v[1]) clips.push({ src: ch.url, start: ch.v[1].start, end: ch.v[1].end, est }); }
       if (r.id === 'husary') clips.push({ src: 'https://verses.quran.com/Husary/mp3/001001.mp3', est });
       const p = play(clips, onWord, opts);
       if (opts.next) Q.audio.ahead(opts.next[0], opts.next[1], reciterId, opts.continuous);
