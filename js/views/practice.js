@@ -703,7 +703,7 @@
           h('div', { class: 'iq-items', dir: 'rtl' }, items.map((it, k) => iqItemEl(it, r, k, state))));
         if (state === 'now' && round.revealed) {
           const firstWrong = round.units.find(u => u.wrong);
-          el.append(h('div', { class: 'iq-hint' + (firstWrong ? ' on' : '') }, firstWrong ? iqHint(firstWrong) : 'Tap what you read wrong, then go on.'));
+          el.append(h('div', { class: 'iq-hint' + (firstWrong ? ' on' : '') }, firstWrong ? iqHint(firstWrong) : `${Q.tapWord} what you read wrong, then go on.`));
         }
         return el;
       });
@@ -1214,7 +1214,7 @@
     function onKey(e) {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const t = e.target;
-      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) return;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) return; if (Q.keyForControl(e)) return;
       if (e.key === ' ' || e.key === 'Enter') {
         e.preventDefault();
         if (session && session.intro) { beginAfterIntro(); return; }

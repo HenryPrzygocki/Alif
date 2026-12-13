@@ -89,7 +89,7 @@
       h('summary', null, h('span', { class: 'tj-dots', 'aria-hidden': 'true' }, ['s', 'm2', 'mn', 'g', 'k', 'd', 'q', 'l'].map(c => h('i', { class: 'tj-' + c }))), 'What the colours mean'),
       h('ul', null, Q.TAJWEED.map(r => h('li', null,
         h('b', { class: 'tj tj-' + r.c }, r.name), ' ', h('span', { class: 'ar' }, r.ar), h('span', { class: 'small muted' }, r.say)))),
-      h('p', { class: 'small muted' }, 'Tap a coloured word to hear it and see which rule it has. Your teacher’s way of reading always comes first.'));
+      h('p', { class: 'small muted' }, `${Q.tapWord} a coloured word to hear it and see which rule it has. Your teacher’s way of reading always comes first.`));
   }
   /* the rules in one word, for the tapped-word card */
   function tajweedHere(doc, v, i) {
@@ -322,7 +322,7 @@
     };
     dlg.append(
       h('div', { class: 'sheet-head' },
-        h('div', null, h('h2', null, 'Surahs you already know'), h('p', { class: 'small muted' }, 'Tap the ones you can recite by heart; tap again to take one off. Suggestions use their words.')),
+        h('div', null, h('h2', null, 'Surahs you already know'), h('p', { class: 'small muted' }, `${Q.tapWord} the ones you can recite by heart; ${Q.tapWord.toLowerCase()} again to take one off. Suggestions use their words.`)),
         h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': 'Close', onclick: close }, '✕')),
       h('div', { class: 'sheet-body' }, find, results, usual),
       h('div', { class: 'sheet-foot' }, count, h('div', { class: 'row' },
@@ -601,7 +601,11 @@
         if (key === 'scheme') renderHead();
         const resume = key === 'reciter' && run && tab === 'listen';   // a new reciter carries on from the same verse
         if (key === 'reciter' && run) { run.cancel(); run = null; }
+        // the panel is drawn again: keep keyboard focus on the same control
+        const ctrls = () => [...bar.querySelectorAll('button, select, input, a[href]')];
+        const at = ctrls().indexOf(document.activeElement);
         bar.replaceChildren(displayBar(onPref));
+        if (at >= 0) { const c = ctrls()[at]; if (c) c.focus(); }
         if (key === 'text') tools.replaceChild(Q.sizeTools({ translit: prefs().text !== 'arabic' }), tools.firstChild);
         if (key !== 'speed') {
           if (tabCleanup && tabCleanup.redraw) tabCleanup.redraw(); else renderBody(true);
@@ -926,7 +930,7 @@
           type: 'button', 'aria-pressed': String(layout() === id),
           onclick: () => { if (layout() === id) return; store().setQPref('layout', id); vcard.hidden = true; focus.stop(); drawViewBar(); drawVerses(); },
         }, label))),
-        h('p', { class: 'hint-line' }, mush ? 'Tap a verse for its meaning, or to play from there. ' : 'Tap any word to hear it alone. Tap a verse number to start there. ',
+        h('p', { class: 'hint-line' }, mush ? `${Q.tapWord} a verse for its meaning, or to play from there. ` : `${Q.tapWord} any word to hear it alone. ${Q.tapWord} a verse number to start there. `,
           h('span', { class: 'kb-only' }, h('kbd', { class: 'key' }, 'Space'), ' play or pause, ', h('kbd', { class: 'key' }, '↑'), h('kbd', { class: 'key' }, '↓'), ' change verse.')),
         prefs().tajweed ? tajweedKey() : null);
     }
@@ -958,7 +962,7 @@
     function onKey(e) {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const t = e.target;
-      if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return; if (Q.keyForControl(e)) return;
       if (e.key === ' ') { e.preventDefault(); run ? stopRun() : whole() ? playWhole() : playFrom(startPos()); }
       else if (whole()) return;
       else if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); pos = Math.min(count, pos + 1); run ? playFrom(pos) : (mark(pos, true), drawButton()); }
@@ -1016,7 +1020,7 @@
       h('summary', null, 'How memorizing works'),
       h('ol', null,
         h('li', null, h('b', null, 'Listen and repeat. '), 'The reciter says the verse, you say it back in the pause. Copy his sounds and rhythm, not only the words.'),
-        h('li', null, h('b', null, 'Say it from memory. '), 'Three rounds: each time you get it right, more words hide. Tap a hidden word if you need a peek.'),
+        h('li', null, h('b', null, 'Say it from memory. '), `Three rounds: each time you get it right, more words hide. ${Q.tapWord} a hidden word if you need a peek.`),
         h('li', null, h('b', null, 'Join it to the verses before, '), 'so the surah stays in one piece.'),
         store().remindOn() ? h('li', null, h('b', null, 'Revise. '), 'What you memorize comes back the next day, then after a few days, a week, a month. Reciting it in your prayers is the best revision.') : null));
     const picker = h('div', { class: 'vpicker' });
@@ -1163,7 +1167,7 @@
           onRepDone: k => { st.heard = startAt + k; drawCount(st.heard, true); },
           onDone: () => { drawCount(st.heard, false); drawListen(); },
         });
-      } }, done ? `↻ Again ×${N}` : st.heard ? `▶ Keep going (${st.heard}/${N})` : `▶ Listen and repeat ×${N}`);
+      } }, done ? `↻ Again ×${N}` : st.heard ? `▶ Keep going (${st.heard}/${N})` : `▶ Listen and repeat ×${N}`, done ? null : h('kbd', null, 'Space'));
       const onceBtn = h('button', { class: 'btn', type: 'button', onclick: () => {
         if (run) { stopRun(); drawListen(); return; }
         playing(onceBtn);
@@ -1193,10 +1197,10 @@
         h('span', { class: 'small muted' }, `Round ${st.level} of 3: ${lvl.label}`));
       stage.replaceChildren(h('div', { class: 'eyebrow' }, `Verse ${v} of ${count}`), rounds, verseBlock(v, hide, 'xl'));
       setControls(
-        h('p', { class: 'muted' }, checked ? 'How did it go?' : 'Say the whole verse out loud. Tap a hidden word if you need a peek.'),
+        h('p', { class: 'muted' }, checked ? 'How did it go?' : `Say the whole verse out loud. ${Q.tapWord} a hidden word if you need a peek.`),
         checked
           ? h('div', { class: 'row' },
-            h('button', { class: 'btn', type: 'button', onclick: () => { stopRun(); checked = false; peek = new Set(); draw(); } }, 'Not yet', h('span', { class: 'lbl-more' }, ', try again')),
+            h('button', { class: 'btn', type: 'button', onclick: () => { stopRun(); checked = false; peek = new Set(); draw(); } , 'data-key': 'n' }, 'Not yet', h('span', { class: 'lbl-more' }, ', try again'), h('kbd', { class: 'kb-only' }, 'N')),
             h('button', { class: 'btn primary lg', type: 'button', onclick: () => {
               stopRun();   // the reciter must not read out the answer of the next round
               if (st.level < 3) { st.level++; checked = false; peek = new Set(); draw(); return; }
@@ -1227,7 +1231,7 @@
         h('p', { class: 'muted' }, checked ? 'Did you get them all, in order?' : `Say verses ${from} to ${v} in one go, from memory.`),
         checked
           ? h('div', { class: 'row' },
-            h('button', { class: 'btn', type: 'button', onclick: () => { stopRun(); checked = false; peek = new Set(); draw(); } }, 'Not yet', h('span', { class: 'lbl-more' }, ', try again')),
+            h('button', { class: 'btn', type: 'button', onclick: () => { stopRun(); checked = false; peek = new Set(); draw(); } , 'data-key': 'n' }, 'Not yet', h('span', { class: 'lbl-more' }, ', try again'), h('kbd', { class: 'kb-only' }, 'N')),
             h('button', { class: 'btn primary lg', type: 'button', onclick: () => { stopRun(); if (v < count) go(v + 1, 'listen'); else go(v, 'done'); } }, v < count ? `Yes. On to verse ${v + 1} →` : 'Yes. Finish', h('kbd', null, 'Space')))
           : h('div', { class: 'row' },
             h('button', { class: 'btn primary lg', type: 'button', onclick: () => { checked = true; draw(); playVerses(from, v); } }, 'Check: show and play', h('kbd', null, 'Space'))),
@@ -1261,11 +1265,14 @@
     function onKey(e) {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const t = e.target;
-      if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return; if (Q.keyForControl(e)) return;
       if (e.key === ' ') {
         e.preventDefault();
         const primary = actionBar.querySelector('.btn.primary.lg') || controls.querySelector('.btn.primary.lg');
         if (primary) primary.click();
+      } else if (e.key === 'n' || e.key === 'N') {   // "Not yet": as easy to say from the keyboard as "I said it right"
+        const b = actionBar.querySelector('[data-key="n"]') || controls.querySelector('[data-key="n"]');
+        if (b) { e.preventDefault(); b.click(); }
       }
     }
     document.addEventListener('keydown', onKey);
@@ -1321,7 +1328,7 @@
         scopeSeg,
         h('div', { class: 'tcards' },
           card('recall', 'Say it from memory', 'self', 'Each verse starts hidden. Say it, reveal it, be honest.'),
-          card('order', 'Put the words in order', 'auto', 'The words of each verse are shuffled. Tap them in the right order.'),
+          card('order', 'Put the words in order', 'auto', `The words of each verse are shuffled. ${Q.tapWord} them in the right order.`),
           card('next', 'What comes next?', 'auto', count < 3 ? 'Needs a surah with at least 3 verses.' : noNext ? 'Needs two verses in a row that you have learned.' : 'You see one verse. Pick how the next one starts.', count < 3 || noNext)));
     }
 
@@ -1351,7 +1358,7 @@
         if (items.length > 2 && shuffled.every((x, k) => x.i === k)) shuffled.reverse();
         let next = 0, mistakes = 0;
         const dir = 'rtl';   // build the verse in mushaf order, right to left
-        const answer = h('div', { class: 'qline answer mode-' + p.text, dir, 'data-empty': 'Tap the words in order. The first word goes on the right.' });
+        const answer = h('div', { class: 'qline answer mode-' + p.text, dir, 'data-empty': `${Q.tapWord} the words in order${Q.touch ? '' : ' (or press 1–9)'}. The first word goes on the right.` });
         const pool = h('div', { class: 'qline pool mode-' + p.text, dir });
         const fb = h('div', { class: 'feedback' }, ' ');
         const label = x => [h('span', { class: 'qw-ar ar' }, x.ar), p.text === 'arabic' ? null : h('span', { class: 'qw-tr' }, x.tr)];
@@ -1359,7 +1366,9 @@
           const btn = h('button', { class: 'qw', type: 'button', onclick: () => {
             const want = items[next];
             if (x.ar === want.ar && x.tr === want.tr) {
+              const hadFocus = document.activeElement === btn;
               btn.remove();
+              if (hadFocus) { const nx = pool.querySelector('.qw'); if (nx) nx.focus(); }   // keyboard: on to the next word
               answer.append(h('span', { class: 'qw static placed' }, label(x)));
               next++;
               if (next === items.length) finishVerse(mistakes);
@@ -1474,8 +1483,10 @@
     function onKey(e) {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const t = e.target;
-      if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return; if (Q.keyForControl(e)) return;
       if (mode === 'next' && /^[1-4]$/.test(e.key)) { const b = body.querySelectorAll('.nopt')[Number(e.key) - 1]; if (b) b.click(); }
+      if (mode === 'order' && /^[1-9]$/.test(e.key)) { const b = body.querySelectorAll('.qline.pool .qw')[Number(e.key) - 1]; if (b) b.click(); }
+      if (e.key === 'Escape' && mode) { const end = [...body.querySelectorAll('.stage-top button')].find(x => /End test/.test(x.textContent)); if (end) end.click(); }
       if (e.key === ' ' && mode !== 'recall') {
         const primary = body.querySelector('.btn.primary.lg');
         if (primary) { e.preventDefault(); primary.click(); }
@@ -1561,7 +1572,7 @@
     function onKey(e) {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const t = e.target;
-      if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return; if (Q.keyForControl(e)) return;
       if (e.key === ' ' && !revealed) { e.preventDefault(); reveal(); }
       if (revealed && /^[1-3]$/.test(e.key)) { const b = body.querySelectorAll('.grade')[Number(e.key) - 1]; if (b) b.click(); }
     }

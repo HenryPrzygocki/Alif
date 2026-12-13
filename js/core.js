@@ -91,6 +91,18 @@
   Q.toArabicDigits = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
 
   /* Safe localStorage */
+  // "Tap" on phones, "Click" with a mouse
+  Q.touch = !!(window.matchMedia && matchMedia('(hover: none)').matches);
+  Q.tapWord = Q.touch ? 'Tap' : 'Click';
+  /* Space or Enter on a control you reached with the keyboard (Tab) belongs to that control, not to a page shortcut */
+  Q.keyForControl = e => {
+    if (e.key !== ' ' && e.key !== 'Enter') return false;
+    const t = e.target;
+    if (!t || !t.closest) return false;
+    const c = t.closest('button, a[href], summary, select, input, textarea, [role="button"], [contenteditable="true"]');
+    if (!c) return false;
+    try { return c.matches(':focus-visible'); } catch (err) { return true; }
+  };
   Q.storage = {
     get(key, fallback) {
       try { const v = localStorage.getItem(key); return v == null ? fallback : JSON.parse(v); }

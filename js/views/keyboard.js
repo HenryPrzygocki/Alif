@@ -42,7 +42,28 @@
     }
 
     let saveT = null;
-    function update() {
+    /* undo / redo: typing rewrites the box (Latin → Arabic), which wipes the browser's own history */
+    const past = [], future = [];
+    let shown = ta.value;
+    function remember() {
+      if (ta.value === shown) return;
+      past.push({ v: shown, at: Math.min(ta.selectionStart, shown.length) }); if (past.length > 300) past.shift();
+      future.length = 0; shown = ta.value;
+    }
+    function step(from, to) {
+      const s = from.pop(); if (!s) return;
+      to.push({ v: ta.value, at: ta.selectionStart });
+      ta.value = shown = s.v; ta.setSelectionRange(s.at, s.at);
+      update(true);
+    }
+    ta.addEventListener('keydown', e => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const k = e.key.toLowerCase();
+      if (k === 'z' && !e.shiftKey) { e.preventDefault(); step(past, future); }
+      else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); step(future, past); }
+    });
+    function update(fromHistory) {
+      if (!fromHistory) remember();
       clearTimeout(saveT);
       saveT = setTimeout(() => { st.draft = ta.value; Q.store.save(); }, 300);
       const cl = Q.clusters(ta.value).slice(0, 240);
