@@ -96,12 +96,53 @@
       try { const v = localStorage.getItem(key); return v == null ? fallback : JSON.parse(v); }
       catch (e) { return fallback; }
     },
+    /* Your progress shares the browser's small storage (about 5 MB) with cached recitation timings,
+       which can be fetched again. When something does not fit, the oldest timings make room;
+       the timings together are kept under CACHE_BUDGET so they never crowd out your progress. */
     set(key, value) {
-      try { localStorage.setItem(key, JSON.stringify(value)); return true; }
-      catch (e) { return false; }
+      const text = JSON.stringify(value);
+      for (let tries = 0; tries < 60; tries++) {
+        try {
+          localStorage.setItem(key, text);
+          if (CACHE.test(key)) trimCache(key);
+          return true;
+        } catch (e) {
+          if (!dropOldestCache(key)) return false;
+        }
+      }
+      return false;
     },
     remove(key) { try { localStorage.removeItem(key); } catch (e) { /* ignore */ } },
   };
+  const CACHE = /^huruf\.(qt|ch)\d+\./, CACHE_BUDGET = 1500000;   // characters
+  function cacheKeys(except) {
+    const out = [];
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && CACHE.test(k) && k !== except) {
+          const v = localStorage.getItem(k) || '';
+          const m = v.match(/^\{"t":(\d+)/);   // stored as { t, d }: t is when it was fetched
+          out.push({ k, t: m ? Number(m[1]) : 0, n: v.length });
+        }
+      }
+    } catch (e) { /* storage unavailable */ }
+    return out.sort((a, b) => a.t - b.t);
+  }
+  function dropOldestCache(except) {
+    const all = cacheKeys(except);
+    if (!all.length) return false;
+    Q.storage.remove(all[0].k);
+    return true;
+  }
+  function trimCache(keep) {
+    const all = cacheKeys(keep);
+    let total = all.reduce((a, x) => a + x.n, 0);
+    try { total += (localStorage.getItem(keep) || '').length; } catch (e) { /* */ }
+    for (const x of all) { if (total <= CACHE_BUDGET) break; Q.storage.remove(x.k); total -= x.n; }
+  }
+  // timings cached by older versions of the site, in a format no longer read
+  try { Object.keys(localStorage).filter(k => /^huruf\.(ch1|qt1)\./.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) { /* */ }
 
   /* Toast */
   /* Text size: one factor for Arabic, one for transliteration, as CSS variables on the page */

@@ -62,14 +62,20 @@
 
   let S = merge(fresh(), Q.storage.get(KEY, {}) || {});
   let saveTimer = null;
+  let warned = false;
   const listeners = new Set();
 
   const store = Q.store = {
     get state() { return S; },
     save(now) {
       clearTimeout(saveTimer);
-      if (now) Q.storage.set(KEY, S);
-      else saveTimer = setTimeout(() => Q.storage.set(KEY, S), 150);
+      const put = () => {
+        if (Q.storage.set(KEY, S)) { warned = false; return; }
+        // nothing could make room (private browsing, or storage switched off): say so once
+        if (!warned && Q.toast) { warned = true; Q.toast('Could not save your progress on this device. Download a backup in Setup.'); }
+      };
+      if (now) put();
+      else saveTimer = setTimeout(put, 150);
       listeners.forEach(fn => { try { fn(); } catch (e) { console.error(e); } });
     },
     onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); },
