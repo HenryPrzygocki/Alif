@@ -1425,3 +1425,7 @@ dialog.sheet::backdrop { background: rgba(10, 25, 20, .45); }
   .qline.size-xl .qw-ar { font-size: calc(var(--ar) * min(var(--ar-k, 1), 1.45)); }
   .qline.size-xl .qw-tr { font-size: calc(var(--tr) * min(var(--tr-k, 1), 1.35)); }
 }
+.tj-key li { grid-template-columns: max-content 1fr; }
+.tj-key li .ar { justify-self: start; }
+.test-scope { display: grid; justify-items: start; }
+.test-scope .seg { width: auto; max-width: 100%; }
