@@ -105,7 +105,7 @@
             h('div', { class: 'size-preview', 'aria-hidden': 'true' }, h('span', { class: 'qw-ar ar' }, 'بِسۡمِ ٱللَّهِ'), h('span', { class: 'qw-tr' }, 'bismi llāhi')),
             h('p', { class: 'small muted' }, 'For every surah, in both layouts, and the Iqra pages. Also on each surah page, above the verses.')),
           h('div', { class: 'field' }, h('span', { class: 'label' }, 'Transliteration'), Q.schemeSwitch(),
-            h('p', { class: 'small muted' }, 'Português writes the sounds the way you would read them in Portuguese, Iqra style: short fatḥa is a on light letters (sa, cha) and o on heavy ones (ṣo, ḍo, rho); an accent always means a long vowel (bá), as on the Iqra pages. It also gives you letter names and tips in Portuguese.')),
+            h('p', { class: 'small muted' }, 'Português writes the sounds the way you would read them in Portuguese, Iqra style: short fatḥa is a on light letters (sa, cha) and o on heavy ones (ṣo, ḍo, rho); an accent always means a long vowel (bá), as on the Iqra pages. Read s always as in “sapo” (never z) and r always tapped, as in “caro”. It also gives you letter names and tips in Portuguese.')),
           field('Arabic font for practice', 'set-font', font, 'Uthmani matches the Madani mushaf, the most common print worldwide and the default on Quran.com.'),
           fontPreview,
           h('div', { class: 'field' }, h('span', { class: 'label' }, 'Theme'), theme))),

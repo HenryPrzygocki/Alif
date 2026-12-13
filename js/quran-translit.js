@@ -14,6 +14,9 @@
   const DAGGER = 'ٰ', HAMZA_ABOVE = 'ٔ', HAMZA_BELOW = 'ٕ';
   const MEEM_HIGH = 'ۢ', MEEM_LOW = 'ۭ', SMALL_WAW = 'ۥ', SMALL_YAA = 'ۦ', ROUND_ZERO = '۠';
   const SMALL_HIGH_YAA = '\u06E7', SMALL_HIGH_NOON = '\u06E8', MADDA = '\u0653';
+  const SMALL_SEEN = '\u06DC', IMALA = '\u065C', EASED = '\u06EC';
+  // words whose hamzat al-waṣl starts with i although the third letter has ḍamma (the ū is the plural ending)
+  const HELPER_I = new Set(['امشوا', 'اقضوا', 'امضوا', 'ابنوا', 'ابن', 'ابنت', 'امرؤ', 'امرا']);
 
   const isMark = ch => /[ً-ٰٟۖ-ۭ]/.test(ch);
 
@@ -38,7 +41,7 @@
     },
   };
   // two letters that would read as one sound when written together (t+h is ث, r+h is خ in Portuguese…)
-  const DIGRAPH = { en: /[tskdg]$/, pt: /[tdgcr]$/ };
+  const DIGRAPH = { en: /[tskdg]$/, pt: /[tdgcrnl]$/ };   // Portuguese nh and lh too (minha, filho)
   // letters that make a following "a" sound deep: written "o" in the Portuguese style
   const HEAVY = new Set(['khaa', 'Saad', 'Daad', 'Taa', 'Zaa', 'ghayn', 'qaaf', 'raa']);
 
@@ -56,7 +59,7 @@
     const U = units(word);
     const T = [];
     const lastTok = () => T[T.length - 1];
-    let sunNext = false;
+    let sunNext = false, afterWasl = false;
     for (let i = 0; i < U.length; i++) {
       const u = U[i];
       const m = u.m;
@@ -78,7 +81,15 @@
         if (has(ROUND_ZERO) && b === 'ا' && i === U.length - 1 && lastTok()) lastTok().waqfA = true;
         continue;
       }
+      // فَٱدَّـٰرَٰٔتُمۡ: the hamza sits on the small alif after rā (faddāraʾtum)
+      if (has(HAMZA_ABOVE) && dag && CONS[b] && !'اىوي'.includes(b)) {
+        T.push({ c: CONS[b], v: v || 'a', u: i });
+        T.push({ c: 'hamza', v: null, u: i });
+        continue;
+      }
       if (has(HAMZA_ABOVE) || has(HAMZA_BELOW)) b = 'ء';
+      // tas-hīl (41:44 ءَا۬عۡجَمِيّٞ): the eased second hamza, a short a
+      if (b === 'ا' && has(EASED)) { T.push({ c: 'hamza', v: 'a', u: i }); continue; }
 
       if (b === 'ـ') {
         if (dag) lengthen(T, 'a');
@@ -87,10 +98,14 @@
         continue;
       }
       if (b === 'ٱ') {
+        const seatSakin = U[1] && 'ئؤء'.includes(U[1].b) && U[1].m.includes(SUKUN);   // ٱئۡتِ, ٱؤۡتُمِنَ
         if (i === 0 && first) {
-          const helper = U[1] && U[1].b === 'ل' ? 'a' : (U[2] && U[2].m.includes(D) ? 'u' : 'i');
+          const bare = U.map(x => x.b).join('').replace('ٱ', 'ا').replace(/[^\u0621-\u064A]/g, '');
+          let helper = U[1] && U[1].b === 'ل' ? 'a' : (U[2] && U[2].m.includes(D) ? 'u' : 'i');
+          if ([...HELPER_I].some(x => bare.startsWith(x))) helper = 'i';
+          if (seatSakin) { T.push({ c: null, v: U[1].b === 'ؤ' ? 'u' : 'i', long: true, helper: true, u: i }); i++; continue; }   // ītū, ūtumina
           T.push({ c: null, v: helper, helper: true, u: i });
-        }
+        } else if (seatSakin) afterWasl = true;   // mid-verse the hamza is heard: liqāʾana ʾti
         continue;
       }
       if (b === 'ا') {
@@ -121,6 +136,9 @@
         continue;
       }
       const tok = { c, v, dbl: shad, tan, u: i, suk };
+      if (afterWasl && c === 'hamza') { tok.afterWasl = true; afterWasl = false; }
+      if (b === 'ص' && has(SMALL_SEEN)) tok.c = 'seen';   // يَبۡصُۜطُ: read with sīn
+      if (has(IMALA)) { tok.v = 'e'; }                     // مَجۡر۪ىٰهَا: imāla, majrēhā
       // hamza with madda (ٱلۡأٓخِرَةِ, ءَادَمَ written أٓ): a long ā
       if (c === 'hamza' && !v && has(MADDA)) { tok.v = 'a'; tok.long = true; }
       if (sunNext) { tok.sun = true; sunNext = false; }
@@ -171,7 +189,7 @@
       let cons = '';
       if (t.c) {
         cons = S[t.c];
-        if (t.c === 'hamza' && (firstCons && wordStart)) cons = '';
+        if (t.c === 'hamza' && (firstCons && wordStart) && !t.afterWasl) cons = '';
         if (prev && prev.art && t.c === 'hamza') cons = '';
         // diphthongs: aw / ay  (Portuguese: au / ai)
         if ((t.c === 'waaw' || t.c === 'yaa') && !t.v && !t.dbl && !t.assim && prev && prev.v === 'a' && !prev.long && !prev.tan && scheme === 'pt') {
@@ -186,8 +204,8 @@
       if (t.v) {
         if (scheme === 'pt') {
           const heavy = t.c && (HEAVY.has(t.c) || t.heavyL) && t.v === 'a';
-          vow = t.long ? { a: heavy ? 'ó' : 'á', i: 'í', u: 'ú' }[t.v] : (heavy ? 'o' : t.v);
-        } else vow = t.long ? { a: 'ā', i: 'ī', u: 'ū' }[t.v] : t.v;
+          vow = t.long ? { a: heavy ? 'ó' : 'á', i: 'í', u: 'ú', e: 'é' }[t.v] : (heavy ? 'o' : t.v);
+        } else vow = t.long ? { a: 'ā', i: 'ī', u: 'ū', e: 'ē' }[t.v] : t.v;
       }
       let tan = '';
       if (t.tan) tan = t.tanAssim != null ? t.tanAssim : (t.tan === 'm' ? 'm' : 'n') + (t.tanWasl ? 'i' : '');
@@ -231,7 +249,7 @@
     let before = null;
     toks.forEach(T => T.forEach(t => {
       if (t.allah) t.heavyL = before !== 'i';
-      if (t.v) before = t.v;
+      if (t.v) before = t.tanWasl ? 'i' : t.v;
     }));
     return toks.map((T, i) => disjoined(words[i], scheme) || render(T, scheme, true));
   };
@@ -258,6 +276,9 @@
     const bare = word.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, '');
     const ids = DISJOINED[bare];
     if (!ids || !(word.includes('\u0653') || bare === 'طه')) return null;
-    return ids.map(id => (scheme === 'pt' && id === 'alif' ? 'alif' : scheme === 'pt' && Q.PT && Q.PT[id] ? Q.PT[id].name.toLowerCase() : SAY_EN[id])).join('-');
+    const names = ids.map(id => (scheme === 'pt' && id === 'alif' ? 'alif' : scheme === 'pt' && Q.PT && Q.PT[id] ? Q.PT[id].name.toLowerCase() : SAY_EN[id]));
+    // sīn before mīm merges: طسٓمٓ is ṭā-sīm-mīm
+    ids.forEach((id, k) => { if (id === 'seen' && ids[k + 1] === 'meem') names[k] = names[k].replace(/n$/, 'm'); });
+    return names.join('-');
   }
 })(window.Q = window.Q || {});
