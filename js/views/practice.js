@@ -796,7 +796,7 @@
     }
     function wordTypeFeedback() {
       const item = round.item, res = round.result;
-      if (!res) return h('div', { class: 'feedback' }, h('div', { class: 'tip' }, 'Any common spelling works: ḥ or h, ā or aa, ʿ or nothing. The letters and vowels need to be right.'));
+      if (!res) return h('div', { class: 'feedback' }, h('div', { class: 'tip' }, 'Any common spelling works: ḥ or h, ā or aa. For ʿain type ʿ, \' or 3. The letters and vowels need to be right.'));
       if (res.ok) {
         return h('div', { class: 'feedback good' },
           h('div', null, 'Right', session.streak >= 3 ? ` · ${session.streak} in a row` : ''),
@@ -807,6 +807,11 @@
       if (res.length) {
         return h('div', { class: 'feedback bad' }, h('div', null, 'Long or short?'),
           h('div', { class: 'tip' }, 'It reads ', h('b', null, item.reading.text), '. A long vowel (ā ī ū, type aa ii uu) is held for two counts; a short one is not. In the Iqra books, the wrong length counts as a mistake.'),
+          readingChips(item, res.at), wordMeta(item));
+      }
+      if (res.ayn) {
+        return h('div', { class: 'feedback bad' }, h('div', null, 'Mark the ʿain'),
+          h('div', { class: 'tip' }, 'It reads ', h('b', null, item.reading.text), '. Type ʿ, \' or 3 for ', h('span', { class: 'ar inline' }, 'ع'), ', so it is not read as alif.'),
           readingChips(item, res.at), wordMeta(item));
       }
       if (round.iq && item.iq.phrase) {

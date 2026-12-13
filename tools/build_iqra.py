@@ -196,6 +196,13 @@ def starts(w, letters, shadda=None):
     return True
 
 
+def drop_first_shadda(w):
+    i = 1
+    while i < len(w) and MARKS_RE.match(w[i]):
+        i += 1
+    return w[0] + w[1:i].replace('\u0651', '') + w[i:]
+
+
 def main():
     words = collections.defaultdict(list)      # rule → [[ar, ref, freq]]
     phrases = collections.defaultdict(list)    # rule → [[[w1, w2…], ref]]
@@ -327,6 +334,16 @@ def main():
                 if w not in [o[0][0] for o in opening]:
                     opening.append([[w], f'{n}:1'])
     out['phrases']['muqattaat'] = opening
+
+    # linking forms alone (مَنِ, قَدِ): drop them when the plain form (مَنۡ) is among the words too
+    forms = {row[0] for lst in out['words'].values() for row in lst}
+    for k in out['words']:
+        out['words'][k] = [row for row in out['words'][k] if not (row[0][-1:] in '\u064E\u064F\u0650' and row[0][:-1] + '\u06E1' in forms)]
+
+    # a phrase never starts doubled: that shadda comes from the word before, which is not shown (مِّن → مِن)
+    for lst in out['phrases'].values():
+        for it in lst:
+            it[0][0] = drop_first_shadda(it[0][0])
 
     path = os.path.join(ROOT, 'data', 'iqra.json')
     with open(path, 'w', encoding='utf-8') as fh:

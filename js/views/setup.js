@@ -14,10 +14,12 @@
       h('label', { for: id }, label), control, help ? h('p', { class: 'small muted' }, help) : null);
 
     /* learning */
-    const book = h('select', { id: 'set-book', class: 'input', onchange: e => { Q.store.setSetting('iqraBook', Number(e.target.value)); } },
+    // the page box allows as many pages as the chosen book has
+    const pagesOf = () => { const b = Q.IQRA_BOOKS[Q.store.state.settings.iqraBook]; if (b) { page.max = b.pages; if (Number(page.value) > b.pages) { page.value = b.pages; Q.store.setSetting('iqraPage', b.pages); } } };
+    const book = h('select', { id: 'set-book', class: 'input', onchange: e => { Q.store.setSetting('iqraBook', Number(e.target.value)); pagesOf(); } },
       Q.IQRA.map(b => h('option', { value: b.n, selected: b.n === set.iqraBook }, `Iqra ${b.n} · ${b.title}`)),
       h('option', { value: 0, selected: set.iqraBook === 0 }, 'Not using Iqra (hide the Iqra path)'));
-    const page = h('input', { id: 'set-page', class: 'input num', type: 'number', min: 1, max: 32, value: parseInt(set.iqraPage, 10) || '', placeholder: 'e.g. 14', oninput: e => Q.store.setSetting('iqraPage', parseInt(e.target.value, 10) || '') });
+    const page = h('input', { id: 'set-page', class: 'input num', type: 'number', min: 1, max: (Q.IQRA_BOOKS[set.iqraBook] || {}).pages || 32, value: parseInt(set.iqraPage, 10) || '', placeholder: 'e.g. 14', oninput: e => Q.store.setSetting('iqraPage', parseInt(e.target.value, 10) || '') });
     const goal = h('input', { id: 'set-goal', class: 'input num', type: 'number', min: 20, max: 2000, step: 10, value: set.goal, onchange: e => { const v = Math.max(20, Math.min(2000, Number(e.target.value) || 150)); e.target.value = v; Q.store.setSetting('goal', v); } });
     const ram = h('input', { id: 'set-ramadan', class: 'input', type: 'date', value: customLive ? set.ramadan : Q.dayKey(auto.fast), onchange: e => {
       // the calendar's own date typed back in is not an override

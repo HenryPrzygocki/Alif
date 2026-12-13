@@ -84,7 +84,7 @@
   W(3, 8, 9, 'b3-hi', 'ـهِۦ read long', 'بِهِۦ', 'ـهِۦ with a small yāʾ is read long: بِهِۦ is “bihī”. Read slowly but correctly.', { long: true });
   W(3, 10, 10, 'b3-ti', 'ة at the end', 'ـتِ = ـةِ', 'ة at the end of a word reads like ت: ـةِ is “ti”.', { long: true });
   W(3, 11, 11, 'b3-fi', 'Long ī at the end', 'فِي  نِي', 'ي at the end after a kasra is a long “ī”: فِي is “fī”.', { long: true });
-  W(3, 12, 13, 'b3-ai', 'Practice', 'كَذَٰلِكَ', 'Repeat until there is no confusion.', { long: true });
+  W(3, 12, 13, 'b3-ai', 'Practice', 'فِيهَا كَانَ', 'Repeat until there is no confusion.', { long: true });
   W(3, 14, 16, 'b3-u-short', 'Ḍamma: بُ', 'بَ بِ بُ', 'Ḍamma is a short “u” above the letter: بُ is “bu”.', { long: true });
   W(3, 17, 17, 'b3-uu', 'Long ū: ـُو', 'بُو', 'ـُو is a long “ū”: بُو is “bū”.', { long: true });
   W(3, 18, 18, 'b3-wa', 'Silent alif: ـُواْ', 'قَالُواْ', 'The alif after the wāw is not read: قَالُواْ is “qālū”. If long and short still get mixed up, don’t move on yet.', { long: true });
@@ -156,7 +156,7 @@
       out.fresh = out.add || [];
     } else if (b === 2 && out.kind === 'join') {
       const seen = B2J.filter(([pp]) => pp <= p).flatMap(([, f]) => f);
-      out.pool = [...new Set(['alif', ...NONJOIN, ...seen, ...(p >= 7 ? ALL() : [])])];
+      out.pool = [...new Set(['alif', ...NONJOIN, ...seen])];   // only letters joined so far (practice pages too)
       out.fresh = out.focus || [];
     } else if (b === 2) {
       out.pool = ALL();
@@ -183,7 +183,8 @@
     };
   }
   function pairItem(a, b, long) {
-    const s = id => (id === 'alif' ? 'أ' : Q.L[id].ch) + F + (long ? 'ا' : '');
+    // alif with a vowel is written with hamza: أَ short, ءَا long (أَا is not written)
+    const s = id => (id === 'alif' ? (long ? 'ء' : 'أ') : Q.L[id].ch) + F + (long ? 'ا' : '');
     const tr = id => long ? Q.words.read(s(id)).text : Q.sound(id, 'a');
     return {
       ar: s(a) + ' - ' + s(b), segs: [{ t: s(a), hl: false }, { t: ' - ', hl: false }, { t: s(b), hl: true }],
@@ -297,11 +298,32 @@
     return wordItem(ar, (u, i, all) => hlIds.has(LETTER_OF(u.b)) || (long && (u.b === 'ا' || u.b === 'ى' || (all[i + 1] && 'اى'.includes(all[i + 1].b)))) || (lesson.hamza && u.b === 'ء'));
   }
   /* real Quran words that fit book 2 (fatḥa only, long ā) */
-  function realB2(long) {
-    const list = (Q.words.list || []).filter(w => w.lv === 2 && w.n >= 2 && w.n <= 4 && (long ? /َ[اى]/.test(w.ar) : !/َ[اى]/.test(w.ar)));
+  function realB2(long, pool) {
+    const ok = pool ? new Set([...pool, 'alif', 'hamza']) : null;
+    const list = (Q.words.list || []).filter(w => w.lv === 2 && w.n >= 2 && w.n <= 4 && (long ? /َ[اى]/.test(w.ar) : !/َ[اى]/.test(w.ar)) && (!ok || [...w.ids].every(id => ok.has(id))));
     if (!list.length) return null;
     const w = pick(list);
     return wordItem(w.ar, long ? (u, i, all) => u.b === 'ا' || (all[i + 1] && all[i + 1].b === 'ا') : null, { ref: w.ref, m: w.m });
+  }
+
+  /* nothing on a page that its book has not taught yet:
+     book 4 brings sukūn letter by letter (ي و م ن, the qalqala letters, then all from page 18);
+     the small (dagger) alif is left for book 5; book 5 brings the madd sign on page 9, shadda from page 10 */
+  const SUKUN_MARK = 'ۡ', SHADDA_MARK = 'ّ', MADD_MARK = 'ٓ';
+  function taught(lesson, ar) {
+    const b = lesson.book, p = lesson.page;
+    const U = Q.wordUnits(ar);
+    if (b <= 4 && U.some((u, i) => u.m.includes(DAG) && u.b !== 'ى' && !(U[i + 1] && U[i + 1].b === 'ى'))) return false;
+    if (b === 4 && p < 18) {
+      const ok = new Set([...(p >= 7 ? ['ي'] : []), ...(p >= 9 ? ['و'] : []), ...(p >= 11 ? ['م'] : []), ...(p >= 14 ? ['ن'] : []), ...(p >= 16 ? [...'قطبجد'] : [])]);
+      if (U.some(u => u.m.includes(SUKUN_MARK) && !ok.has(u.b))) return false;
+    }
+    if (b === 5) {
+      if (p < 9 && ar.includes(MADD_MARK)) return false;
+      if (p < 10 && ar.includes(SHADDA_MARK)) return false;
+      if (p < 14 && U.some((u, i) => u.m.includes(SHADDA_MARK) && !'نم'.includes(u.b) && !(p >= 12 && U[i - 1] && U[i - 1].b === 'ل' && U[i - 2] && U[i - 2].b === 'ٱ'))) return false;
+    }
+    return true;
   }
 
   /* ---------------- items for a lesson ---------------- */
@@ -316,19 +338,24 @@
     if (k === 'join' || k === 'long') {
       await Q.words.load().catch(() => null);
       const long = k === 'long';
-      return Array.from({ length: count }, () => (Math.random() < (long ? 0.35 : 0.15) && realB2(long)) || joined(lesson, long));
+      return Array.from({ length: count }, () => (Math.random() < (long ? 0.35 : 0.15) && realB2(long, lesson.pool)) || joined(lesson, long));
     }
     const d = await load();
     if (k === 'verses') return d.verses[lesson.verses].map(([words, ref]) => phraseItem(words, null, { ref, verse: true }));
     const rules = k === 'mix' ? lesson.rules : [lesson.rule];
     const pools = rules.map(rule => ({ rule, list: shuffle(d.words[rule] || d.phrases[rule] || []), phrase: !d.words[rule] }));
     const out = [];
-    for (let i = 0; out.length < count && i < count * 4; i++) {
-      const pool = pools[i % pools.length];
-      const row = pool.list.pop();
-      if (!row) continue;
-      if (pool.phrase) out.push(phraseItem(row[0], phraseHl(pool.rule), { ref: row[1], rule: pool.rule, stop: !!lesson.stop || /^waqf|^sign/.test(pool.rule) }));
-      else out.push(wordItem(row[0], HL[pool.rule], { ref: row[1], rule: pool.rule }));
+    // first only items with nothing the books have not taught yet; then, if the page is not full, the rest
+    for (const strict of [true, false]) {
+      for (let i = 0; out.length < count && i < count * 6; i++) {
+        const pool = pools[i % pools.length];
+        const at = strict ? pool.list.findIndex(row => taught(lesson, Array.isArray(row[0]) ? row[0].join(' ') : row[0])) : pool.list.length - 1;
+        if (at < 0) continue;
+        const row = pool.list.splice(at, 1)[0];
+        if (!row) continue;
+        if (pool.phrase) out.push(phraseItem(row[0], phraseHl(pool.rule), { ref: row[1], rule: pool.rule, stop: !!lesson.stop || /^waqf|^sign/.test(pool.rule) }));
+        else out.push(wordItem(row[0], HL[pool.rule], { ref: row[1], rule: pool.rule }));
+      }
     }
     return out;
   }
@@ -415,14 +442,14 @@
   /* ---------------- type: is a typed reading right? ---------------- */
   function check(item, typed, lesson) {
     if (item.phrase || item.name) {
-      const sk = s => Q.words.norm(s).replace(/(.)\1+/g, '$1');
+      const sk = s => Q.words.norm(s).replace(/ee/g, 'ii').replace(/oo/g, 'uu').replace(/(.)\1+/g, '$1');
       const t = sk(typed);
       if (!t) return { ok: false, empty: true };
       if (t === sk(item.text)) return { ok: true, exact: Q.words.norm(typed) === Q.words.norm(item.text) };
       if (item.alt && t === sk(item.alt)) return { ok: false, rule: true, at: 0 };
       return { ok: false, at: 0 };
     }
-    return Q.words.check(item.checkAr || item.ar, typed, { length: !!(lesson && lesson.teachesLength) });
+    return Q.words.check(item.checkAr || item.ar, typed, { length: !!(lesson && lesson.teachesLength), ayn: !!(lesson && lesson.book === 1) });
   }
 
   Q.iqra = { lesson, page, pageFor, items, options, check, load, PAIRS };

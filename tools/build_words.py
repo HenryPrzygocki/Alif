@@ -103,7 +103,7 @@ def alone(word):
     """The word as you read it on its own: marks that only matter next to the neighbouring words go.
     - a shadda on the first letter (it comes from the word before: مِّن → مِن)
     - the open tanwīn of idghām / ikhfāʾ becomes plain tanwīn
-    - the small meem of iqlāb goes (after tanwīn), or becomes a sukūn (on a bare noon)
+    - the small meem of iqlāb goes (after tanwīn), or becomes a sukūn (on a bare noon at the end; inside a word it stays)
     - a last letter with no mark is read with sukūn"""
     w = PAUSE.sub('', word).strip()
     w = ''.join(OPEN_TANWIN.get(c, c) for c in w)
@@ -112,7 +112,10 @@ def alone(word):
         return w
     U[0][1] = U[0][1].replace(SHADDA, '')
     to_tanwin = {FATHA: 'ً', KASRA: 'ٍ', DAMMA: 'ٌ'}
-    for u in U:
+    for k, u in enumerate(U):
+        # inside the word the small meem stays: يَنۢبُوعًا is always read yambūʿan
+        if u[0] == 'ن' and 'ۢ' in u[1] and k < len(U) - 1 and U[k + 1][0] == 'ب':
+            continue
         if 'ۢ' in u[1] or 'ۭ' in u[1]:
             m = u[1].replace('ۢ', '').replace('ۭ', '')
             if any(c in TANWIN for c in m):
@@ -184,6 +187,10 @@ def main():
             continue
         taken[e['lv']] += 1
         keep.append(e)
+    # a word that only ends in a vowel because the next one starts with hamzat al-waṣl (مَنِ, قَدِ, عَلَيۡكُمُ)
+    # is not read that way on its own: drop it when its plain form (مَنۡ) is in the list too
+    forms = {e['ar'] for e in keep}
+    keep = [e for e in keep if not (e['ar'][-1:] in '\u064E\u064F\u0650' and e['ar'][:-1] + '\u06E1' in forms)]
     out = []
     for e in keep:
         gloss = e['g'].most_common(1)[0][0] if e['g'] else ''

@@ -86,7 +86,7 @@
     baa: ['b'], taa: ['t'], thaa: ['th'], jeem: ['j', 'dj', 'g'], Haa: ['h', '7'], khaa: ['kh', 'rh', 'x', '5'],
     daal: ['d'], dhaal: ['dh', 'th'], raa: ['r'], zaay: ['z'], seen: ['s'], sheen: ['sh', 'ch'], Saad: ['s', '9'],
     Daad: ['d', 'dh'], Taa: ['t', '6'], Zaa: ['z', 'dh', 'th'], ayn: [''], ghayn: ['gh', 'g'], faa: ['f', 'ph'],
-    qaaf: ['q', 'k'], kaaf: ['k', 'c'], laam: ['l'], meem: ['m'], noon: ['n'], haa: ['h'], waaw: ['w', 'u'],
+    qaaf: ['q'], kaaf: ['k', 'c'], laam: ['l'], meem: ['m'], noon: ['n'], haa: ['h'], waaw: ['w', 'u'],
     yaa: ['y', 'i'], taM: ['t', 'h'], hamza: [''],
   };
   // the spelling you are expected to use, when spelling matters (the rest are accepted, with a note)
@@ -125,6 +125,12 @@
     const t = norm(typed);
     if (!t) return { ok: false, empty: true, reading: r };
     const T = r.tokens;
+    // ʿain next to a hamza (or on the alphabet pages): "a" would be read as alif, so its mark is needed (ʿ, ' or 3)
+    const ayns = (ar.match(/ع/g) || []).length;
+    if (ayns && (opts.ayn || /[أإءؤئآ]/.test(ar)) && (String(typed).match(/[ʿʾ'’‘`3]/g) || []).length < ayns) {
+      const at = r.chunks.findIndex(c => c.letter === 'ayn');
+      return { ok: false, ayn: true, at: Math.max(0, at), reading: r };
+    }
     const build = (strict, upto = T.length, dropLast = false) => T.slice(0, upto).map((tok, i) => tokRe(tok, strict, dropLast && i === T.length - 1)).join('');
     if (new RegExp('^' + build(true) + '$').test(t)) return { ok: true, exact: true, reading: r };
     if (new RegExp('^' + build(false) + '$').test(t)) {

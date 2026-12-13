@@ -102,6 +102,7 @@
         continue;
       }
       if (b === 'آ') { T.push({ c: 'hamza', v: 'a', long: true, u: i }); continue; }
+      if (b === 'ى' && !v && !dag && lastTok() && lastTok().tan) continue;   // seat of tanwīn (غُزّٗى ghuzzan)
       if (b === 'ى' && (dag || !v)) { lengthen(T, 'a'); continue; }
       if (b === 'و' && dag && !v) { lengthen(T, 'a'); continue; }       // ṣalāh: waaw read as ā
       if ((b === 'و' || b === 'ي') && !v && !shad && !suk) {
@@ -128,6 +129,8 @@
       if (dag) { tok.v = 'a'; tok.long = true; }
       // the name Allah (ٱللَّه, لِلَّه): the mushaf leaves its long ā unwritten
       if (b === 'ل' && shad && v === 'a' && U[i + 1] && U[i + 1].b === 'ه' && U[i - 1] && U[i - 1].b === 'ل') { tok.long = true; tok.allah = true; }
+      // ءَاتَىٰنِۦَ: the small yāʾ carries its own fatḥa (ātāniya), it is not a long ī
+      if (has(SMALL_YAA) && has(K) && m.indexOf(F) > m.indexOf(SMALL_YAA)) { tok.v = 'i'; T.push(tok); T.push({ c: 'yaa', v: 'a', u: i }); continue; }
       if (has(SMALL_WAW) || has(SMALL_YAA)) { tok.long = true; tok.silah = true; }
       T.push(tok);
     }
