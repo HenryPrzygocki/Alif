@@ -45,12 +45,39 @@
   Q.LETTER_TABS = [['practice', 'Practice'], ['letters', 'All letters'], ['keyboard', 'Keyboard']];
 
   let cleanup = null;
+  /* Pages not needed for the first screen load a moment later (or when opened first), so Learn and the
+     surahs appear sooner on slow mobile data. */
+  const LATER = ['js/views/practice.js', 'js/views/letters.js', 'js/views/keyboard.js', 'js/views/progress.js', 'js/views/setup.js'];
+  let later = null;
+  Q.loadLater = function () {
+    if (!later) {
+      later = Promise.all(LATER.map(src => new Promise((res, rej) => {
+        const s = document.createElement('script');
+        s.src = Q.asset(src); s.async = false;   // in order, like the others
+        s.onload = res; s.onerror = () => rej(new Error('Could not load ' + src));
+        document.body.append(s);
+      }))).catch(e => { later = null; throw e; });
+    }
+    return later;
+  };
   function render() {
     const id = (location.hash || '').replace(/^#/, '') || 'today';
     let route = ROUTES.find(r => r.id === id && !r.group);
     let viewFn, navId, title;
     if (route) { viewFn = route.view(); navId = route.parent || route.id; title = route.label; }
-    else {
+    if (route && !viewFn) {
+      // this page's code is still on its way (close the page you were on, as any page change does)
+      if (typeof cleanup === 'function') { try { cleanup(); } catch (e) { console.error(e); } }
+      cleanup = null;
+      if (Q.audio) Q.audio.stop();
+      const root = Q.$('#view');
+      root.replaceChildren(h('div', { class: 'page' }, h('p', { class: 'empty' }, 'Loading…')));
+      Q.loadLater().then(() => { if ((location.hash || '').replace(/^#/, '') === id) render(); })
+        .catch(() => root.replaceChildren(h('div', { class: 'page' }, h('div', { class: 'card stack' }, h('h2', null, navigator.onLine ? 'Could not load this page' : 'You are offline'),
+          h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'button', onclick: () => render() }, 'Try again'))))));
+      return;
+    }
+    if (!route) {
       const sub = SUB_ROUTES.map(x => ({ x, m: id.match(x.re) })).find(y => y.m);
       if (sub) { viewFn = sub.x.view(sub.m); navId = sub.x.parent === 'surahs' && currentId === 'today' ? 'today' : sub.x.parent; title = sub.x.title(); }   // a surah opened from Learn stays under Learn
       else { route = ROUTES[0]; viewFn = route.view(); navId = 'today'; title = 'Today'; }
@@ -163,9 +190,11 @@
     return wrap;
   };
   render();
+  // the rest of the pages, once the first screen is up
+  setTimeout(() => (window.requestIdleCallback || setTimeout)(() => Q.loadLater().catch(() => {})), 1200);
   // offline: pages and surahs you opened before still load (sw.js; network first, so never out of date online)
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-    navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(reg => {
+    navigator.serviceWorker.register('sw.js').then(() => Promise.all([navigator.serviceWorker.ready, Q.loadLater().catch(() => null)])).then(([reg]) => {
       // the first visit loaded everything before the worker was there: hand it the list, so offline works from now on
       const here = [location.href.split('#')[0], ...performance.getEntriesByType('resource').map(e => e.name)]
         .filter(u => u.startsWith(location.origin));
