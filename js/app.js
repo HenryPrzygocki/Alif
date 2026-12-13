@@ -163,6 +163,10 @@
     return wrap;
   };
   render();
+  // offline: pages and surahs you opened before still load (sw.js; network first, so never out of date online)
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
   // a new day while the tab stays open (or comes back from the background, as iPhones do):
   // redraw the countdown, the Revise badge, and the page if it shows "today"
   let shownDay = Q.dayKey();

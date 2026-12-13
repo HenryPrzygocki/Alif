@@ -155,7 +155,7 @@
      Whatever answers is used; without either, per-verse audio from EveryAyah still plays. */
   const timingMem = {};
   const timingWait = {};    // requests on their way, so two plays don't fetch the same timings twice
-  const fetchJSON = async (url, ms = 7000) => {
+  const fetchJSON = async (url, ms = 5000) => {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), ms);
     try {
@@ -379,6 +379,18 @@
   const sameSrc = (a, src) => !!src && a.src === new URL(src, location.href).href;
   const newCurrent = (resolve, reject, onWord, opts) => ({ resolve, reject, onWord, lastW: -2, lastP: 0, raf: 0, start: 0, end: null, seg: null, est: null, flow: !!opts.flow });
 
+  const STALL_MS = 9000;
+  /* "Loading the recitation…": shown only if starting takes more than a moment (slow mobile data) */
+  let loadTimer = null, loadEl = null;
+  function loading(on) {
+    clearTimeout(loadTimer);
+    if (on) {
+      loadTimer = setTimeout(() => {
+        if (!loadEl) { loadEl = document.createElement('div'); loadEl.id = 'audio-loading'; loadEl.setAttribute('role', 'status'); loadEl.textContent = 'Loading the recitation…'; document.body.append(loadEl); }
+        loadEl.classList.add('show');
+      }, 900);
+    } else if (loadEl) loadEl.classList.remove('show');
+  }
   function play(clips, onWord = null, opts = {}) {
     clearTimeout(holdTimer);
     const first = clips[0];
@@ -393,10 +405,18 @@
     return new Promise((resolve, reject) => {
       current = newCurrent(resolve, reject, onWord, opts);
       const mine = current;
-      let i = 0;
+      let i = 0, attempt = 0, stall = null;
+      // one source failing moves on to the next exactly once (its error and its play() rejection both report it),
+      // and a source that has not started after STALL_MS counts as failed: a host that never answers can't hang the player
+      const done = () => { clearTimeout(stall); loading(false); };
       const tryNext = () => {
-        if (current !== mine) return;
-        if (i >= clips.length) { current = null; reject(new Error('audio-unavailable')); return; }
+        if (current !== mine) { done(); return; }
+        if (i >= clips.length) { done(); current = null; reject(new Error('audio-unavailable')); return; }
+        const my = ++attempt;
+        const fail = () => { if (my !== attempt || current !== mine) return; clearTimeout(stall); tryNext(); };
+        clearTimeout(stall);
+        stall = setTimeout(fail, STALL_MS);
+        loading(true);
         const clip = clips[i++];
         Object.assign(mine, { start: clip.start || 0, end: clip.end != null ? clip.end : null, seg: clip.seg || null, est: clip.est || null });
         els.forEach(a => { a.onerror = null; });
@@ -405,19 +425,19 @@
         if (!sameSrc(audio, clip.src) && sameSrc(spare(), clip.src)) { audio = spare(); swapped = true; }
         else if (!sameSrc(audio, clip.src)) audio.src = clip.src;
         const el = audio;
-        el.onerror = () => { if (el === audio) tryNext(); };
+        el.onerror = () => { if (el === audio) fail(); };
         el.playbackRate = rate;
         const go = () => {
           if (current !== mine) return;
           try { if (Math.abs(el.currentTime - mine.start) > 0.05) el.currentTime = mine.start; } catch (e) { /* not seekable yet */ }
-          el.play().then(() => { mine.raf = requestAnimationFrame(track); }).catch(err => {
-            if (current !== mine) return;
+          el.play().then(() => { if (my === attempt) done(); mine.raf = requestAnimationFrame(track); }).catch(err => {
+            if (current !== mine || my !== attempt) return;
             if (err && err.name === 'NotAllowedError' && swapped) {
               // this phone won't start the second element: play it on the first one instead
-              swapped = false; audio = spare(); audio.src = clip.src; audio.playbackRate = rate; audio.onerror = () => tryNext();
-              audio.play().then(() => { mine.raf = requestAnimationFrame(track); }).catch(e2 => { if (current !== mine) return; current = null; reject(e2); });
-            } else if (err && err.name === 'NotAllowedError') { current = null; reject(err); }
-            else tryNext();
+              swapped = false; audio = spare(); audio.src = clip.src; audio.playbackRate = rate; audio.onerror = () => fail();
+              audio.play().then(() => { if (my === attempt) done(); mine.raf = requestAnimationFrame(track); }).catch(e2 => { if (current !== mine) return; done(); current = null; reject(e2); });
+            } else if (err && err.name === 'NotAllowedError') { done(); current = null; reject(err); }
+            else fail();
           });
         };
         if (mine.start && el.readyState < 1) el.addEventListener('loadedmetadata', go, { once: true }); else go();
@@ -428,6 +448,7 @@
 
   function stop() {
     clearTimeout(holdTimer);
+    loading(false);
     els.forEach(a => { a.onerror = null; if (!a.paused) a.pause(); });
     finish(false);
   }
@@ -454,7 +475,6 @@
       const ch = await chapterTimings(n, r.id);
       if (ch && ch.v[v]) clips.push({ src: ch.url, start: ch.v[v].start, end: ch.v[v].end, seg: ch.v[v].seg, est });
     }
-    if (r.id === 'husary') clips.push({ src: `https://verses.quran.com/Husary/mp3/${pad(n)}${pad(v)}.mp3`, est });
     return clips;
   }
 
@@ -511,7 +531,6 @@
       if (t && t[1] && t[1].url) clips.push({ src: t[1].url, start: t[1].start, end: t[1].end, seg: t[1].seg, est });
       if (r.everyayah) clips.push({ src: everyAyah(r, 1, 1), est });
       else { const ch = await chapterTimings(1, r.id); if (ch && ch.v[1]) clips.push({ src: ch.url, start: ch.v[1].start, end: ch.v[1].end, est }); }
-      if (r.id === 'husary') clips.push({ src: 'https://verses.quran.com/Husary/mp3/001001.mp3', est });
       const p = play(clips, onWord, opts);
       if (opts.next) Q.audio.ahead(opts.next[0], opts.next[1], reciterId, opts.continuous);
       return p;

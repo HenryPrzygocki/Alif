@@ -139,7 +139,13 @@
         fresh ? h('p', { class: 'small muted' }, 'No Arabic needed: every word has its transliteration and meaning. Free, no account; your progress stays on this device.') : null];
     }
 
-    Q.quran.loadIndex().then(draw).catch(() => hero.replaceChildren(h('p', { class: 'empty' }, 'Surahs load when the site is opened from its web address.')));
+    const tryIndex = () => Q.quran.loadIndex().then(draw).catch(() => {
+      // usually the connection: say so, and try again when it is back
+      hero.replaceChildren(h('p', { class: 'empty' }, navigator.onLine ? 'Could not load the surah list. ' : 'You are offline. '),
+        h('button', { class: 'btn', type: 'button', onclick: tryIndex }, 'Try again'));
+      window.addEventListener('online', () => { if (alive) tryIndex(); }, { once: true });
+    });
+    tryIndex();
     return () => { alive = false; document.querySelectorAll('dialog.known-sheet').forEach(d => d.remove()); };
   };
   /* where you stopped reading the Quran (filled in once the surah list has loaded) */

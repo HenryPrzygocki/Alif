@@ -13,10 +13,17 @@
   /* ---------------- shared pieces ---------------- */
 
   function loading(root, text) { root.replaceChildren(h('div', { class: 'page' }, h('p', { class: 'empty' }, text || 'Loading…'))); }
+  /* the surah text could not be fetched: almost always the connection. Try again, by hand or when it is back */
   function failed(root, err) {
+    const fromDisk = location.protocol === 'file:';
+    const retry = () => { window.removeEventListener('online', retry); if (root.isConnected) Q.go((location.hash || '#today').slice(1)); };
+    if (!fromDisk) window.addEventListener('online', retry);
     root.replaceChildren(h('div', { class: 'page' }, h('div', { class: 'card stack' },
-      h('h2', null, 'Could not load the surah data'),
-      h('p', { class: 'muted' }, 'Open the site from its web address (GitHub Pages) or a local server; browsers block these files when a page is opened straight from disk. ' + (err && err.message ? '(' + err.message + ')' : '')))));
+      h('h2', null, fromDisk ? 'Could not load the surah data' : navigator.onLine ? 'Could not load this surah' : 'You are offline'),
+      h('p', { class: 'muted' }, fromDisk
+        ? 'Open the site from its web address (GitHub Pages) or a local server; browsers block these files when a page is opened straight from disk.'
+        : navigator.onLine ? 'The connection may be slow or interrupted. Surahs you have opened before still work.' : 'This surah loads once you are back online (it will try again by itself). Surahs you have opened before still work.'),
+      fromDisk ? null : h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'button', onclick: retry }, 'Try again')))));
   }
 
   /* a run of steps that can be cancelled (playing, pausing for your turn…) */
@@ -460,7 +467,7 @@
     let alive = true;
     let cleanup = [];
     Promise.all([Q.quran.loadIndex(), Q.quran.load(n)])
-      .then(([, doc]) => prefs().tajweed ? Q.quran.tajweed(n).catch(() => doc) : doc)
+      .then(([, doc]) => prefs().tajweed ? Q.quran.tajweed(n).catch(() => { Q.toast('Tajweed colours could not load: showing the plain text.'); return doc; }) : doc)
       .then(doc => { if (alive) build(doc); }).catch(e => alive && failed(root, e));
 
     function build(doc) {

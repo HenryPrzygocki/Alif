@@ -1439,3 +1439,11 @@ dialog.sheet::backdrop { background: rgba(10, 25, 20, .45); }
 .rec-dot { width: 9px; height: 9px; border-radius: 50%; background: currentColor; animation: rec-pulse 1s ease-in-out infinite; }
 @keyframes rec-pulse { 50% { opacity: .25; } }
 @media (prefers-reduced-motion: reduce) { .rec-dot { animation: none; } }
+/* slow mobile data: the recitation is on its way */
+#audio-loading {
+  position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top, 0px)); transform: translate(-50%, -20px); z-index: 59;
+  background: var(--ink); color: var(--sheet); padding: 7px 14px; border-radius: 999px; font-size: 13.5px; font-weight: 600;
+  opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s;
+}
+#audio-loading.show { opacity: .92; transform: translate(-50%, 0); }
+@media (min-width: 761px) { #audio-loading { top: auto; bottom: 24px; transform: translate(-50%, 20px); } #audio-loading.show { transform: translate(-50%, 0); } }
