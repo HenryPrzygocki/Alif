@@ -494,7 +494,7 @@ kbd.key {
 }
 .mt .ar { font-size: 36px; line-height: 1.5; }
 .mt .p { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.mt .c { font-size: 10.5px; opacity: .8; }
+.mt .c { font-size: 11px; color: var(--ink-2); }
 .mt.l0 { background: transparent; border: 1px dashed var(--line); color: var(--ink-3); }
 .mt.l1 { background: var(--m1); color: var(--ink); }
 .mt.l2 { background: var(--m2); color: var(--ink); }
@@ -1010,7 +1010,7 @@ hr.soft { border: 0; border-top: 1px dashed var(--line); margin: 6px 0; width: 1
   .lbl-long { display: none; }
   .lbl-short { display: inline; }
   .practice-page .page-head { margin-bottom: 12px; }
-  .practice-page .page-head h1 { display: none; }
+  .practice-page .page-head h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }   /* still a heading for screen readers */
   .practice-page .stage-top { gap: 6px 10px; }
   .practice-page .stage-top .eyebrow, .practice-page .stage-top .tag:not(.streak) { display: none; }
   .practice-page .stage-top > .row:first-child:not(:has(.streak)) { display: none; }

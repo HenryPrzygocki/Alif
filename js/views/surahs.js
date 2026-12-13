@@ -944,6 +944,12 @@
 
   function learnTab(doc, body, setRun, keepState, onProgress) {
     const n = doc.n, count = doc.verses.length;
+    // after a reload, come back to the same verse, step and round (not just the verse)
+    if (!learnState[n]) {
+      const at = Q.storage.get('huruf.learnAt', null);
+      if (at && at.n === n && at.v >= 1 && at.v <= count && Date.now() - at.t < 12 * 3600000 && ['listen', 'recall', 'connect'].includes(at.step))
+        learnState[n] = { v: at.v, step: at.step, level: at.level || 1, heard: 0, touched: true };
+    }
     const st = learnState[n] || (learnState[n] = { v: firstUnlearned(), step: 'listen', level: 1, heard: 0 });
     if (!keepState && !st.touched) Object.assign(st, { v: firstUnlearned(), step: 'listen', level: 1, heard: 0 });
     let run = null;
@@ -1002,6 +1008,7 @@
     }
 
     function draw() {
+      if (st.step !== 'done') Q.storage.set('huruf.learnAt', { n, v: st.v, step: st.step, level: st.level, t: Date.now() });
       picker.replaceChildren(h('span', { class: 'small muted' }, 'Verse'), ...doc.verses.map(verse => {
         const s = store().qStatus(verse.key);
         return h('button', { type: 'button', class: 'vdot ' + s + (verse.n === st.v && st.step !== 'done' ? ' on' : ''), title: `Verse ${verse.n}: ${s}`, 'aria-label': `Verse ${verse.n}, ${s}`, onclick: () => go(verse.n, 'listen') }, verse.n);
