@@ -30,7 +30,7 @@
 /* ﷺ drawn properly inside English text (system fonts squeeze it into a blob) */
 @font-face {
   font-family: 'Salawat';
-  src: url('../fonts/indopak-nastaleeq.woff2') format('woff2');
+  src: url('../fonts/salawat.woff2') format('woff2');   /* just ﷺ, cut from the Indo-Pak font */
   unicode-range: U+FDFA;
   size-adjust: 112%;
 }
