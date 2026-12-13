@@ -1447,3 +1447,15 @@ dialog.sheet::backdrop { background: rgba(10, 25, 20, .45); }
 }
 #audio-loading.show { opacity: .92; transform: translate(-50%, 0); }
 @media (min-width: 761px) { #audio-loading { top: auto; bottom: 24px; transform: translate(-50%, 20px); } #audio-loading.show { transform: translate(-50%, 0); } }
+/* phones: a slimmer sticky bar in Memorize, so more of the verse stays in view */
+@media (max-width: 760px) {
+  .laction { padding: 7px 16px 8px; gap: 4px; }
+  .laction-hint { font-size: 13px; line-height: 1.3; }
+  .laction > .row > .btn.lg, .laction > .row > .btn { padding-top: 10px; padding-bottom: 10px; }
+  .laction-status .rep-count { gap: 6px; }
+}
+@media (max-width: 760px) {
+  .laction .lbl-more { display: none; }
+  .laction > .row:has(> .btn.lg) { flex-wrap: nowrap; }
+  .laction > .row > .btn:not(.lg) { flex: 0 0 auto; }
+}

@@ -266,7 +266,7 @@
       h('section', { class: 'card stack' }, h('div', { class: 'card-head' }, h('h2', null, 'Letters: last 30 days')), trends),
       h('section', { class: 'card stack' },
         h('div', { class: 'card-head' }, h('h2', null, 'Every letter'), legend),
-        h('p', { class: 'small muted' }, 'Based on your last 12 tries of each letter. A letter needs a few reads before it can count as solid. Click one to open it.'),
+        h('p', { class: 'small muted' }, 'Based on your last 12 tries of each letter. A letter needs a few reads before it can count as solid. Tap one to open it.'),
         mastery),
       h('div', { class: 'grid cols-2' },
         h('section', { class: 'card' }, h('div', { class: 'card-head' }, h('h2', null, 'Mix-ups')), confEl),

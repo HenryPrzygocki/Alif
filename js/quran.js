@@ -355,8 +355,23 @@
   }
   ['pointerdown', 'touchend', 'keydown'].forEach(t => document.addEventListener(t, unlock, true));
 
+  /* playing but not moving (a stream that froze on weak data): nudge it once, then give up on this source */
+  const FROZEN_MS = 7000;
+  function watchFrozen(c) {
+    const now = Date.now(), ct = audio.currentTime;
+    if (audio.paused || ct !== c.lastCT) { c.lastCT = ct; c.movedAt = now; return false; }
+    if (now - (c.movedAt || now) < FROZEN_MS) return false;
+    if (!c.nudged) { c.nudged = true; c.movedAt = now; try { audio.currentTime = ct + 0.01; } catch (e) { /* */ } return false; }
+    if (c.onStall) { const f = c.onStall; c.onStall = null; f(); return true; }
+    current = null; cancelAnimationFrame(c.raf);
+    try { audio.pause(); } catch (e) { /* */ }
+    if (c.onWord) c.onWord(-1, 0);
+    c.reject(new Error('audio-unavailable'));
+    return true;
+  }
   function track() {
     if (!current) return;
+    if (watchFrozen(current)) return;
     const t = audio.currentTime * 1000;
     if (current.end != null && audio.currentTime >= current.end) { endClip(); return; }
     let seg = current.seg;
@@ -421,7 +436,7 @@
         stall = setTimeout(fail, STALL_MS);
         loading(true);
         const clip = clips[i++];
-        Object.assign(mine, { start: clip.start || 0, end: clip.end != null ? clip.end : null, seg: clip.seg || null, est: clip.est || null });
+        Object.assign(mine, { start: clip.start || 0, end: clip.end != null ? clip.end : null, seg: clip.seg || null, est: clip.est || null, movedAt: Date.now(), lastCT: -1, nudged: false });
         els.forEach(a => { a.onerror = null; });
         // the next verse was loaded ahead on the other element: switch to it
         let swapped = false;
@@ -434,7 +449,7 @@
         const go = () => {
           if (current !== mine) return;
           try { if (Math.abs(el.currentTime - mine.start) > 0.05) el.currentTime = mine.start; } catch (e) { /* not seekable yet */ }
-          el.play().then(() => { if (my === attempt) done(); mine.raf = requestAnimationFrame(track); }).catch(err => {
+          el.play().then(() => { if (my === attempt) { done(); mine.onStall = () => { if (current === mine) { mine.nudged = false; fail(); } }; } mine.raf = requestAnimationFrame(track); }).catch(err => {
             if (current !== mine || my !== attempt) return;
             if (err && err.name === 'NotAllowedError' && swapped) {
               // this phone won't start the second element: play it on the first one instead

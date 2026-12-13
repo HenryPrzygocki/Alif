@@ -365,7 +365,19 @@
     const ls = lesson(book, p);
     return pageFor(ls);
   }
+  /* a page is the same every time you open it, like the printed page: reading it again means the same rows.
+     The rows are drawn with a random generator seeded by the book and page. */
+  function seeded(seed) {
+    let t = seed >>> 0;
+    return () => { t += 0x6D2B79F5; let r = Math.imul(t ^ (t >>> 15), 1 | t); r ^= r + Math.imul(r ^ (r >>> 7), 61 | r); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; };
+  }
   async function pageFor(lesson) {
+    await Promise.all([load().catch(() => null), Q.words.load().catch(() => null)]);   // nothing left to wait for while seeded
+    const real = Math.random;
+    Math.random = seeded(lesson.book * 1000 + lesson.page);
+    try { return await pageRows(lesson); } finally { Math.random = real; }
+  }
+  async function pageRows(lesson) {
     const per = lesson.kind === 'verses' ? 1 : lesson.kind === 'phrases' || (lesson.kind === 'mix' && lesson.book >= 5) ? 2 : lesson.kind === 'pairs' ? 2 : lesson.kind === 'names' ? 5 : 3;
     const nRows = lesson.kind === 'verses' ? 0 : lesson.kind === 'names' ? 6 : lesson.kind === 'pairs' ? 7 : 6;
     let list = await items(lesson, lesson.kind === 'verses' ? 0 : nRows * per);

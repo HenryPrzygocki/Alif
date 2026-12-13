@@ -40,7 +40,7 @@
 
     const head = h('div', { class: 'page-head learn-head' },
       h('div', null,
-        h('p', { class: 'hello-line' }, h('span', { class: 'ar' }, 'السَّلَامُ عَلَيْكُمْ'), ' As-salāmu ʿalaykum'),
+        h('p', { class: 'hello-line' }, h('span', { class: 'ar' }, 'السَّلَامُ عَلَيْكُمْ'), Q.SCHEME === 'pt' ? ' As-salámu ʿalaikum' : ' As-salāmu ʿalaykum'),
         h('h1', null, 'Learn a surah')));
 
     const hero = h('section', { class: 'card hero' }, h('p', { class: 'empty' }, 'Loading…'));

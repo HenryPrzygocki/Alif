@@ -1196,7 +1196,7 @@
         h('p', { class: 'muted' }, checked ? 'How did it go?' : 'Say the whole verse out loud. Tap a hidden word if you need a peek.'),
         checked
           ? h('div', { class: 'row' },
-            h('button', { class: 'btn', type: 'button', onclick: () => { stopRun(); checked = false; peek = new Set(); draw(); } }, 'Not yet, try again'),
+            h('button', { class: 'btn', type: 'button', onclick: () => { stopRun(); checked = false; peek = new Set(); draw(); } }, 'Not yet', h('span', { class: 'lbl-more' }, ', try again')),
             h('button', { class: 'btn primary lg', type: 'button', onclick: () => {
               stopRun();   // the reciter must not read out the answer of the next round
               if (st.level < 3) { st.level++; checked = false; peek = new Set(); draw(); return; }
@@ -1205,7 +1205,7 @@
               st.level = 1;
               Q.toast(v < count ? `Verse ${v} memorized` : `Verse ${v} memorized: that was the last one`);
               if (v > 1) go(v, 'connect'); else if (v < count) go(v + 1, 'listen'); else go(v, 'done');
-            } }, st.level < 3 ? 'I said it right: hide more' : 'I said it right', h('kbd', null, 'Space')))
+            } }, 'I said it right', st.level < 3 ? h('span', { class: 'lbl-more' }, ': hide more') : null, h('kbd', null, 'Space')))
           : h('div', { class: 'row' },
             h('button', { class: 'btn primary lg', type: 'button', onclick: () => { checked = true; draw(); playVerses(v, v); } }, 'Check: show and play', h('kbd', null, 'Space')),
             h('button', { class: 'btn ghost', type: 'button', onclick: () => go(v, 'listen') }, '← Listen again')),
@@ -1227,7 +1227,7 @@
         h('p', { class: 'muted' }, checked ? 'Did you get them all, in order?' : `Say verses ${from} to ${v} in one go, from memory.`),
         checked
           ? h('div', { class: 'row' },
-            h('button', { class: 'btn', type: 'button', onclick: () => { stopRun(); checked = false; peek = new Set(); draw(); } }, 'Not yet, try again'),
+            h('button', { class: 'btn', type: 'button', onclick: () => { stopRun(); checked = false; peek = new Set(); draw(); } }, 'Not yet', h('span', { class: 'lbl-more' }, ', try again')),
             h('button', { class: 'btn primary lg', type: 'button', onclick: () => { stopRun(); if (v < count) go(v + 1, 'listen'); else go(v, 'done'); } }, v < count ? `Yes. On to verse ${v + 1} →` : 'Yes. Finish', h('kbd', null, 'Space')))
           : h('div', { class: 'row' },
             h('button', { class: 'btn primary lg', type: 'button', onclick: () => { checked = true; draw(); playVerses(from, v); } }, 'Check: show and play', h('kbd', null, 'Space'))),
@@ -1372,7 +1372,7 @@
           pool.append(btn);
         });
         show(
-          h('div', { class: 'stage-top' }, h('span', { class: 'eyebrow' }, `Put the words in order · ${at + 1} of ${list.length}`), h('button', { class: 'btn ghost sm', type: 'button', onclick: menu }, 'End test')),
+          h('div', { class: 'stage-top' }, h('span', { class: 'eyebrow' }, `Put the words in order · ${at + 1} of ${list.length}`), h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { stopRun(); total ? done() : menu(); } }, 'End test')),
           h('div', { class: 'frame lstage' },
             h('div', { class: 'row' }, verseBadge(v, { tabindex: -1 }), h('span', { class: 'small muted' }, p.trans ? Q.quran.translation(verse) : '')),
             answer, h('hr', { class: 'soft' }), pool, fb));
@@ -1453,18 +1453,19 @@
           return btn;
         }));
         show(
-          h('div', { class: 'stage-top' }, h('span', { class: 'eyebrow' }, `What comes next? · ${k + 1} of ${order.length}`), h('button', { class: 'btn ghost sm', type: 'button', onclick: menu }, 'End test')),
+          h('div', { class: 'stage-top' }, h('span', { class: 'eyebrow' }, `What comes next? · ${k + 1} of ${order.length}`), h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { stopRun(); const asked = k + (grid.querySelector('.right') ? 1 : 0); asked ? done(asked) : menu(); } }, 'End test')),
           h('div', { class: 'frame lstage' },
             h('div', { class: 'eyebrow' }, `After verse ${v}…`),
             h('div', { class: 'qverse' }, verseBadge(v, { tabindex: -1 }), h('div', { class: 'qverse-main' }, wordLine(doc, v, { size: 'lg', meaning: false }))),
             h('div', { class: 'eyebrow' }, `…verse ${target} begins with`),
             grid, fb));
       }
-      function done() {
-        const score = order.length ? right / order.length : 0;
+      // asked: how many were answered when you ended early (all of them otherwise)
+      function done(asked = order.length) {
+        const score = asked ? right / asked : 0;
         saveScore('next', score);
         show(h('div', { class: 'frame lstage' }, h('div', { class: 'summary' },
-          h('div', { class: 'big num' }, Q.pct(score)), h('p', null, `${right} of ${order.length} right`))),
+          h('div', { class: 'big num' }, Q.pct(score)), h('p', null, `${right} of ${asked} right`))),
           h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onclick: menu }, 'Back to tests'), h('button', { class: 'btn primary', type: 'button', onclick: nextRun }, 'Again')));
       }
       draw();
