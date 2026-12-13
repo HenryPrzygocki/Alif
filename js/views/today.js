@@ -53,7 +53,13 @@
       Q.store.remindOn() ? h('a', { href: '#review' }, h('b', null, 'Revise'), h('span', { class: 'small muted' }, 'Recite surahs you know')) : null,
       h('a', { href: '#progress' }, h('b', null, 'Your progress'), h('span', { class: 'small muted' }, 'Surahs, verses and streak')));
 
-    root.append(h('div', { class: 'page learn-page' }, head, hero, shelf, upNext, tools));
+    // revision reminders on and surahs waiting: say so here, where the Learn badge points
+    const due = Q.store.qReviseList();
+    const revise = due.length ? h('section', { class: 'card review-cta has-due slim' },
+      h('b', null, `${due.length} ${due.length === 1 ? 'surah' : 'surahs'} to revise`),
+      h('a', { class: 'btn sm', href: '#review' }, 'Revise')) : null;
+
+    root.append(h('div', { class: 'page learn-page' }, head, revise, hero, shelf, upNext, tools));
 
     const lib = () => Q.surahLib;
     const sumOf = m => Q.store.qSummary(m.n, m.verses);
