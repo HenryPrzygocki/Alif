@@ -1105,8 +1105,9 @@
         h('p', { class: 'muted' }, checked ? 'How did it go?' : 'Say the whole verse out loud. Tap a hidden word if you need a peek.'),
         checked
           ? h('div', { class: 'row' },
-            h('button', { class: 'btn', type: 'button', onclick: () => { checked = false; peek = new Set(); draw(); } }, 'Not yet, try again'),
+            h('button', { class: 'btn', type: 'button', onclick: () => { stopRun(); checked = false; peek = new Set(); draw(); } }, 'Not yet, try again'),
             h('button', { class: 'btn primary lg', type: 'button', onclick: () => {
+              stopRun();   // the reciter must not read out the answer of the next round
               if (st.level < 3) { st.level++; checked = false; peek = new Set(); draw(); return; }
               store().qLearned(doc.verses[v - 1].key);
               if (onProgress) onProgress();
@@ -1132,11 +1133,11 @@
           type: 'button', 'aria-pressed': String((prefs().join === 'all' ? 'all' : 'prev') === id), onclick: () => { store().setQPref('join', id); checked = false; peek = new Set(); draw(); },
         }, label)))) : null;
       setControls(
-        h('p', { class: 'muted' }, checked ? 'Did you get them all, in order?' : `Say verses ${from} to ${v} in one go, from memory. Only the first letter of each verse is shown.`),
+        h('p', { class: 'muted' }, checked ? 'Did you get them all, in order?' : `Say verses ${from} to ${v} in one go, from memory.`),
         checked
           ? h('div', { class: 'row' },
-            h('button', { class: 'btn', type: 'button', onclick: () => { checked = false; peek = new Set(); draw(); } }, 'Not yet, try again'),
-            h('button', { class: 'btn primary lg', type: 'button', onclick: () => { if (v < count) go(v + 1, 'listen'); else go(v, 'done'); } }, v < count ? `Yes. On to verse ${v + 1} →` : 'Yes. Finish', h('kbd', null, 'Space')))
+            h('button', { class: 'btn', type: 'button', onclick: () => { stopRun(); checked = false; peek = new Set(); draw(); } }, 'Not yet, try again'),
+            h('button', { class: 'btn primary lg', type: 'button', onclick: () => { stopRun(); if (v < count) go(v + 1, 'listen'); else go(v, 'done'); } }, v < count ? `Yes. On to verse ${v + 1} →` : 'Yes. Finish', h('kbd', null, 'Space')))
           : h('div', { class: 'row' },
             h('button', { class: 'btn primary lg', type: 'button', onclick: () => { checked = true; draw(); playVerses(from, v); } }, 'Check: show and play', h('kbd', null, 'Space'))),
         checked ? null : joinSeg);
@@ -1201,21 +1202,36 @@
     }
     const scores = store().state.quran.tests || (store().state.quran.tests = {});
     let redrawActive = null;
+    // half-way through a surah, test what you have learned (or choose the whole surah)
+    const learnedVs = () => doc.verses.filter(v => store().qStatus(v.key) !== 'new').map(v => v.n);
+    let scope = null;
+    const partial = () => { const l = learnedVs().length; return l > 0 && l < count; };
+    const vs = () => scope === 'learned' && partial() ? learnedVs() : doc.verses.map(v => v.n);
+    const nextQs = () => { const set = new Set(vs()); return vs().filter(v => v < count && set.has(v + 1)); };
 
     function menu() {
       stopRun();
       redrawActive = null;
       mode = null;
       const best = scores[n] || {};
+      if (scope == null) scope = partial() ? 'learned' : 'all';
+      const lv = learnedVs();
+      const span = lv.length && lv[lv.length - 1] - lv[0] + 1 === lv.length ? (lv.length === 1 ? `verse ${lv[0]}` : `verses ${lv[0]}–${lv[lv.length - 1]}`) : `${lv.length} verses`;
+      const scopeSeg = partial() ? h('div', { class: 'field test-scope' }, h('span', { class: 'label' }, 'Test'),
+        h('div', { class: 'seg' }, [['learned', 'What I’ve learned · ' + span], ['all', 'Whole surah']].map(([id, label]) => h('button', {
+          type: 'button', 'aria-pressed': String(scope === id), onclick: () => { scope = id; menu(); },
+        }, label)))) : null;
+      const noNext = nextQs().length === 0;
       const card = (id, title, who, desc, disabled) => h('button', { type: 'button', class: 'tcard', disabled, onclick: () => start(id) },
         h('span', { class: 'qchip ' + (who === 'auto' ? 'auto' : '') }, who === 'auto' ? 'Checked for you' : 'You check'),
         h('b', null, title), h('span', { class: 'small muted' }, desc),
         best[id] ? h('span', { class: 'small' }, `Last time: ${Q.pct(best[id].score)} · ${Q.fmtDate(new Date(best[id].t), { month: 'short', day: 'numeric' })}`) : null);
       show(
+        scopeSeg,
         h('div', { class: 'tcards' },
           card('recall', 'Say it from memory', 'self', 'Each verse starts hidden. Say it, reveal it, be honest.'),
           card('order', 'Put the words in order', 'auto', 'The words of each verse are shuffled. Tap them in the right order.'),
-          card('next', 'What comes next?', 'auto', count < 3 ? 'Needs a surah with at least 3 verses.' : 'You see one verse. Pick how the next one starts.', count < 3)));
+          card('next', 'What comes next?', 'auto', count < 3 ? 'Needs a surah with at least 3 verses.' : noNext ? 'Needs two verses in a row that you have learned.' : 'You see one verse. Pick how the next one starts.', count < 3 || noNext)));
     }
 
     function saveScore(id, score) {
@@ -1225,7 +1241,7 @@
 
     function start(id) {
       mode = id;
-      if (id === 'recall') { const sess = recallRun(doc.verses.map(v => v.key), body, setRun, r => { run = r; }, res => { saveScore('recall', res.score); onProgress(); }, menu); redrawActive = sess.redraw; }
+      if (id === 'recall') { const sess = recallRun(vs().map(v => n + ':' + v), body, setRun, r => { run = r; }, res => { saveScore('recall', res.score); onProgress(); }, menu); redrawActive = sess.redraw; }
       if (id === 'recall' && window.innerWidth <= 760) requestAnimationFrame(() => body.scrollIntoView({ block: 'start', behavior: 'smooth' }));
       else if (id === 'order') orderRun();
       else nextRun();
@@ -1233,7 +1249,8 @@
 
     /* word order */
     function orderRun() {
-      let v = 1, errors = 0, total = 0, perfect = 0;
+      const list = vs();
+      let at = 0, v = list[0], errors = 0, total = 0, perfect = 0;
       const p = prefs();
       function draw() {
         const verse = doc.verses[v - 1];
@@ -1264,7 +1281,7 @@
           pool.append(btn);
         });
         show(
-          h('div', { class: 'stage-top' }, h('span', { class: 'eyebrow' }, `Put the words in order · verse ${v} of ${count}`), h('button', { class: 'btn ghost sm', type: 'button', onclick: menu }, 'End test')),
+          h('div', { class: 'stage-top' }, h('span', { class: 'eyebrow' }, `Put the words in order · ${at + 1} of ${list.length}`), h('button', { class: 'btn ghost sm', type: 'button', onclick: menu }, 'End test')),
           h('div', { class: 'frame lstage' },
             h('div', { class: 'row' }, verseBadge(v, { tabindex: -1 }), h('span', { class: 'small muted' }, p.trans ? Q.quran.translation(verse) : '')),
             answer, h('hr', { class: 'soft' }), pool, fb));
@@ -1273,7 +1290,7 @@
           if (!m) perfect++;
           fb.className = 'feedback good';
           fb.textContent = m ? `Done, with ${m} ${m === 1 ? 'slip' : 'slips'}` : 'Perfect';
-          store().qGrade(verse.key, m === 0 ? 'good' : m <= 2 ? 'hard' : 'again');
+          if (store().qStatus(verse.key) !== 'new') store().qGrade(verse.key, m === 0 ? 'good' : m <= 2 ? 'hard' : 'again');
           onProgress();
           const tok = makeRun(); stopRun(); run = tok; setRun(tok);
           answer.setAttribute('data-verse', v);
@@ -1282,8 +1299,10 @@
             line.querySelectorAll('.qw.now').forEach(x => { if (x !== el) x.classList.remove('now'); });
             if (el) { el.classList.add('now'); el.style.setProperty('--p', p.toFixed(3)); }
           }).catch(audioProblem);
-          body.querySelector('.frame').append(h('div', { class: 'row', style: { justifyContent: 'flex-end' } },
-            h('button', { class: 'btn primary lg', type: 'button', onclick: () => { stopRun(); if (v < count) { v++; draw(); } else done(); } }, v < count ? 'Next verse' : 'See result', h('kbd', null, 'Space'))));
+          const nextRow = h('div', { class: 'row test-next' },
+            h('button', { class: 'btn primary lg', type: 'button', onclick: () => { stopRun(); if (at < list.length - 1) { v = list[++at]; draw(); } else done(); } }, at < list.length - 1 ? 'Next verse' : 'See result', h('kbd', null, 'Space')));
+          body.append(nextRow);
+          nextRow.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
         }
       }
       function done() {
@@ -1299,7 +1318,7 @@
     /* what comes next */
     function nextRun() {
       const p = prefs();
-      const order = Q.shuffle(doc.verses.slice(0, -1).map(v => v.n));
+      const order = Q.shuffle(nextQs());
       let k = 0, right = 0;
       const opening = (v) => {
         const verse = doc.verses[v - 1];
@@ -1332,9 +1351,9 @@
             store()._day().q = (store()._day().q || 0) + 1; store().save();
             const tok = makeRun(); stopRun(); run = tok; setRun(tok);
             Q.audio.verse(n, target, prefs().reciter).catch(audioProblem);
-            const nextRow = h('div', { class: 'row', style: { justifyContent: 'flex-end' } },
+            const nextRow = h('div', { class: 'row test-next' },
               h('button', { class: 'btn primary lg', type: 'button', onclick: () => { stopRun(); k++; k < order.length ? draw() : done(); } }, k + 1 < order.length ? 'Next' : 'See result', h('kbd', null, 'Space')));
-            body.querySelector('.frame').append(nextRow);
+            body.append(nextRow);
             nextRow.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
           } },
             h('span', { class: 'idx' }, i + 1),
@@ -1406,7 +1425,7 @@
           revealed && prefs().trans ? h('p', { class: 'qtrans' }, Q.quran.translation(verse)) : null));
       const grade = g => {
         stopRun();
-        store().qGrade(key, g);
+        if (store().qStatus(key) !== 'new') store().qGrade(key, g);   // a test never marks a verse you have not learned yet
         if (g === 'again') { missed++; if (!requeued.has(key)) { requeued.add(key); queue.push(key); } }
         else if (g === 'hard') shaky++; else got++;
         i++; revealed = false;

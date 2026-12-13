@@ -16,6 +16,8 @@
         else el.setAttribute(k, v === true ? '' : v);
       }
     }
+    // a key hint inside a button ("Space") is for sighted keyboard users, not part of the button's name
+    if (tag === 'kbd' && !(attrs && /\bkey\b/.test(attrs.class || ''))) el.setAttribute('aria-hidden', 'true');
     appendKids(el, kids);
     return el;
   };

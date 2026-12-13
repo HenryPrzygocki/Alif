@@ -122,14 +122,14 @@
         h('div', { class: 'hero-title' }, h('h2', null, m.name), h('span', { class: 'ar sname' }, m.ar)),
         h('p', { class: 'muted' }, `${Q.quran.metaName(m)} · ${m.verses} verses`, info.about ? ' · ' + info.about : ''),
         info.why ? h('p', { class: 'sugg-why' }, info.why) : null,
-        fresh ? h('ol', { class: 'hero-steps' },
-          h('li', null, h('b', null, 'Listen and repeat'), h('span', null, 'one verse at a time, after the reciter')),
-          h('li', null, h('b', null, 'Say it from memory'), h('span', null, 'as the words hide, round by round')),
-          h('li', null, h('b', null, 'Join it up'), h('span', null, 'to the verses before, until the surah is whole'))) : null,
         h('div', { class: 'row' },
           h('a', { class: 'btn primary lg', href: '#surah-' + m.n, onclick: open(m.n, 'learn') }, 'Start memorizing'),
           h('a', { class: 'btn', href: '#surah-' + m.n, onclick: open(m.n, 'listen') }, 'Listen first'),
           fresh ? h('button', { class: 'btn ghost', type: 'button', onclick: () => Q.surahLib.knownPicker(index, () => draw(index)) }, 'I already know some surahs') : null),
+        fresh ? h('div', { class: 'hero-how' }, h('span', { class: 'eyebrow' }, 'How it works'), h('ol', { class: 'hero-steps' },
+          h('li', null, h('b', null, 'Listen and repeat'), h('span', null, 'one verse at a time, after the reciter')),
+          h('li', null, h('b', null, 'Say it from memory'), h('span', null, 'as the words hide, round by round')),
+          h('li', null, h('b', null, 'Join it up'), h('span', null, 'to the verses before, until the surah is whole')))) : null,
         fresh ? h('p', { class: 'small muted' }, 'No Arabic needed: every word has its transliteration and meaning. Free, no account; your progress stays on this device.') : null];
     }
 

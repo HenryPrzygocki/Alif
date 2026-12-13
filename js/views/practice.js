@@ -133,6 +133,8 @@
       store.setPractice('showSetup', !cfg.showSetup);
       layout.classList.toggle('focus', !cfg.showSetup);
       if (session && session.over) renderSummaryTop(); else if (round) renderTop();
+      // phones: the settings open off screen otherwise, so the button seemed to do nothing
+      if (cfg.showSetup && window.innerWidth <= 760) requestAnimationFrame(() => setupEl.scrollIntoView({ behavior: 'smooth', block: 'start' }));
     }
 
     /* ---------------- pool & generation ---------------- */
@@ -712,7 +714,7 @@
       const missed = state === 'done' && session.iqWrong[r].has(k);
       if (state === 'now' && round.revealed) {
         below = h('span', { class: 'iq-chips', dir: 'ltr' }, round.units.map((u, i) => (u.k === k
-          ? h('button', { type: 'button', class: 'syl' + (u.wrong ? ' wrong' : ''), 'aria-label': `${u.text}: ${u.wrong ? 'marked wrong' : 'marked right'}`, onclick: () => toggleUnit(i) }, h('b', null, u.text))
+          ? h('button', { type: 'button', class: 'syl' + (u.wrong ? ' wrong' : ''), 'aria-label': u.text, 'aria-pressed': String(!!u.wrong), title: 'Tap if you read it wrong', onclick: () => toggleUnit(i) }, h('b', null, u.text))
           : null)));
       } else if (state === 'done') {
         below = h('span', { class: 'iq-tr' }, it.text);
@@ -911,7 +913,7 @@
       } else if (round.kind === 'iqrow' && !round.revealed) {
         main = h('button', { class: 'btn primary lg', type: 'button', onclick: reveal }, 'Check the row', h('kbd', null, 'Space'));
         hint = [h('span', null, `Row ${round.r + 1} of ${session.total}: read it out loud, from the right.`)];
-        extra = h('button', { class: 'btn ghost', type: 'button', title: 'Reading it well? Go on without finishing this page', onclick: () => { finishSession(false); stepPage(1); } }, 'Skip to next page');
+        extra = h('button', { class: 'btn ghost', type: 'button', title: 'Reading it well? Go on without finishing this page', onclick: () => { const was = [iqBook(), iqPage()]; finishSession(false); stepPage(1); Q.toast(`Now on Iqra ${iqBook()}, page ${iqPage()}`, { label: 'Back', fn: () => setIq(was[0], was[1]) }); } }, 'Skip to next page');
       } else if (round.kind === 'iqrow') {
         const wrongN = round.units.filter(u => u.wrong).length;
         const lastRow = round.r >= session.total - 1;

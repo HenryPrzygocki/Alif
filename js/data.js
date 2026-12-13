@@ -140,31 +140,32 @@
 
   /* ---------- Transliteration schemes ----------
      'en' = English-style (ba, kha, ṣa). 'pt' = Brazilian Portuguese, Iqra style:
-     heavy letters take "ó" with fatḥa (só, dó, tó, rhó, ró), light ones "á" (sá, chá, zá).
-     With kasra/ḍamma the heavy ص ض ط ظ keep a dot (ṣi, ḍu) so they stay distinct from س د ت ذ.
+     an accent always means a LONG vowel (bá = بَا), as in the Iqra pages and the Quran text.
+     Short fatḥa is "a" on light letters (sa, cha) and "o" on heavy ones (ṣo, ḍo, ṭo, rho, ro);
+     the heavy ص ض ط ظ keep a dot (ṣo, ḍi) so they stay distinct from س د ت ذ.
      c = consonant · ci = consonant with kasra/ḍamma (if different) · o = fatḥa sounds "ó" */
   Q.PT = {
-    alif:  { name: 'Álif', c: '', tip: 'Um "assento" silencioso. Carrega a hamza (أ) ou alonga a vogal antes dela (bá vira báá). No Iqra 1, أَ se lê simplesmente "á".' },
+    alif:  { name: 'Álif', c: '', tip: 'Um "assento" silencioso. Carrega a hamza (أ) ou alonga a vogal antes dela (ba vira bá, com acento: som longo). No Iqra 1, أَ se lê simplesmente "a".' },
     baa:   { name: 'Bá', c: 'b', tip: 'Como o b de "bala". Um ponto embaixo.' },
     taa:   { name: 'Tá', c: 't', tip: 'Um t leve, como em "tatu". Com kasra é um "ti" seco, como em Portugal, nunca "tchi". Dois pontos em cima.' },
     thaa:  { name: 'Thá', c: 'th', tip: 'O "th" do inglês "think": ponta da língua entre os dentes, sem voz. Três pontos em cima.' },
     jeem:  { name: 'Djím', c: 'dj', tip: 'Como o "dj" de "Djavan", ou o j do inglês "jam". Um ponto dentro, embaixo da curva.' },
     Haa:   { name: 'Ḥá', alt: 'h da garganta', c: 'ḥ', tip: 'Um h forte e soprado do meio da garganta, como quando você bafeja no vidro para embaçar. Não é mudo como o h do português, e não raspa como o rh. Sem pontos.' },
-    khaa:  { name: 'Khá', c: 'rh', o: true, tip: 'Um "rh" raspado no alto da garganta, como o rr carioca bem forte ou o j espanhol de "José". Letra pesada, por isso com fatḥa soa "rhó". Um ponto em cima.' },
+    khaa:  { name: 'Khá', c: 'rh', o: true, tip: 'Um "rh" raspado no alto da garganta, como o rr carioca bem forte ou o j espanhol de "José". Letra pesada, por isso com fatḥa soa "rho". Um ponto em cima.' },
     daal:  { name: 'Dál', c: 'd', tip: 'Como o d de "dado". Com kasra é um "di" seco, nunca "dji". Não se liga à letra seguinte.' },
     dhaal: { name: 'Dhál', c: 'dh', tip: 'O "th" do inglês "this": ponta da língua entre os dentes, com voz. Um ponto em cima.' },
-    raa:   { name: 'Rá', c: 'r', o: true, tip: 'Um r batido, como em "caro" ou "para", nunca o r de "rato". Com fatḥa e ḍamma fica pesado: "ró". Com kasra fica leve: "ri".' },
+    raa:   { name: 'Rá', c: 'r', o: true, tip: 'Um r batido, como em "caro" ou "para", nunca o r de "rato". Com fatḥa e ḍamma fica pesado: "ro". Com kasra fica leve: "ri".' },
     zaay:  { name: 'Záy', c: 'z', tip: 'Como o z de "zebra". É o rá com um ponto em cima.' },
     seen:  { name: 'Sín', c: 's', tip: 'Um s leve, como em "sapo". Três dentinhos, sem pontos.' },
     sheen: { name: 'Chín', c: 'ch', tip: 'O "ch" de "chá". É o sín com três pontos em cima.' },
-    Saad:  { name: 'Ṣád', alt: 's pesado', c: 's', ci: 'ṣ', o: true, tip: 'Um s pesado: levante o fundo da língua e encha a boca. Por isso com fatḥa soa "só", e não "sá".' },
-    Daad:  { name: 'Ḍád', alt: 'd pesado', c: 'd', ci: 'ḍ', o: true, tip: 'Um d pesado, feito com a lateral da língua contra os dentes de trás. Só existe no árabe, então treine com o professor. Com fatḥa: "dó".' },
-    Taa:   { name: 'Ṭá', alt: 't pesado', c: 't', ci: 'ṭ', o: true, tip: 'Um t pesado: mesmo lugar do ت, mas com o fundo da língua levantado e o som cheio. Com fatḥa: "tó".' },
-    Zaa:   { name: 'Ẓá', alt: 'dh pesado', c: 'dh', ci: 'ḍh', o: true, tip: 'Um "th" de "this" pesado: língua entre os dentes como no ذ, mas com a boca cheia. Com fatḥa: "dhó".' },
+    Saad:  { name: 'Ṣád', alt: 's pesado', c: 's', ci: 'ṣ', o: true, tip: 'Um s pesado: levante o fundo da língua e encha a boca. Por isso com fatḥa soa "ṣo", e não "sa".' },
+    Daad:  { name: 'Ḍád', alt: 'd pesado', c: 'd', ci: 'ḍ', o: true, tip: 'Um d pesado, feito com a lateral da língua contra os dentes de trás. Só existe no árabe, então treine com o professor. Com fatḥa: "ḍo".' },
+    Taa:   { name: 'Ṭá', alt: 't pesado', c: 't', ci: 'ṭ', o: true, tip: 'Um t pesado: mesmo lugar do ت, mas com o fundo da língua levantado e o som cheio. Com fatḥa: "ṭo".' },
+    Zaa:   { name: 'Ẓá', alt: 'dh pesado', c: 'dh', ci: 'ḍh', o: true, tip: 'Um "th" de "this" pesado: língua entre os dentes como no ذ, mas com a boca cheia. Com fatḥa: "ḍho".' },
     ayn:   { name: 'ʿAin', c: 'ʿ', tip: 'Um som apertado do meio da garganta. Não existe em português, então imite o professor de perto.' },
-    ghayn: { name: 'Ghain', c: 'gh', o: true, tip: 'Como um gargarejo, ou o r francês de "Paris", com voz. Letra pesada: "ghó". É o ʿain com um ponto.' },
+    ghayn: { name: 'Ghain', c: 'gh', o: true, tip: 'Como um gargarejo, ou o r francês de "Paris", com voz. Letra pesada: "gho". É o ʿain com um ponto.' },
     faa:   { name: 'Fá', c: 'f', tip: 'Como o f de "faca". Um ponto em cima.' },
-    qaaf:  { name: 'Qáf', c: 'q', o: true, tip: 'Um k bem do fundo, quase na garganta. Letra pesada: "qó". Dois pontos em cima.' },
+    qaaf:  { name: 'Qáf', c: 'q', o: true, tip: 'Um k bem do fundo, quase na garganta. Letra pesada: "qo". Dois pontos em cima.' },
     kaaf:  { name: 'Káf', c: 'k', tip: 'Um k leve, como em "casa". Feito mais na frente da boca que o ق.' },
     laam:  { name: 'Lám', c: 'l', tip: 'Como o l de "lata", sempre com a ponta da língua (nunca "u" como no fim de "Brasil"). Leve, exceto no nome Allah depois de fatḥa ou ḍamma.' },
     meem:  { name: 'Mím', c: 'm', tip: 'Como o m de "mão".' },
@@ -177,7 +178,7 @@
 
   Q.SCHEMES = [
     { id: 'en', label: 'English', short: 'EN', example: 'ṣa · sha · kha' },
-    { id: 'pt', label: 'Português (Brasil)', short: 'PT', example: 'só · chá · rhó' },
+    { id: 'pt', label: 'Português (Brasil)', short: 'PT', example: 'ba · bá · ṣo' },
   ];
   Q.SCHEME = 'en';
 
@@ -187,8 +188,8 @@
     if (Q.SCHEME === 'pt') {
       const p = Q.PT[letterId];
       const isA = vowelId === 'a' || vowelId === 'an';
-      const c = isA ? p.c : (p.ci || p.c);
-      const v = { a: p.o ? 'ó' : 'á', an: p.o ? 'ón' : 'án', i: 'i', in: 'in', u: 'u', un: 'un' }[vowelId];
+      const c = p.ci || p.c;
+      const v = { a: p.o ? 'o' : 'a', an: p.o ? 'on' : 'an', i: 'i', in: 'in', u: 'u', un: 'un' }[vowelId];
       return c + v;
     }
     return (l.en.tr || '') + Q.VOWELS[vowelId].suffix;

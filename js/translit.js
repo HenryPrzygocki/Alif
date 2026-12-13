@@ -108,7 +108,7 @@
     return out;
   };
 
-  /* Rough sound for one cluster in the current scheme, e.g. بَ → "bá", بْ → "b", بّ → "bbá" */
+  /* Rough sound for one cluster in the current scheme, e.g. بَ → "ba", بْ → "b", بّ → "bba" */
   const ALIF_SEATS = { 'أ': 'alif', 'إ': 'alif', 'ء': 'hamza', 'ئ': 'hamza', 'ؤ': 'hamza' };
   Q.clusterSound = function (c) {
     const info = INFO[c.base];
@@ -129,10 +129,15 @@
     if (!v) return c.marks.includes(M.sukun) || doubled ? (doubled ? cons + cons : cons) : '';
     if (id === 'hamza' && v) {
       // hamza on a seat reads like alif with that vowel
-      return Q.sound('alif', v) + (long ? (Q.SCHEME === 'pt' ? 'á' : 'a') : '');
+      return lengthen(Q.sound('alif', v), long);
     }
     const snd = Q.sound(id, v);
     const body = doubled ? cons + snd : snd;
-    return long ? body + (Q.SCHEME === 'pt' ? 'á' : 'a') : body;
+    return lengthen(body, long);
   };
+  /* a long vowel: "baa" in English, an accent in Portuguese (ba → bá, ṣo → ṣó) */
+  function lengthen(snd, long) {
+    if (!long) return snd;
+    return Q.SCHEME === 'pt' ? snd.replace(/[ao]$/, m => (m === 'a' ? 'á' : 'ó')) : snd + 'a';
+  }
 })(window.Q = window.Q || {});

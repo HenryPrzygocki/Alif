@@ -27,6 +27,13 @@
   src: url('../fonts/translit-marks-600.woff2') format('woff2');
   unicode-range: U+02BE-02BF;
 }
+/* ﷺ drawn properly inside English text (system fonts squeeze it into a blob) */
+@font-face {
+  font-family: 'Salawat';
+  src: url('../fonts/indopak-nastaleeq.woff2') format('woff2');
+  unicode-range: U+FDFA;
+  size-adjust: 112%;
+}
 @font-face {
   font-family: 'IndoPak Nastaleeq';
   src: url('../fonts/indopak-nastaleeq.woff2') format('woff2');
@@ -39,7 +46,7 @@
   --sheet: #FAFBF9;         /* cards, reading frame */
   --ink: #12211D;           /* main text */
   --ink-2: #44554F;         /* secondary text */
-  --ink-3: #6F7F79;         /* muted labels */
+  --ink-3: #5C6C66;         /* muted labels (4.5:1 or more on the page and cards) */
   --line: #D5DDD8;
   --line-2: #E4EAE6;
   --accent: #0D6B55;        /* mushaf green */
@@ -63,8 +70,8 @@
   --shadow: 0 1px 2px rgba(18, 33, 29, .06), 0 4px 16px rgba(18, 33, 29, .05);
 
   /* type */
-  --f-display: 'Translit Marks', 'Literata', 'Iowan Old Style', Georgia, serif;
-  --f-body: 'Instrument Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --f-display: 'Salawat', 'Translit Marks', 'Literata', 'Iowan Old Style', Georgia, serif;
+  --f-body: 'Salawat', 'Instrument Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --f-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   --f-arabic: 'Uthmanic Hafs Letters', 'Uthmanic Hafs', 'Amiri Quran', 'Scheherazade New', serif;
   --f-quran: 'Uthmanic Hafs', 'Amiri Quran', 'Scheherazade New', serif;
@@ -984,7 +991,7 @@ hr.soft { border: 0; border-top: 1px dashed var(--line); margin: 6px 0; width: 1
 .quiz .prompt .glyph.wglyph { font-size: min(100px, calc((100vw - 64px) / 4.2)); line-height: 1.7; }
 .wopts .nm.translit { font-size: 22px; overflow-wrap: anywhere; }
 .wtype { display: flex; gap: 10px; width: 100%; max-width: 420px; }
-.wtype .input { flex: 1; font-size: 20px; padding: 10px 14px; text-align: center; }
+.wtype .input { flex: 1; min-width: 0; font-size: 20px; padding: 10px 14px; text-align: center; }
 .wtype.good .input { border-color: var(--good); }
 .wtype.bad .input { border-color: var(--bad); }
 .wtype .input.shake { animation: shake .3s; border-color: var(--bad); }
@@ -1120,6 +1127,12 @@ dialog.sheet::backdrop { background: rgba(10, 25, 20, .45); }
 .iq-chips { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; }
 .iq-chips .syl { min-width: 0; padding: 2px 8px; }
 .iq-chips .syl b { font-size: 14.5px; }
+@media (max-width: 760px) {
+  .iq-chips { gap: 8px; }
+  .iq-chips .syl { min-width: 42px; min-height: 40px; padding: 4px 10px; align-content: center; }
+  .iq-chips .syl b { font-size: 16px; }
+  .iq-picker .btn.sm { min-width: 40px; min-height: 40px; }
+}
 .iq-hint { margin: 8px auto 2px; max-width: 62ch; font-size: 13.5px; color: var(--ink-3); text-align: center; }
 .iq-hint.on { color: var(--ink); background: var(--sheet); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 8px 12px; text-align: left; }
 .perf-card { width: 100%; max-width: 420px; display: grid; gap: 6px; text-align: left; }
@@ -1381,3 +1394,27 @@ dialog.sheet::backdrop { background: rgba(10, 25, 20, .45); }
 .tj-here .row { gap: 6px; flex-wrap: wrap; }
 .tj-chip { font: 600 12.5px var(--f-ui, inherit); padding: 3px 10px; border-radius: 999px; border: 1px solid currentColor; background: var(--sheet); cursor: pointer; }
 .tj-say { margin: 0; color: var(--ink-2); }
+/* Test: the answer buttons stay in reach above the tab bar, like Memorize's */
+.test-next { justify-content: flex-end; }
+@media (max-width: 760px) {
+  .qbody > .grade-row, .qbody > .test-next {
+    position: sticky; bottom: calc(66px + env(safe-area-inset-bottom, 0px)); z-index: 5;
+    background: var(--desk); box-shadow: 0 -6px 14px -8px rgba(18, 33, 29, .25);
+    margin: 0 -16px; padding: 10px 16px; border-top: 1px solid var(--line-2);
+  }
+  .test-next > .btn.lg { flex: 1 1 auto; justify-content: center; }
+}
+.test-scope { margin-bottom: 12px; }
+.test-scope .seg { flex-wrap: wrap; }
+/* "How it works" reads as a list, not as buttons */
+.hero-how { display: grid; gap: 6px; margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--line-2); }
+.hero-steps li { border: 0; background: none; padding: 2px 0 2px 32px; }
+.hero-steps li::before { left: 0; top: 2px; }
+/* phones: fingers, not mouse pointers */
+@media (max-width: 760px) {
+  .vdot { min-width: 38px; height: 38px; font-size: 14px; }
+  .btn.sm { min-height: 38px; padding: 7px 12px; }
+  .field.inline .seg button { min-height: 38px; padding: 6px 12px; }
+  .surah-head .back { display: inline-flex; align-items: center; min-height: 40px; }
+}
+.input:focus, .input:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); outline: none; }

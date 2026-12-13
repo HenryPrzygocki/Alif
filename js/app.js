@@ -26,7 +26,7 @@
   ];
 
   const nav = Q.$('#nav');
-  let currentId = null;
+  let currentId = (() => { try { return sessionStorage.getItem('alif.nav') || null; } catch (e) { return null; } })();   // kept over a reload, so back links stay the same
   function drawNav() {
     nav.replaceChildren(...ROUTES.filter(r => r.nav).map(r =>
       h('a', { href: '#' + r.id, 'data-route': r.id, 'aria-current': r.id === currentId ? 'page' : null },
@@ -57,6 +57,7 @@
     }
     Q.fromNav = currentId;   // where you came from, for back links
     currentId = navId;
+    try { sessionStorage.setItem('alif.nav', navId); } catch (e) { /* private mode */ }
     drawNav();
     if (typeof cleanup === 'function') { try { cleanup(); } catch (e) { console.error(e); } }
     cleanup = null;
