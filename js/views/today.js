@@ -109,7 +109,13 @@
         h('p', { class: 'small' }, x.mem ? `${x.mem} of ${x.count} verses memorized` : 'Not started yet'),
         h('div', { class: 'row' },
           h('a', { class: 'btn primary lg', href: '#surah-' + m.n, onclick: open(m.n, 'learn') }, x.mem || x.learning ? `Continue · verse ${v}` : 'Start memorizing'),
-          h('a', { class: 'btn', href: '#surah-' + m.n, onclick: open(m.n, 'listen') }, 'Listen to it'))];
+          learnedSpan(m) ? h('a', { class: 'btn', href: '#surah-' + m.n, onclick: () => { open(m.n, 'listen')(); Q.autoPlayRange = learnedSpan(m); } }, `Listen to ${learnedSpan(m)[0] === learnedSpan(m)[1] ? 'verse ' + learnedSpan(m)[0] : 'verses ' + learnedSpan(m).join('–')}`)
+            : h('a', { class: 'btn', href: '#surah-' + m.n, onclick: open(m.n, 'listen') }, 'Listen to it'))];
+    }
+    /* the verses of a surah you have learned so far, to listen to them again */
+    function learnedSpan(m) {
+      const l = []; for (let k = 1; k <= m.verses; k++) if (Q.store.qStatus(m.n + ':' + k) !== 'new') l.push(k);
+      return l.length && l.length < m.verses ? [l[0], l[l.length - 1]] : null;
     }
 
     /* nothing in progress: the next surah on the path, and for a first visit, how it works */

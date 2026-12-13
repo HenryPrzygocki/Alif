@@ -893,7 +893,10 @@
     drawVerses();
     drawMode();
     if (jumpTo) requestAnimationFrame(() => { const el = list.querySelector(`[data-verse="${pos}"]`); if (el) el.scrollIntoView({ block: 'center' }); });
-    if (Q.autoPlay === n) { Q.autoPlay = null; setTimeout(() => { if (list.isConnected) whole() ? playWhole() : playFrom(1); }, 400); }
+    if (Q.autoPlay === n) {
+      const r = Q.autoPlayRange; Q.autoPlay = null; Q.autoPlayRange = null;   // from Learn: "Listen to verses 1–5"
+      setTimeout(() => { if (list.isConnected) whole() ? playWhole() : r ? playFrom(r[0], r[1]) : playFrom(1); }, 400);
+    }
 
     /* where you are reading, so "Continue reading" can bring you back */
     let readTimer = null;
