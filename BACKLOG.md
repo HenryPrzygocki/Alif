@@ -16,10 +16,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-1. **About 2 KB of unused JS and one helper written twice:** `Q.startPreset`, `PRESETS` and `ornament()` in js/views/today.js; `Q.KEY_RULES`, `Q.KEY_ALIASES` (js/translit.js); `Q.toArabicDigits` (js/core.js) duplicated by `AR_DIGITS` in js/views/surahs.js.
-   Done when: grep finds none of those names, one Arabic-digits helper is left, verse numbers still show in Arabic digits, pages show no errors.
-
-2. **Pushes in bursts cancel Pages deploys, and GitHub emails each cancelled run.** Of the last 81 runs: 72 success, 7 cancelled ("a higher priority waiting request exists"), 1 failed (deploy timeout during a burst), 1 stuck queued since 2026-12-13 19:48. Fix in how work is published: commit each item on its own, push once per batch, and let a run finish before the next push.
+1. **Pushes in bursts cancel Pages deploys, and GitHub emails each cancelled run.** Of the last 81 runs: 72 success, 7 cancelled ("a higher priority waiting request exists"), 1 failed (deploy timeout during a burst), 1 stuck queued since 2026-12-13 19:48. Fix in how work is published: commit each item on its own, push once per batch, and let a run finish before the next push.
    Done when: runs after the next working session are all success, none left queued.
    In practice since 2026-12-14 13:46 (one push for two items, deployed with success); check again at the next session.
 
@@ -48,3 +45,4 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 - 2026-12-14 · `node tools/check.js` re-runs the checks behind this list: surahs and verses, mushaf pages and juz starts, ۩ count, readings (no Arabic left, no tripled letter, the flame not read as Allah), every practice word accepted as shown in en and pt. 8 checks, 1.6 s; README says to run it before stamp.py. Checked: all pass; page 51 for 3:1 fails naming 3:1; undoing the tripled-letter fix fails naming 4:78.
 - 2026-12-14 · README code layout lists every file in js/ and entry in data/ (plus sw.js and tools/check.js), and says Iqra pages are defined in js/iqra.js with their words in data/iqra.json.
 - 2026-12-14 · 62 CSS rules for screens that no longer exist removed (96.1 → 90.9 KB); 2 selector lists trimmed to their live part. Checked: the dead-class scan finds 0; full-page screenshots of 10 pages on phone, laptop and dark are pixel-identical to the published version.
+- 2026-12-14 · Unused JS removed: start presets and ornament (today.js), Q.KEY_RULES / Q.KEY_ALIASES (translit.js); one Arabic-digits helper (Q.toArabicDigits) instead of two. Checked: grep finds none of the names; Mushaf verse numbers still ١ … ٢٨٦; 10 pages × phone, laptop, dark identical to before (Setup differs only in its version line); tools/check.js passes.

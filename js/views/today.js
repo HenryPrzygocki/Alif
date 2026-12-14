@@ -1,36 +1,8 @@
 /* Alif — Learn (home): the surah you are memorizing, your surahs, and what to learn next. */
 (function (Q) {
   'use strict';
-  const { h, s } = Q;
+  const { h } = Q;
   Q.views = Q.views || {};
-
-  /* Start a practice session with a preset */
-  Q.startPreset = function (preset) {
-    const p = Q.store.state.practice;
-    Object.assign(p, preset);
-    Q.store.save();
-    Q.go('practice');
-  };
-
-  const PRESETS = [
-    { id: 'iqra1', title: 'Sounds with fatḥa', sub: 'Iqra 1 · بَ تَ ثَ → {baa:a} {taa:a} {thaa:a}', preset: { mode: 'sounds', marks: ['a'] }, book: 1 },
-    { id: 'iqra2', title: 'Joined letters', sub: 'Iqra 2 · كَتَبَ → kataba', preset: { mode: 'w-read', wLevel: 2 }, book: 2 },
-    { id: 'iqra3', title: 'Fatḥa, kasra, ḍamma', sub: 'Iqra 3 · بَ بِ بُ → {baa:a} {baa:i} {baa:u}', preset: { mode: 'sounds', marks: ['a', 'i', 'u'] }, book: 3 },
-    { id: 'iqra4', title: 'Add tanwīn', sub: 'Iqra 4 · بً بٍ بٌ → {baa:an} {baa:in} {baa:un}', preset: { mode: 'sounds', marks: ['a', 'i', 'u', 'an', 'in', 'un'] }, book: 4 },
-    { id: 'q-sound', title: 'Quiz: letter → sound', sub: 'خَ → {khaa:a}? {Haa:a}? {jeem:a}? The site checks it', preset: { mode: 'q-sound' } },
-    { id: 'q-letter', title: 'Quiz: sound → letter', sub: '“{Saad:a}” → صَ سَ ضَ…', preset: { mode: 'q-letter' } },
-    { id: 'names', title: 'Letter names', sub: 'ب → {name:baa}. Read aloud', preset: { mode: 'names' } },
-    { id: 'quiz', title: 'Quiz: letter ↔ name', sub: 'Tell look-alikes apart: ح خ ج', preset: { mode: 'quiz' } },
-  ];
-
-  function ornament() {
-    return s('svg', { viewBox: '0 0 100 100', 'aria-hidden': 'true' },
-      s('g', { fill: 'none', stroke: 'currentColor', 'stroke-width': '1.1' },
-        s('rect', { x: '19', y: '19', width: '62', height: '62', rx: '2' }),
-        s('rect', { x: '19', y: '19', width: '62', height: '62', rx: '2', transform: 'rotate(45 50 50)' }),
-        s('circle', { cx: '50', cy: '50', r: '28' }),
-        s('circle', { cx: '50', cy: '50', r: '30.5', 'stroke-width': '0.6' })));
-  }
 
   /* Learn (home): the surah you are memorizing, front and centre; then your surahs and what comes next.
      The alphabet, reading and progress are one tap away underneath. */

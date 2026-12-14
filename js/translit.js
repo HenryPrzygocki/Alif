@@ -32,8 +32,6 @@
   const TAKEN = new Set(RULES.map(r => r[0]).filter(k => /^[A-Z]$/.test(k)));
   'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach(C => { if (!TAKEN.has(C)) ALIASES.push([C, SMALL[C.toLowerCase()]]); });
   ALIASES.forEach(([k, out]) => RULES.push([k, out, true]));
-  Q.KEY_RULES = RULES;
-  Q.KEY_ALIASES = ALIASES;
 
   const MARK_RE = /[\u064B-\u065F\u0670\u06D6-\u06ED]/;
   Q.isMark = ch => MARK_RE.test(ch);

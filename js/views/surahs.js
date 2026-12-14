@@ -792,7 +792,6 @@
   const learnState = {};   // per surah: { v, step, level } kept while the page is open
   const readState = {};    // per surah: { pos, resumeAt } so Read → Memorize → Read keeps your place
 
-  const AR_DIGITS = v => String(v).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
 
   function listenTab(doc, body, setRun) {
     const n = doc.n, count = doc.verses.length;
@@ -861,7 +860,7 @@
         block.append(
           h('span', { class: 'qverse mv', 'data-verse': verse.n, onclick: () => tapVerse(verse.n) },
             h('span', { class: 'qline' }, verse.words.map((w, i) => [i ? ' ' : null, h('span', { class: 'qw', 'data-i': i }, arWord(doc, verse.n, i, w))])),
-            ' ', h('span', { class: 'ayah', 'aria-label': 'verse ' + verse.n }, AR_DIGITS(verse.n))),
+            ' ', h('span', { class: 'ayah', 'aria-label': 'verse ' + verse.n }, Q.toArabicDigits(verse.n))),
           ' ');
       });
       list.replaceChildren(page, surahNav());
