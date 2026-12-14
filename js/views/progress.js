@@ -138,8 +138,8 @@
     const st = Q.store.state, log = (st.iqra || {}).log || [];
     const b = st.settings.iqraBook, p = parseInt(st.settings.iqraPage, 10) || 0;
     if (!b || (!log.length && !p)) return null;
-    const pages = new Map();   // "book:page" -> read with no mistakes at least once
-    log.forEach(x => { const k = x.b + ':' + x.p; pages.set(k, pages.get(k) || !x.w); });
+    // every page read, from the per-page summary (the log keeps only the last 300 readings)
+    const pages = new Map(Object.entries(st.iqra.pages || {}).map(([k, e]) => [k, !!e.fluent]));
     const fluent = [...pages.values()].filter(Boolean).length;
     return h('section', { class: 'card review-cta slim iqra-cta' },
       h('div', { class: 'stack', style: { gap: '2px' } },

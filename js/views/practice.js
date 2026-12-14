@@ -137,6 +137,9 @@
       const st = store.state;
       st.iqra = st.iqra || { log: [] };
       st.iqra.log.push(Object.assign({ at: Date.now() }, entry));
+      const pages = st.iqra.pages || (st.iqra.pages = {}), k = entry.b + ':' + entry.p;
+      const e = pages[k] || (pages[k] = { n: 0, fluent: false, at: 0 });
+      e.n++; e.fluent = e.fluent || !entry.w; e.at = Date.now();
       if (st.iqra.log.length > 300) st.iqra.log = st.iqra.log.slice(-300);
       store.save();
     }

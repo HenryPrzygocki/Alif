@@ -57,7 +57,12 @@
     // revision reminders are opt-in now: turn them off once for data saved before
     if (!out.quran.prefs.remindOptIn) { out.quran.prefs.remind = false; out.quran.prefs.remindOptIn = true; }
     out.quran.done = Object.assign({}, q.done || {});
-    out.iqra = { log: ((saved.iqra || {}).log || []).slice(-300) };
+    // the pages you have read, one entry each, kept apart from the log (which keeps only the last 300 readings):
+    // "book:page" -> { n: times read, fluent: once with no mistakes, at }; built from the log the first time
+    const si = saved.iqra || {}, fullLog = si.log || [];
+    const pages = Object.assign({}, si.pages || {});
+    if (!si.pages) fullLog.forEach(x => { const k = x.b + ':' + x.p, e = pages[k] || (pages[k] = { n: 0, fluent: false, at: 0 }); e.n++; e.fluent = e.fluent || !x.w; e.at = Math.max(e.at, x.at || 0); });
+    out.iqra = { log: fullLog.slice(-300), pages };
     // before line-by-line memorizing, a verse only counted after two spaced reviews; count what you already learned
     if (!out.quran.memV1) { Object.values(out.quran.v).forEach(r => { if (!r.mem) r.mem = r.last || Date.now(); }); out.quran.memV1 = true; }
     return out;
