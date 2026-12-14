@@ -440,6 +440,16 @@
     } catch (e) { return (recMem[key] = null); }
   }
 
+  /* no connection, and this reciter is not kept: another reciter's copy of the surah, if there is one */
+  const toldFallback = new Set();
+  function keptOther(n, rid) {
+    if (navigator.onLine || kept()[rid + ':' + n]) return null;
+    const other = Object.keys(kept()).map(k => k.split(':')).find(([r, m]) => Number(m) === n && r !== rid && Q.RECITER[r] && !Q.RECITER[r].chapter);
+    if (!other) return null;
+    if (!toldFallback.has(n)) { toldFallback.add(n); if (Q.toast) Q.toast(`No connection: ${Q.RECITER[other[0]].label}, kept on this phone`); }
+    return other[0];
+  }
+
   function play(clips, onWord = null, opts = {}) {
     clearTimeout(holdTimer);
     clips = clips.map(asLocal);   // kept for offline: the copy on this device
@@ -678,7 +688,8 @@
       }
       if (Q.offline.job(n, reciterId)) { follow(); return; }
       const btn = h('button', { class: opts.btnClass || 'btn sm', type: 'button', title: 'Keep its recitation on this phone, to listen and memorize with no signal', onclick: follow }, opts.label || 'Keep offline');
-      box.replaceChildren(btn);
+      const other = Object.keys(kept()).map(k => k.split(':')).find(([r, m]) => Number(m) === n && r !== Q.verseReciter(reciterId) && r !== reciterId && Q.RECITER[r] && !Q.RECITER[r].chapter);
+      box.replaceChildren(btn, other ? h('span', { class: 'small muted' }, `✓ kept with ${Q.RECITER[other[0]].label}, played when offline`) : null);
       // its size, before you tap (it may be a lot on mobile data)
       if (navigator.onLine) Q.offline.size(n, reciterId).then(sz => { if (sz.bytes && btn.isConnected && !btn.disabled) btn.textContent = `${opts.label || 'Keep offline'} · ${sz.estimated ? 'about ' : ''}${mbText(sz.bytes)} MB`; }).catch(() => {});
     }
@@ -694,6 +705,7 @@
     /* play one verse; onWord(index, progress 0–1 inside the word) fires as words are recited.
        opts: { flow: another verse follows straight on, next: [n, v] to load ahead } */
     async verse(n, v, reciterId, onWord, opts = {}) {
+      reciterId = keptOther(n, Q.verseReciter(reciterId)) || reciterId;
       await warm(n, Q.verseReciter(reciterId));
       const clips = await verseClips(n, v, reciterId);
       const rid = Q.verseReciter(reciterId);
@@ -716,6 +728,7 @@
     },
     /* the Bismillah (and any opening) at the start of the whole-surah recording; false if there is none */
     async intro(n, reciterId, onWord, opts = {}) {
+      reciterId = keptOther(n, Q.verseReciter(reciterId)) || reciterId;
       await warm(n, Q.verseReciter(reciterId));
       const ch = await chapterTimings(n, Q.verseReciter(reciterId)).catch(() => null);
       if (!ch || !ch.intro || !ch.v[1]) return false;
@@ -736,7 +749,7 @@
     async basmala(reciterId, onWord, opts = {}) {
       const r = Q.RECITER[Q.verseReciter(reciterId)] || Q.RECITER.husary;
       const est = wordWeights(Q.BASMALA.split(' '));
-      const keptB = Object.values(recMem).find(x => x && x.rid === r.id && x.basmala);
+      const keptB = Object.values(recMem).find(x => x && x.rid === r.id && x.basmala) || (!navigator.onLine && Object.values(recMem).find(x => x && x.basmala));
       if (keptB && !navigator.onLine) { const p = play([Object.assign({}, keptB.basmala, { est })], onWord, opts); if (opts.next) Q.audio.ahead(opts.next[0], opts.next[1], reciterId, opts.continuous); return p; }
       const t = await timings(1, r.id);
       const clips = [];
@@ -763,6 +776,10 @@
     async surah(n, reciterId, from = 0) {
       const r = Q.RECITER[reciterId];
       const rec = await warm(n, reciterId);
+      // offline and his recording not kept: another reciter's whole-surah recording kept on the phone
+      const alt = !rec && keptOther(n, reciterId);
+      const altRec = alt && await warm(n, alt);
+      if (altRec && altRec.ch) return play([{ src: altRec.ch.url, start: 0 }]);
       const files = ((r && r.chapter) || []).map(u => u.replace('{n}', pad(n)));
       if (rec && rec.whole) files.sort((a, b) => (b === rec.whole) - (a === rec.whole));   // the kept mirror first
       return play(files.map(src => ({ src, start: from })));

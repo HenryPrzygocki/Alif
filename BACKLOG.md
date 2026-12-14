@@ -16,16 +16,13 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-1. **Offline, a kept surah plays nothing once the reciter has been changed.** Kept with Al-Ḥuṣarī, reciter switched to al-ʿAfāsī: offline Memorize says "Check your connection", and Learn offers to download again.
-   Done when: offline with a reciter that is not kept, the kept reciter plays (and says so) instead of an error.
-
-2. **Kept surahs can't be seen or managed, and a full phone is reported as a network error.** Only the current reciter and surah show the control; copies for others stay with no list or Remove. With a 3 MB quota, keeping Al-Mulk says "Try again later".
+1. **Kept surahs can't be seen or managed, and a full phone is reported as a network error.** Only the current reciter and surah show the control; copies for others stay with no list or Remove. With a 3 MB quota, keeping Al-Mulk says "Try again later".
    Done when: Setup lists what is on this phone (surah, reciter, MB, Remove, total); a full phone says there is no room and how much it needs.
 
-3. **Iqra pages stop counting after 300 readings** (the log is capped; Progress counts pages from it). Books 1–3 read 3 times each, then 20 pages of book 4: still "100 pages read here".
+2. **Iqra pages stop counting after 300 readings** (the log is capped; Progress counts pages from it). Books 1–3 read 3 times each, then 20 pages of book 4: still "100 pages read here".
    Done when: a per-page summary kept apart from the capped log (filled from the log for current users) shows 112 pages in that case, also after backup and restore.
 
-4. **"Last backup" is set on the tap, not when the file is saved**; a cancelled save on iPhone still says "today" and silences the reminder for 30 days.
+3. **"Last backup" is set on the tap, not when the file is saved**; a cancelled save on iPhone still says "today" and silences the reminder for 30 days.
    Done when: on phones the backup goes through the share sheet (Files, WhatsApp) and the date is set only when sharing succeeds; cancelling leaves "No backup yet".
 
 ## Needs the owner
@@ -65,3 +62,4 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 - 2026-12-14 · Keep offline remembers a download on its way: coming back shows it, a second tap joins it instead of fetching again, and the Learn card and the surah page show the same progress (one shared control). Checked at 2 Mbps: leave and come back mid-download → "Downloading 2.5 of 5.1 MB…", one request per file.
 - 2026-12-14 · Keep offline shows the size before the tap ("Keep offline · 5.1 MB"; Al-Baqarah 91.4 MB; verse-by-verse reciters "about …") and counts MB as they arrive. Checked at 2 Mbps: 0.4 → 0.9 → 1.4 → 1.9 MB every 2 s.
 - 2026-12-14 · Time with the recitation (listening, and the pauses to repeat aloud) counts for the day: 15 a minute against the goal (150 ≈ 10 minutes), and a minute of it keeps the streak; the calendar shows "N min with the recitation"; Setup explains the goal. Checked: 6 listen-and-repeats of 112:1 → 65 s, streak 1, today coloured; 15 min + 3 verses → goal met; saved data from 8 old versions still loads.
+- 2026-12-14 · Offline with a reciter that is not kept, a surah kept with another reciter plays that copy and says so ("No connection: Al-Ḥuṣarī, kept on this phone"); the Keep offline control mentions it. Checked: Al-Fātiḥah kept with Al-Ḥuṣarī, al-ʿAfāsī chosen, offline Memorize verse 2 plays from the kept copy; a surah not kept still says the audio is unavailable.
