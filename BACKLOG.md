@@ -16,13 +16,10 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-1. **Type mode is too wide on every iPhone (Words → Type, Iqra book → Type).** The page scrolls sideways; "Options" is cut to "Op", "Show me" to "Show". WebKit `scrollWidth` 449 at 375, 390 and 430 px (all other modes and pages fit). The text box keeps its default 20-character width inside the centred `.stage` grid.
-   Done when: Type modes measure page width = screen width at 375, 390 and 430 px, with the Check button, Options and Show me fully visible.
-
-2. **Pushes in bursts cancel Pages deploys, and GitHub emails each cancelled run.** Of the last 81 runs: 72 success, 7 cancelled ("a higher priority waiting request exists"), 1 failed (deploy timeout during a burst), 1 stuck queued since 2026-12-13 19:48. Fix in how work is published: commit each item on its own, push once per batch, and let a run finish before the next push.
+1. **Pushes in bursts cancel Pages deploys, and GitHub emails each cancelled run.** Of the last 81 runs: 72 success, 7 cancelled ("a higher priority waiting request exists"), 1 failed (deploy timeout during a burst), 1 stuck queued since 2026-12-13 19:48. Fix in how work is published: commit each item on its own, push once per batch, and let a run finish before the next push.
    Done when: runs after the next working session are all success, none left queued.
 
-3. **README "Ideas for next modules" lists tajwīd colours and offline / installable**, both already built and described above it.
+2. **README "Ideas for next modules" lists tajwīd colours and offline / installable**, both already built and described above it.
    Done when: the ideas list holds only things not built.
 
 ## Needs the owner
@@ -37,3 +34,4 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 - 2026-12-14 · No more tripled letters: 4:78 yudrikkumu, 16:76 yuwajjihhu, 24:33 yukrihhunna, 68:6 bi'ayyikumu. Checked: scan of all 12,472 verse transliterations (en + pt) finds none; against the published version exactly these 4 words changed, in en and pt.
 - 2026-12-14 · Words → Type accepts ītūnī and ītinā (ٱئۡتُونِي, ٱئۡتِنَا): a long helping vowel is checked as long. Checked: all 4,993 practice words typed as shown are accepted in en, pt and plain letters; no wrong answer accepted.
 - 2026-12-14 · README Revise row says revision comes back only with reminders on (Setup, off by default). Checked against `qReviseList()`, which returns nothing while reminders are off.
+- 2026-12-14 · Type modes fit the iPhone: no sideways scroll, and the typing box starts above the action bar. Checked in WebKit at 320, 390 and 430 px for Words → Type and Iqra → Type (page width = screen width; box bottom above bar top); Pick and the page sweep unchanged.

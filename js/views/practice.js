@@ -631,7 +631,7 @@
     function answersInView() {
       if (window.innerWidth > 760 || !round || round.picked) return;
       requestAnimationFrame(() => {
-        const o = stageEl.querySelector('.quiz .options');
+        const o = stageEl.querySelector('.quiz .options, .quiz .wtype');   // the answers, or the box you type in
         if (!o) return;
         const over = o.getBoundingClientRect().bottom - actionsEl.getBoundingClientRect().top + 10;
         if (over > 0) window.scrollBy({ top: over, behavior: 'auto' });

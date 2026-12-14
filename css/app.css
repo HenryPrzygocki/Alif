@@ -327,7 +327,7 @@ kbd.key {
 .progress-dots i.miss { background: var(--bad); }
 .progress-dots i.now { background: var(--ink-3); }
 
-.stage { min-height: 360px; display: grid; place-items: center; }
+.stage { min-height: 360px; display: grid; place-items: center; grid-template-columns: minmax(0, 1fr); }
 .row-units {
   display: flex; flex-direction: row-reverse; justify-content: center; flex-wrap: wrap;
   gap: 18px 26px; width: 100%;
@@ -1016,7 +1016,7 @@ hr.soft { border: 0; border-top: 1px dashed var(--line); margin: 6px 0; width: 1
 .quiz .prompt .glyph.wglyph { font-size: min(100px, calc((100vw - 64px) / 4.2)); line-height: 1.7; }
 .wopts .nm.translit { font-size: 22px; overflow-wrap: anywhere; }
 .wtype { display: flex; gap: 10px; width: 100%; max-width: 420px; }
-.wtype .input { flex: 1; min-width: 0; font-size: 20px; padding: 10px 14px; text-align: center; }
+.wtype .input { flex: 1; width: 0; min-width: 0; font-size: 20px;   /* width 0: grow from nothing, not from a 20-letter default (it widened the phone page) */ padding: 10px 14px; text-align: center; }
 .wtype.good .input { border-color: var(--good); }
 .wtype.bad .input { border-color: var(--bad); }
 .wtype .input.shake { animation: shake .3s; border-color: var(--bad); }
