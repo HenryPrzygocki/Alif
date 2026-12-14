@@ -63,7 +63,18 @@
       h('b', null, `${due.length} ${due.length === 1 ? 'surah' : 'surahs'} to revise`),
       h('a', { class: 'btn sm', href: '#review' }, 'Revise')) : null;
 
-    root.append(h('div', { class: 'page learn-page' }, head, revise, hero, iqraCard, shelf, upNext, tools));
+    // progress lives only on this device: a nudge to back it up (Safari also clears a site left unvisited for a week)
+    let backup = null;
+    const snoozed = Number(Q.storage.get('alif.backupSnooze', 0)) > Date.now();
+    if (!snoozed && Q.store.backupDue()) {
+      backup = h('section', { class: 'card review-cta slim backup-cta' },
+        h('span', { class: 'small' }, Q.store.state.backupAt ? 'Your last backup is over a month old.' : 'Your progress is only on this phone.'),
+        h('span', { class: 'row', style: { gap: '6px', flexWrap: 'nowrap' } },
+          h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { Q.storage.set('alif.backupSnooze', Date.now() + 14 * 864e5); backup.remove(); } }, 'Not now'),
+          h('a', { class: 'btn sm', href: '#setup' }, 'Back up')));
+    }
+
+    root.append(h('div', { class: 'page learn-page' }, head, revise, hero, iqraCard, shelf, upNext, tools, backup));
 
     const lib = () => Q.surahLib;
     const sumOf = m => Q.store.qSummary(m.n, m.verses);

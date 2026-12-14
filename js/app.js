@@ -195,6 +195,11 @@
   render();
   // the rest of the pages, once the first screen is up
   setTimeout(() => (window.requestIdleCallback || setTimeout)(() => Q.loadLater().catch(() => {})), 1200);
+  // once there is something to keep, ask the browser not to clear this site's storage when space runs low
+  setTimeout(() => {
+    const ps = navigator.storage;
+    if (ps && ps.persist && ps.persisted && Q.store.learnedSomething()) ps.persisted().then(yes => yes || ps.persist()).catch(() => {});
+  }, 3000);
   // offline: pages and surahs you opened before still load (sw.js; network first, so never out of date online)
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     navigator.serviceWorker.register('sw.js').then(() => Promise.all([navigator.serviceWorker.ready, Q.loadLater().catch(() => null)])).then(([reg]) => {

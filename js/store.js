@@ -413,6 +413,18 @@
       store.save(true);
     },
     reset() { S = fresh(); store.save(true); },
+
+    /* backups: the date of the last one, and whether it is time for one */
+    markBackup() { S.backupAt = Date.now(); store.save(true); },
+    learnedSomething() { return !!(Object.keys(S.quran.v).length || Object.keys(S.quran.done).length || ((S.iqra || {}).log || []).length); },
+    backupDue() {
+      if (!store.learnedSomething()) return false;
+      if (S.backupAt) return Date.now() - S.backupAt > 30 * 864e5;
+      // never backed up: after a week of use (from the first practice day; old saves have no createdAt)
+      const first = Object.keys(S.days).sort()[0];
+      const start = Math.min(S.createdAt || Date.now(), first ? Q.parseDay(first).getTime() : Date.now());
+      return Date.now() - start > 7 * 864e5;
+    },
   };
 
   /* progress saved by another tab: take it, unless this tab has changes of its own still to write */

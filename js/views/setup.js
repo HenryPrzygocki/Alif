@@ -81,7 +81,11 @@
       const a = h('a', { href: URL.createObjectURL(blob), download: `alif-backup-${Q.dayKey()}.json` });
       document.body.append(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      Q.store.markBackup();
+      lastBackup.textContent = backupLine();
     } }, 'Download backup');
+    const backupLine = () => { const t = st.backupAt; return t ? 'Last backup: ' + Q.fmtDate(new Date(t), { day: 'numeric', month: 'short', year: 'numeric' }) : 'No backup yet.'; };
+    const lastBackup = h('p', { class: 'small' }, backupLine());
 
     root.append(h('div', { class: 'page' },
       h('div', { class: 'page-head' }, h('div', null, h('h1', null, 'Setup'), h('p', null, 'Changes save straight away.'))),
@@ -114,6 +118,7 @@
         h('p', { class: 'small', style: { color: 'var(--ink-2)', maxWidth: '70ch' } },
           'Your progress lives only in this browser on this device. Download a backup now and then, and use it to move your progress to another device or browser. Recordings (yours and your teacher’s) stay on this device; they are not in the backup.'),
         h('div', { class: 'row' }, exportBtn, h('button', { class: 'btn', type: 'button', onclick: () => fileIn.click() }, 'Restore from backup'), fileIn, resetBtn),
+        lastBackup,
         h('p', { class: 'small muted' }, (() => { const v = Q.store.qTotals().learned, d = Object.keys(st.days).length, n = Q.store.totals().n; return `Saved here: ${v} ${v === 1 ? 'verse' : 'verses'} learned, ${d} ${d === 1 ? 'day' : 'days'} of practice, ${Q.fmtInt(n)} letters read.`; })())),
       h('p', { class: 'small muted' }, 'Version ' + (Q.VERSION ? Q.VERSION.replace(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2}).*/, '$1-$2-$3 $4:$5 UTC') : 'local'),
         matchMedia('(hover: none)').matches ? '. If something looks out of date, close the tab and open the site again.' : '. If something looks out of date, press Ctrl+Shift+R (Cmd+Shift+R on a Mac) to reload everything.')));
