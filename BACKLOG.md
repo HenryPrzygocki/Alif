@@ -8,7 +8,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 |---|---|
 | (a) asked for, got only in part | 2026-12-14 22:30 UTC |
 | (b) wrong results | 2026-12-14 22:21 UTC |
-| (c) using it the owner's way, on the owner's screens | 2026-12-14 13:54 UTC |
+| (c) using it the owner's way, on the owner's screens | 2026-12-14 22:49 UTC |
 | (d) when something fails | 2026-12-14 14:07 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-14 14:28 UTC |
 | (f) what can go | 2026-12-14 14:33 UTC |
@@ -16,7 +16,14 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-(none)
+1. **Keep offline: leaving the page mid-download brings the button back, and a second tap downloads the same file again.** No record of a download in progress (offlineLine in today.js, offlineRow in surahs.js, Q.offline.keep in quran.js).
+   Done when: coming back during a download shows "Downloading…", one request per file, and the Learn card and the surah page agree.
+
+2. **Keep offline gives no size before the tap, and progress counts files, not MB.** Al-Baqarah with Al-Ḥuṣarī is 91 MB; Al-Mulk at 2 Mbps sat on "Downloading 0 of 2…" for 20 s.
+   Done when: the button shows the size before the tap (e.g. "Keep offline · 91 MB"), and while downloading "34 of 91 MB", rising every few seconds on a slow link.
+
+3. **Memorizing barely counts toward the daily goal and the streak.** The calendar scores (letters + 5 × verse checks) / 150; listening and repeating a verse 20 times adds nothing, so a long memorizing session can show "No practice" and break the streak, though Progress says every day you learn or practise counts.
+   Done when: time in Memorize, Read and Test counts for the day; 20 listen-and-repeats of one verse keep the streak; 3 verses memorized over ~15 minutes shows at least "< ½ goal".
 
 ## Needs the owner
 
