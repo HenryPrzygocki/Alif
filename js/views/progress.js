@@ -170,6 +170,11 @@
         h('div', { class: 'stat' }, h('span', { class: 'v' }, going.length), h('span', { class: 'k' }, 'being memorized')),
         h('div', { class: 'stat' }, h('span', { class: 'v' }, Q.fmtInt(knownVerses)), h('span', { class: 'k' }, 'verses you know')));
       if (!known.length && !going.length) return;
+      // the usual first goal: Juz ʿAmma, the 37 short surahs of juz 30 (An-Naba to An-Nas)
+      const amma = index.filter(m => m.n >= 78), have = amma.filter(m => Q.surahLib.isKnown(m.n)).length;
+      if (have) qStats.after(h('div', { class: 'goal-line' },
+        h('span', null, h('b', null, 'Juz ʿAmma'), ` · ${have} of ${amma.length} surahs`),
+        h('div', { class: 'qbar' }, h('i', { class: 'mem', style: { width: (have / amma.length * 100) + '%' } }))));
       const el = quranSection.querySelector('#progress-surahs');
       const row = (meta, bar, note) => h('a', { class: 'srow', href: '#surah-' + meta.n },
         h('span', { class: 'srow-name' }, h('b', null, meta.name), h('span', { class: 'small muted' }, Q.quran.metaName(meta))),
