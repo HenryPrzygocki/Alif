@@ -150,6 +150,12 @@
   function pageStarts(doc) {
     return new Map((doc.pages || []).filter(([v]) => v > 1).map(([v, pg]) => [v, pg]));
   }
+  /* the mushaf page a verse is on */
+  function pageOf(doc, v) {
+    let pg = 0;
+    for (const [from, p] of doc.pages || []) { if (from > v) break; pg = p; }
+    return pg;
+  }
   /* verse number -> the juz that begins there */
   const juzStarts = doc => new Map(((Q.quran.meta(doc.n) || {}).jz || []).filter(([v]) => v > 1));
   const pageMark = (pg, juz) => {
@@ -548,7 +554,7 @@
       const readCard = h('section', { class: 'card read-cta' },
         h('div', { class: 'stack', style: { gap: '2px' } },
           h('b', null, readMeta ? 'Continue reading' : 'Read the Quran'),
-          h('span', { class: 'small muted' }, readMeta ? `${tMeta.name}${targetV > 1 ? ', verse ' + targetV : ''}` : 'From the beginning, in the plain mushaf view or word by word')),
+          h('span', { class: 'small muted' }, readMeta ? `${tMeta.name}${targetV > 1 ? ', verse ' + targetV : ''}${!atEnd && read.pg ? ' · page ' + read.pg : ''}` : 'From the beginning, in the plain mushaf view or word by word')),
         h('a', { class: 'btn' + (readMeta ? ' primary' : ''), href: '#surah-' + target, onclick: () => { store().qSetLast({ n: target, tab: 'listen' }); Q.readAt = { n: target, v: targetV }; } }, readMeta ? 'Continue' : 'Start reading'));
 
       root.replaceChildren(h('div', { class: 'page quran-page' },
@@ -805,7 +811,7 @@
       const verse = doc.verses[v - 1];
       focus.stop();
       pos = v; mark(v, false); drawButton();
-      store().qSetRead(n, v);
+      store().qSetRead(n, v, pageOf(doc, v));
       vcard.hidden = false;
       vcard.replaceChildren(
         h('div', { class: 'vcard-head' }, h('b', null, `${doc.name} ${n}:${v}`),
@@ -1046,7 +1052,7 @@
         if (!list.isConnected) return;
         for (const el of list.querySelectorAll('[data-verse]')) {
           const b = el.getBoundingClientRect();
-          if (b.bottom > 90) { const v = Number(el.dataset.verse); if (v > 0) store().qSetRead(n, v); break; }
+          if (b.bottom > 90) { const v = Number(el.dataset.verse); if (v > 0) store().qSetRead(n, v, pageOf(doc, v)); break; }
         }
       }, 700);
     }

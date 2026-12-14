@@ -209,10 +209,11 @@
     qRemove(n) { S.quran.list = S.quran.list.filter(x => x !== n); store.save(); },
     qSetLast(last) { S.quran.last = Object.assign({}, S.quran.last, last); store.save(); },
     /* where you were reading (separate from what you are memorizing) */
-    qSetRead(n, v) {
+    qSetRead(n, v, pg) {
       const r = S.quran.read;
       if (r && r.n === n && r.v === v) return;
       S.quran.read = { n, v, at: Date.now() };
+      if (pg) S.quran.read.pg = pg;   // the mushaf page, to say where you are
       store.save();
     },
     qVerse(key) { return S.quran.v[key] || null; },
