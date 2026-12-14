@@ -22,6 +22,9 @@
     { ids: ['an', 'in', 'un'], ar: 'بً بٍ بٌ', label: 'Tanwīn' },
   ];
 
+  // the Iqra page you are looking at, when it is not the one saved as yours (your teacher's): for this visit only
+  let iqView = null;
+
   Q.views.practice = function (root) {
     const store = Q.store;
     const cfg = store.state.practice;
@@ -68,13 +71,23 @@
 
     /* ---------------- Iqra book: page by page ---------------- */
     const isIqra = () => mode().unit === 'iqra';
-    const iqBook = () => Math.min(6, Math.max(1, store.state.settings.iqraBook || 1));
-    const iqPage = () => Math.min(Q.IQRA_BOOKS[iqBook()].pages, Math.max(1, parseInt(store.state.settings.iqraPage, 10) || 1));
+    const savedBook = () => Math.min(6, Math.max(1, store.state.settings.iqraBook || 1));
+    const savedPage = () => Math.min(Q.IQRA_BOOKS[savedBook()].pages, Math.max(1, parseInt(store.state.settings.iqraPage, 10) || 1));
+    const iqBook = () => (iqView ? iqView.b : savedBook());
+    const iqPage = () => (iqView ? iqView.p : savedPage());
+    /* looking at another page does not move your page: Setup and Learn keep the one your teacher gave you */
     function setIq(b, p) {
-      store.setSetting('iqraBook', b);
-      store.setSetting('iqraPage', p);
+      iqView = b === savedBook() && p === savedPage() ? null : { b, p };
+      renderModeBar();
       renderSetup();
       startSession();
+    }
+    function makeMyPage() {
+      store.setSetting('iqraBook', iqBook());
+      store.setSetting('iqraPage', iqPage());
+      iqView = null;
+      renderModeBar();
+      Q.toast(`Your page is now Iqra ${iqBook()}, page ${iqPage()}`);
     }
     function stepPage(d) {
       let b = iqBook(), p = iqPage() + d;
@@ -91,7 +104,11 @@
         h('select', { class: 'input', 'aria-label': 'Page', onchange: e => setIq(b, Number(e.target.value)) },
           Array.from({ length: ls.pages }, (_, i) => h('option', { value: i + 1, selected: i + 1 === p }, 'Page ' + (i + 1)))),
         h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': 'Next page', disabled: b === 6 && p === ls.pages, onclick: () => stepPage(1) }, '›'),
-        h('span', { class: 'iq-pick-title' }, ls.title));
+        h('span', { class: 'iq-pick-title' }, ls.title),
+        iqView ? h('span', { class: 'iq-mine' },
+          h('span', { class: 'small muted' }, `Your page: Iqra ${savedBook()}, page ${savedPage()}`),
+          h('button', { class: 'btn ghost sm', type: 'button', onclick: () => setIq(savedBook(), savedPage()) }, 'Back to it'),
+          h('button', { class: 'btn sm', type: 'button', onclick: makeMyPage }, 'Make this my page')) : null);
     }
     /* an Iqra item in the shape the pick and type rounds use */
     function iqWrap(it) {

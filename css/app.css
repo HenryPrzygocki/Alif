@@ -1513,3 +1513,5 @@ dialog.sheet::backdrop { background: rgba(10, 25, 20, .45); }
 .tj-dot.tj-s { background: var(--tj-s); } .tj-dot.tj-m2 { background: var(--tj-m2); } .tj-dot.tj-mp { background: var(--tj-mp); } .tj-dot.tj-mo { background: var(--tj-mo); }
 .tj-dot.tj-mn { background: var(--tj-mn); } .tj-dot.tj-g { background: var(--tj-g); } .tj-dot.tj-k { background: var(--tj-k); } .tj-dot.tj-d { background: var(--tj-d); }
 .tj-dot.tj-dn { background: var(--tj-dn); } .tj-dot.tj-dx { background: var(--tj-dx); } .tj-dot.tj-q { background: var(--tj-q); } .tj-dot.tj-l { background: var(--tj-l); }
+.iq-mine { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; flex-basis: 100%; }
+.iq-mine .btn.sm { font-size: 14px; line-height: 1.2; }
