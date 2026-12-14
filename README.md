@@ -87,8 +87,6 @@ Then ▶ Hear buttons appear on the Letters page, after revealing a practice row
 ## Ideas for next modules
 
 - Long verses in parts (memorize Āyat al-Kursī phrase by phrase, split at the pause marks)
-- Tajwīd colour-coding
-- Works offline, as an installable app
 
 ## Credits
 
