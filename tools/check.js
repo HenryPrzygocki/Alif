@@ -1,0 +1,84 @@
+/* Checks that the Quran data and the readings still hold. Run before tools/stamp.py:
+     node tools/check.js
+   One line per check; exits with 1 if any fails. Plain Node, no browser: the site's own
+   js/data.js, js/quran-translit.js and js/words.js are loaded with a stand-in for window. */
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const ROOT = path.join(__dirname, '..');
+const rd = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+
+globalThis.window = globalThis;
+globalThis.Q = { asset: p => p };
+globalThis.fetch = async p => ({ ok: true, json: async () => JSON.parse(rd(p)) });
+for (const f of ['js/data.js', 'js/quran-translit.js', 'js/words.js']) vm.runInThisContext(rd(f), { filename: f });
+
+let failed = 0;
+function check(name, problems) {
+  const list = problems.filter(Boolean);
+  if (list.length) { failed++; console.log(`FAIL ${name}: ${list.slice(0, 5).join('; ')}${list.length > 5 ? ` (+${list.length - 5} more)` : ''}`); }
+  else console.log(`ok   ${name}`);
+}
+
+(async () => {
+  const index = JSON.parse(rd('data/quran/index.json'));
+  const docs = index.map(m => JSON.parse(rd(`data/quran/${m.n}.json`)));
+  const verses = docs.flatMap(d => d.verses.map((v, i) => ({ key: `${d.n}:${i + 1}`, words: v.ar.split(' '), ar: v.ar })));
+
+  check('114 surahs, 6236 verses', [
+    index.length !== 114 && `${index.length} surahs`,
+    verses.length !== 6236 && `${verses.length} verses`,
+    ...index.map((m, i) => m.verses !== docs[i].verses.length && `${m.n}: index says ${m.verses} verses, file has ${docs[i].verses.length}`),
+  ]);
+
+  // mushaf pages: every surah has them, they run 1-604, and known page starts are where the printed mushaf has them
+  const seen = new Set();
+  const pageProblems = [];
+  docs.forEach((d, i) => {
+    const p = d.pages || [];
+    if (!p.length || p[0][0] !== 1) pageProblems.push(`${d.n}: no page for verse 1`);
+    p.forEach(([v, pg], k) => { seen.add(pg); if (k && (v <= p[k - 1][0] || pg < p[k - 1][1])) pageProblems.push(`${d.n}:${v} out of order`); });
+    const m = index[i];
+    if (!m.p || m.p[0] !== p[0][1] || m.p[1] !== p[p.length - 1][1]) pageProblems.push(`${d.n}: index pages ${m.p} differ from the file`);
+  });
+  for (let pg = 1; pg <= 604; pg++) if (!seen.has(pg)) pageProblems.push(`page ${pg} missing`);
+  const pageOf = (n, v) => { let pg = 0; for (const [from, p] of docs[n - 1].pages || []) { if (from > v) break; pg = p; } return pg; };
+  const KNOWN = [[1, 1, 1], [2, 1, 2], [2, 6, 3], [2, 142, 22], [2, 255, 42], [2, 286, 49], [3, 1, 50], [4, 1, 77], [5, 1, 106], [18, 1, 293], [18, 54, 300], [19, 1, 305], [36, 1, 440], [67, 1, 562], [78, 1, 582], [114, 1, 604]];
+  KNOWN.forEach(([n, v, pg]) => { const got = pageOf(n, v); if (got !== pg) pageProblems.push(`${n}:${v} is on page ${got}, should be ${pg}`); });
+  check('mushaf pages 1-604, known page starts', pageProblems);
+
+  // juz: 30 starts, at the known places
+  const juz = index.flatMap(m => (m.jz || []).map(([v, j]) => [j, m.n, v]));
+  const JUZ = { 1: '1:1', 2: '2:142', 3: '2:253', 4: '3:93', 28: '58:1', 29: '67:1', 30: '78:1' };
+  check('30 juz, known starts', [
+    juz.length !== 30 && `${juz.length} juz starts`,
+    ...Object.entries(JUZ).map(([j, at]) => { const f = juz.find(x => x[0] === Number(j)); return (!f || `${f[1]}:${f[2]}` !== at) && `juz ${j} at ${f ? f[1] + ':' + f[2] : 'nowhere'}, should be ${at}`; }),
+  ]);
+
+  check('15 places of prostration (۩)', [((verses.map(v => v.ar).join(' ').match(/۩/g) || []).length !== 15) && 'count is not 15']);
+
+  // transliteration of every verse, both spellings
+  const tr = {};
+  for (const sc of ['en', 'pt']) tr[sc] = verses.map(v => ({ key: v.key, words: Q.verseTranslit(v.words, sc) }));
+  const all = sc => tr[sc].flatMap(v => v.words.map(w => [v.key, w]));
+  check('readings: no Arabic left, nothing empty or undefined', ['en', 'pt'].flatMap(sc => all(sc)
+    .filter(([, w]) => !w || /undefined|[؀-ۿ]/.test(w)).map(([k, w]) => `${sc} ${k} "${w}"`)));
+  check('readings: no letter three times', ['en', 'pt'].flatMap(sc => all(sc)
+    .filter(([, w]) => /(\p{L})\1\1/u.test(w.normalize('NFC'))).map(([k, w]) => `${sc} ${k} "${w}"`)));
+  // the flame (77:31) and amusement (62:11) are not the name Allah
+  check('readings: ٱللَّهَبِ and ٱللَّهۡوِ are not read as Allah', ['en', 'pt'].flatMap(sc => [['77:31', 'ٱللَّهَبِ'], ['62:11', 'ٱللَّهۡوِ']].map(([key, word]) => {
+    const v = verses.findIndex(x => x.key === key), k = verses[v].words.indexOf(word);
+    const w = tr[sc][v].words[k];
+    return /ll[āáó]h/.test(w) && `${sc} ${key} "${w}"`;
+  })));
+
+  // every practice word, typed exactly as it is shown, is right
+  const list = await Q.words.load();
+  const rejected = [];
+  for (const sc of ['en', 'pt']) {
+    Q.SCHEME = sc;
+    for (const w of list) { const text = Q.words.read(w.ar, sc).text; if (!Q.words.check(w.ar, text, {}).ok) rejected.push(`${sc} ${w.ar} "${text}"`); }
+  }
+  check(`practice words typed as shown are right (${list.length} words, en and pt)`, rejected);
+
+  console.log(failed ? `${failed} check${failed > 1 ? 's' : ''} failed` : 'all checks passed');
+  process.exit(failed ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

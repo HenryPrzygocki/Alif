@@ -16,13 +16,10 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-1. **The "Checked:" claims in this file cannot be re-run: the repository has no checks.** The one-off scripts (no tripled letters, every practice word accepted as shown, the flame not read as Allah, page starts) live outside it; a data rebuild or a transliteration change could undo a fix unnoticed.
-   Done when: one command in the repo prints a line per check and exits non-zero on a failure; changing one page number in data/quran/3.json makes it fail and name 3:1; the README says to run it before stamp.py.
-
-2. **README "How the code is laid out" leaves out a third of the scripts and most of the data** (js/iqra.js, js/words.js, js/voice.js, js/surah-info.js; data/iqra.json, data/words.json, data/tajweed/, data/timings/), and says new drills go in js/data.js when Iqra pages live in js/iqra.js.
+1. **README "How the code is laid out" leaves out a third of the scripts and most of the data** (js/iqra.js, js/words.js, js/voice.js, js/surah-info.js; data/iqra.json, data/words.json, data/tajweed/, data/timings/), and says new drills go in js/data.js when Iqra pages live in js/iqra.js.
    Done when: every file in js/ and entry in data/ appears once in the layout, and the drills line names js/iqra.js for Iqra pages.
 
-3. **Pushes in bursts cancel Pages deploys, and GitHub emails each cancelled run.** Of the last 81 runs: 72 success, 7 cancelled ("a higher priority waiting request exists"), 1 failed (deploy timeout during a burst), 1 stuck queued since 2026-12-13 19:48. Fix in how work is published: commit each item on its own, push once per batch, and let a run finish before the next push.
+2. **Pushes in bursts cancel Pages deploys, and GitHub emails each cancelled run.** Of the last 81 runs: 72 success, 7 cancelled ("a higher priority waiting request exists"), 1 failed (deploy timeout during a burst), 1 stuck queued since 2026-12-13 19:48. Fix in how work is published: commit each item on its own, push once per batch, and let a run finish before the next push.
    Done when: runs after the next working session are all success, none left queued.
    In practice since 2026-12-14 13:46 (one push for two items, deployed with success); check again at the next session.
 
@@ -48,3 +45,4 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 - 2026-12-14 · An Iqra page survives a reload: it comes back at the row you reached (within 12 hours), with the rows read and their marked mistakes. Checked: book 3 p10, two rows with one mistake, reload → 3 / 6 with the mistake marked; a finished page and Read it again start at row 1.
 - 2026-12-14 · Quran search finds verses: "2:255", "2 255", "2.255" and "kursi" / "ayatul kursi" offer "Al-Baqarah 2:255" and open at that verse; "2:300" says Al-Baqarah has 286 verses. Checked, including 36 58 → 36:58.
 - 2026-12-14 · Words and Iqra pages that could not load try again by themselves when the connection comes back (as the surah page does). Checked: offline Iqra 3 shows "Could not open the page"; back online, the rows appear within 3 s with no tap.
+- 2026-12-14 · `node tools/check.js` re-runs the checks behind this list: surahs and verses, mushaf pages and juz starts, ۩ count, readings (no Arabic left, no tripled letter, the flame not read as Allah), every practice word accepted as shown in en and pt. 8 checks, 1.6 s; README says to run it before stamp.py. Checked: all pass; page 51 for 3:1 fails naming 3:1; undoing the tripled-letter fix fails naming 4:78.

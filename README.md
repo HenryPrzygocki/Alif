@@ -40,7 +40,12 @@ Then open <http://localhost:8000>.
 
 ### Releasing a change
 
-Run `python3 tools/stamp.py` before committing. It puts a new version on every script and stylesheet
+First run `node tools/check.js`: it checks the Quran data (114 surahs, 6,236 verses, mushaf pages
+and juz where the printed mushaf has them) and the readings (none left with Arabic, no letter
+written three times, every practice word accepted as it is shown, in both spellings), one line per
+check, and fails if any does not hold.
+
+Then run `python3 tools/stamp.py` before committing. It puts a new version on every script and stylesheet
 (so browsers fetch the new files instead of cached ones) and updates `version.json`, which open tabs
 check to show a "Reload now" bar.
 
