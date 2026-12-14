@@ -1188,6 +1188,9 @@ dialog.sheet::backdrop { background: rgba(10, 25, 20, .45); }
   font-family: var(--f-quran); font-size: calc(var(--mushaf-base) * var(--ar-k, 1)); line-height: 2.25;
   text-align: justify; text-align-last: center; color: var(--ink); word-spacing: .02em;
 }
+.pause-key { margin: 0; font-size: 13px; color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; }
+.pause-key .pk { white-space: nowrap; }
+.pause-key .ar { font-family: var(--f-quran); font-weight: 400; font-size: 34px; color: var(--gold); line-height: .6; vertical-align: -6px; padding-left: 8px; }
 .sajdah-note { margin: 0; font-size: 13.5px; color: var(--ink-2); }
 .sajdah-note .ar { color: var(--gold); font-size: 18px; margin-right: 2px; }
 /* where a page of the printed mushaf begins */

@@ -150,6 +150,19 @@
   function pageStarts(doc) {
     return new Map((doc.pages || []).filter(([v]) => v > 1).map(([v, pg]) => [v, pg]));
   }
+  /* the small pause signs over the text (Iqra book 6), listing only the ones this surah has */
+  const PAUSE_SIGNS = [
+    ['\u06D8', 'stop'], ['\u06D7', 'better to stop'], ['\u06DA', 'stop or go on'], ['\u06D6', 'better to go on'],
+    ['\u06D9', 'do not stop'], ['\u06DB', 'stop at one of the two'], ['\u06DC', 'pause without a breath'],
+  ];
+  function pauseKey(doc) {
+    // ۜ over a ص (يَبۡصُۜطُ) means read it as س, not a pause: leave those out
+    const all = doc.verses.map(v => v.ar || '').join(' ').replace(/\u0635[\u064B-\u065F\u0670\u06E1]*\u06DC/g, '');
+    const here = PAUSE_SIGNS.filter(([c]) => all.includes(c));
+    if (!here.length) return null;
+    return h('p', { class: 'pause-key' }, h('span', null, 'Pause signs:'),
+      here.map(([c, say]) => h('span', { class: 'pk' }, h('b', { class: 'ar', lang: 'ar', 'aria-hidden': 'true' }, '\u0640' + c), ' ' + say)));
+  }
   /* the 15 places of prostration, marked ۩ in the mushaf: say what the sign asks */
   const sajdahNote = verse => (verse.ar || '').includes('۩')
     ? h('p', { class: 'sajdah-note' }, h('span', { class: 'ar', 'aria-hidden': 'true' }, '۩'), ' Sajdah: after reciting or hearing this verse, one prostrates once (sujūd at-tilāwah).')
@@ -1037,6 +1050,7 @@
         }, label))),
         h('p', { class: 'hint-line' }, mush ? `${Q.tapWord} a verse for its meaning, or to play from there. ` : `${Q.tapWord} any word to hear it alone. ${Q.tapWord} a verse number to start there. `,
           h('span', { class: 'kb-only' }, h('kbd', { class: 'key' }, 'Space'), ' play or pause, ', h('kbd', { class: 'key' }, '↑'), h('kbd', { class: 'key' }, '↓'), ' change verse.')),
+        pauseKey(doc),
         prefs().tajweed ? tajweedKey() : null);
     }
     body.append(viewBar, list, player);
