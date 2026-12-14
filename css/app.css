@@ -186,7 +186,7 @@ main.view {
 .grid { display: grid; gap: 18px; }
 .cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
 .split { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 18px; align-items: start; }
 .stack { display: grid; gap: 12px; }
 .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
@@ -250,42 +250,18 @@ kbd.key {
 }
 
 /* ---------- today ---------- */
-.hello { font-family: var(--f-display); }
-.hello .ar { font-size: 26px; color: var(--gold); margin-left: 8px; }
+
 .countdown { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 26px; align-items: center; }
-.ayah-num {
-  position: relative; width: 150px; height: 150px; display: grid; place-items: center;
-}
-.ayah-num svg { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--frame); }
-.ayah-num .n { font-family: var(--f-display); font-size: 50px; font-weight: 600; line-height: 1; color: var(--ink); position: relative; }
-.ayah-num .n-ar { font-family: 'Scheherazade New', 'Amiri Quran', serif; font-size: 20px; color: var(--gold); position: relative; display: block; text-align: center; margin-top: 2px; }
+
 .countdown h2 { font-size: 24px; }
 .countdown .sub { color: var(--ink-2); margin-top: 6px; }
 .bar { height: 8px; background: var(--line-2); border-radius: 999px; overflow: hidden; }
 .bar > i { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
-.bar.gold > i { background: var(--gold); }
-
-.iqra-track { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
-.iqra-step {
-  border: 1px solid var(--line); border-radius: var(--r-sm); padding: 12px; background: var(--sheet);
-  display: grid; gap: 4px; align-content: start; cursor: pointer; text-align: left; min-width: 0;
-}
-.iqra-step .bn { font-family: var(--f-display); font-weight: 600; font-size: 13px; color: var(--ink-3); }
-.iqra-step .bt { font-size: 13px; font-weight: 600; line-height: 1.3; color: var(--ink); }
-.iqra-step.done { background: var(--accent-soft); border-color: transparent; }
-.iqra-step.done .bn { color: var(--accent); }
-.iqra-step.current { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-.iqra-step.current .bn { color: var(--accent); }
 
 .stat { display: grid; gap: 2px; }
 .stat .v { font-family: var(--f-display); font-size: 30px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .stat .v small { font-size: 15px; color: var(--ink-3); font-weight: 500; margin-left: 2px; }
 .stat .k { font-size: 13px; color: var(--ink-3); }
-
-.weak-list { display: grid; gap: 8px; }
-.weak-item { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
-.weak-item .ar { font-size: 34px; text-align: center; line-height: 1.3; }
-.weak-item .nm { font-weight: 600; }
 
 .quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .quick a {
@@ -552,13 +528,11 @@ kbd.key {
   .letters-layout { grid-template-columns: minmax(0, 1fr); }
   .detail { position: static; }
 }
-@media (max-width: 1100px) {
-  .iqra-track { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
+
 @media (max-width: 980px) {
   .practice { grid-template-columns: minmax(0, 1fr); }
   .setup { position: static; order: 2; }
-  .split, .cols-3, .cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .split, .cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .split { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 760px) {
@@ -591,10 +565,9 @@ kbd.key {
   #update-bar { bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
   main.view { padding-block: 20px calc(90px + env(safe-area-inset-bottom, 0px)); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
   h1 { font-size: 25px; }
-  .cols-2, .cols-3, .cols-4 { grid-template-columns: minmax(0, 1fr); }
+  .cols-2, .cols-3 { grid-template-columns: minmax(0, 1fr); }
   .countdown { grid-template-columns: minmax(0, 1fr); justify-items: start; }
-  .ayah-num { width: 120px; height: 120px; }
-  .iqra-track { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
   .options { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   /* a phone: the letter and all four answers above the action bar, without scrolling */
   .options:has(.option .ar) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -622,7 +595,7 @@ kbd.key {
 /* =====================================================================
    Quran: surahs, listening, memorizing, review
    ===================================================================== */
-.nav-group { font-size: 10.5px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--rail-muted); padding: 14px 10px 4px; }
+
 .nav-badge { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--rail-gold); color: var(--rail); font: 600 11.5px/20px var(--f-body); text-align: center; }
 
 .back { color: var(--ink-2); text-decoration: none; font-size: 14px; font-weight: 500; }
@@ -645,11 +618,7 @@ hr.soft { border: 0; border-top: 1px dashed var(--line); margin: 6px 0; width: 1
 .review-cta { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
 .review-cta.has-due { border-color: var(--accent); box-shadow: inset 4px 0 0 var(--accent); }
 .review-cta.slim { padding: 10px 14px 10px 18px; flex-wrap: nowrap; }
-.scard-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
-.scard { display: grid; gap: 6px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r); background: var(--sheet); color: var(--ink); text-decoration: none; align-content: start; }
-.scard:hover { border-color: var(--accent); }
-.scard b { font-size: 16px; }
-.scard-top { display: flex; justify-content: space-between; align-items: center; }
+
 .snum { font: 600 12px var(--f-mono); color: var(--ink-3); }
 .sname { font-size: 26px; line-height: 1.5; color: var(--ink); }
 .srows { display: grid; }
@@ -827,7 +796,7 @@ hr.soft { border: 0; border-top: 1px dashed var(--line); margin: 6px 0; width: 1
 .btn.grade.again { color: var(--bad); }
 .btn.grade.hard { color: var(--gold); }
 .btn.grade.good { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-.today-quran { display: grid; gap: 12px; align-content: start; }
+
 .page > .card .quick { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 980px) { .page > .card .quick { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 760px) { .page > .card .quick { grid-template-columns: minmax(0, 1fr); } }
@@ -838,7 +807,7 @@ hr.soft { border: 0; border-top: 1px dashed var(--line); margin: 6px 0; width: 1
   .srow .num, .srow .sname { display: none; }
 }
 @media (max-width: 760px) {
-  .nav-group { display: none; }
+
   .nav-badge { margin-left: 4px; }
   .qtabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .qtab { flex-direction: row; justify-content: center; text-align: left; padding: 8px 6px; gap: 8px; }
@@ -861,7 +830,7 @@ hr.soft { border: 0; border-top: 1px dashed var(--line); margin: 6px 0; width: 1
 .vowel-btn:hover { border-color: var(--accent); }
 .vowel-btn .ar { font-size: 46px; line-height: 1.6; }
 .vowel-btn b { font-size: 15px; }
-.examples { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+
 .example { display: grid; justify-items: center; gap: 0; padding: 4px 4px 8px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--sheet); cursor: pointer; min-width: 0; }
 .example:hover { border-color: var(--accent); }
 .example .ar { font-size: 30px; line-height: 1.7; }
@@ -893,7 +862,7 @@ hr.soft { border: 0; border-top: 1px dashed var(--line); margin: 6px 0; width: 1
 }
 
 /* weak spots and mix-ups */
-.focus-box { display: grid; gap: 6px; padding: 10px; border-radius: var(--r-sm); background: var(--gold-soft); }
+
 .chip.static { cursor: default; background: var(--sheet); }
 .chip .why { font-size: 11.5px; color: var(--ink-3); }
 .said { display: grid; justify-items: center; gap: 3px; font-size: 11.5px; color: var(--bad); font-weight: 600; }
@@ -928,25 +897,13 @@ hr.soft { border: 0; border-top: 1px dashed var(--line); margin: 6px 0; width: 1
 .mv.down b { color: var(--bad); }
 
 /* first-visit welcome */
-.welcome { display: grid; gap: 16px; border-color: color-mix(in srgb, var(--gold) 45%, var(--line)); }
-.welcome .card-head { margin-bottom: 0; align-items: flex-start; }
-.welcome h2 { font-size: 23px; margin-top: 4px; }
-.welcome-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-.welcome-step { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: start; padding: 14px; border: 1px solid var(--line); border-radius: var(--r); background: var(--desk); }
-.welcome-step p { color: var(--ink-2); }
-.welcome-step .btn { justify-self: start; margin-top: 6px; }
-.welcome-n { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--gold-soft); color: var(--gold); font: 600 13px var(--f-body); }
-.welcome-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px 20px; flex-wrap: wrap; }
-@media (max-width: 980px) { .welcome-steps { grid-template-columns: minmax(0, 1fr); } }
 
 /* phones: lead with what to do next; the header already counts down to Ramadan */
 @media (max-width: 760px) {
-  .page > .today-count { order: 3; }
-  .page > .today-count ~ * { order: 4; }
-  .page > .today-count + .split { order: 2; }
+
   .stage { min-height: 230px; }
   .practice.focus .stage { min-height: 230px; }
-  .cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
 }
 @media (max-width: 760px) {
   /* practice: the instructions live in the mode list; keep the Reveal button on the first screen */
@@ -977,22 +934,6 @@ hr.soft { border: 0; border-top: 1px dashed var(--line); margin: 6px 0; width: 1
 .subtabs a[aria-current="page"] { background: var(--sheet); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
 
 /* Today */
-.next-grid { align-items: stretch; }
-.next-card { display: grid; gap: 10px; align-content: start; }
-.next-card h2 { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; font-size: 24px; }
-.next-card h2 .sname { font-size: 26px; color: var(--gold); }
-.next-card > .btn { justify-self: start; }
-.next-card .qbar { width: 100%; }
-.weak-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.revise-hint { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: var(--r-sm); background: var(--gold-soft); font-size: 14px; }
-.count-strip { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 18px; align-items: center; padding-block: 14px; }
-.ayah-num.sm { width: 64px; height: 64px; }
-.ayah-num.sm .n { font-size: 24px; }
-.strip-stats { display: grid; justify-items: end; gap: 2px; }
-@media (max-width: 760px) {
-  .count-strip { grid-template-columns: auto minmax(0, 1fr); }
-  .strip-stats { grid-column: 1 / -1; display: flex; justify-content: space-between; }
-}
 
 .tools-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; padding: 8px; }
 .tools-row a { display: grid; gap: 2px; padding: 12px 14px; border-radius: var(--r-sm); text-decoration: none; color: var(--ink); }
@@ -1182,7 +1123,7 @@ dialog.sheet::backdrop { background: rgba(10, 25, 20, .45); }
 /* ---------- reading: the mushaf view ---------- */
 .read-bar { display: flex; gap: 8px 14px; align-items: center; flex-wrap: wrap; }
 .read-bar .hint-line { margin: 0; flex: 1 1 260px; }
-.size-btns .btn { font-weight: 700; min-width: 40px; }
+
 .mushaf {
   --mushaf-base: clamp(24px, 6.4vw, 34px);
   background: var(--sheet); border: 1px solid var(--line); border-radius: var(--r);
