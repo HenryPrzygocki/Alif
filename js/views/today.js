@@ -109,21 +109,7 @@
     /* the surah you are memorizing, on the phone for when there is no signal: one tap, or a tick once it is */
     function offlineLine(m) {
       if (!Q.offline || !window.caches) return null;
-      const box = h('div', { class: 'offline-line' });
-      const mb = b => (b / 1048576 < 10 ? (b / 1048576).toFixed(1) : Math.round(b / 1048576)) + ' MB';
-      const draw = () => {
-        const k = Q.offline.isKept(m.n, Q.store.qPrefs().reciter);
-        box.replaceChildren(k
-          ? h('span', { class: 'small muted' }, `✓ Kept offline · ${mb(k.bytes)}`)
-          : h('button', { class: 'btn ghost sm', type: 'button', title: 'Keep its recitation on this phone, to listen and memorize with no signal', onclick: async e => {
-            const btn = e.currentTarget; btn.disabled = true;
-            try { await Q.offline.keep(m.n, Q.store.qPrefs().reciter, (d, t) => { btn.textContent = `Downloading ${d} of ${t}…`; }); }
-            catch (err) { Q.toast(navigator.onLine ? 'Could not download the recitation. Try again later.' : 'You are offline: connect to download it.'); }
-            draw();
-          } }, '⤓ Keep offline'));
-      };
-      draw();
-      return box;
+      return h('div', { class: 'offline-line' }, Q.offlineControl(m.n, Q.store.qPrefs().reciter, { btnClass: 'btn ghost sm', label: '⤓ Keep offline' }));
     }
     /* the verses of a surah you have learned so far, to listen to them again */
     function learnedSpan(m) {

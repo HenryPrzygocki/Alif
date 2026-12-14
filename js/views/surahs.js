@@ -270,35 +270,14 @@
 
   /* keep this surah's recitation on the phone, to listen and memorize with no signal */
   function offlineRow(n) {
-    const box = h('div', { class: 'field offline-row' });
-    const mb = b => (b / 1048576 < 10 ? (b / 1048576).toFixed(1) : Math.round(b / 1048576)) + ' MB';
     const who = () => {   // a whole-surah reciter plays in Read; Memorize goes verse by verse with another
       const r = Q.RECITER[prefs().reciter] || {}, v = Q.RECITER[Q.verseReciter(prefs().reciter)] || {};
       return r.chapter && v.id !== r.id ? `${r.label} (Read) and ${v.label} (Memorize)` : (v.label || '');
     };
-    function draw() {
-      const k = Q.offline.isKept(n, prefs().reciter);
-      box.replaceChildren(h('span', { class: 'label' }, 'Offline'),
-        k ? h('div', { class: 'row', style: { gap: '8px', alignItems: 'center' } },
-          h('span', { class: 'small' }, `✓ Kept on this device · ${who()} · ${mb(k.bytes)}`),
-          h('button', { class: 'btn ghost sm', type: 'button', onclick: async () => { await Q.offline.drop(n, prefs().reciter); Q.toast('Removed from this device'); draw(); } }, 'Remove'))
-          : h('div', { class: 'stack', style: { gap: '4px' } },
-            h('button', { class: 'btn sm', type: 'button', onclick: keep }, 'Keep this surah offline'),
-            h('span', { class: 'small muted' }, `Listen and memorize with no signal, recited by ${who()}.`)));
-    }
-    async function keep(e) {
-      const btn = e.currentTarget;
-      btn.disabled = true;
-      try {
-        const bytes = await Q.offline.keep(n, prefs().reciter, (d, t) => { btn.textContent = `Downloading ${d} of ${t}…`; });
-        Q.toast(`Kept on this device (${mb(bytes)})`);
-      } catch (err) {
-        Q.toast(navigator.onLine ? 'Could not download the recitation. Try again later.' : 'You are offline: connect to download it.');
-      }
-      draw();
-    }
-    draw();
-    return box;
+    return h('div', { class: 'field offline-row' }, h('span', { class: 'label' }, 'Offline'),
+      h('div', { class: 'stack', style: { gap: '4px' } },
+        Q.offlineControl(n, prefs().reciter, { remove: true, label: 'Keep this surah offline', keptLabel: 'Kept on this device · ' + who() }),
+        h('span', { class: 'small muted' }, `Listen and memorize with no signal, recited by ${who()}.`)));
   }
 
   /* Text / translation / transliteration / reciter / speed controls */

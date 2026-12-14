@@ -16,13 +16,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-1. **Keep offline: leaving the page mid-download brings the button back, and a second tap downloads the same file again.** No record of a download in progress (offlineLine in today.js, offlineRow in surahs.js, Q.offline.keep in quran.js).
-   Done when: coming back during a download shows "Downloading…", one request per file, and the Learn card and the surah page agree.
-
-2. **Keep offline gives no size before the tap, and progress counts files, not MB.** Al-Baqarah with Al-Ḥuṣarī is 91 MB; Al-Mulk at 2 Mbps sat on "Downloading 0 of 2…" for 20 s.
-   Done when: the button shows the size before the tap (e.g. "Keep offline · 91 MB"), and while downloading "34 of 91 MB", rising every few seconds on a slow link.
-
-3. **Memorizing barely counts toward the daily goal and the streak.** The calendar scores (letters + 5 × verse checks) / 150; listening and repeating a verse 20 times adds nothing, so a long memorizing session can show "No practice" and break the streak, though Progress says every day you learn or practise counts.
+1. **Memorizing barely counts toward the daily goal and the streak.** The calendar scores (letters + 5 × verse checks) / 150; listening and repeating a verse 20 times adds nothing, so a long memorizing session can show "No practice" and break the streak, though Progress says every day you learn or practise counts.
    Done when: time in Memorize, Read and Test counts for the day; 20 listen-and-repeats of one verse keep the streak; 3 verses memorized over ~15 minutes shows at least "< ½ goal".
 
 ## Needs the owner
@@ -59,3 +53,5 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 - 2026-12-14 · Keep offline with a whole-surah reciter (Badr at-Turkī, al-Luḥaydān, Noreen Ṣiddīq) also keeps his recording, so Read plays offline; the row names both (Read and Memorize). Checked: Al-Ikhlas with at-Turkī, offline Read plays from the kept copy; Remove clears both.
 - 2026-12-14 · A kept surah is stored once: with whole-surah timings each verse is cut from that recording instead of keeping its own file too. Checked: Al-Mulk with Al-Ḥuṣarī 10 MB → 5.1 MB; offline, verse 12 ×3 plays 242.9–262.3 s each time; Read plays straight through.
 - 2026-12-14 · The Learn card of the surah being memorized has "⤓ Keep offline" (with download progress) or "✓ Kept offline · 0.2 MB", in step with the surah page. Checked: tap on Learn → kept; the surah page shows it kept; Remove there → Learn offers it again; no sideways scroll.
+- 2026-12-14 · Keep offline remembers a download on its way: coming back shows it, a second tap joins it instead of fetching again, and the Learn card and the surah page show the same progress (one shared control). Checked at 2 Mbps: leave and come back mid-download → "Downloading 2.5 of 5.1 MB…", one request per file.
+- 2026-12-14 · Keep offline shows the size before the tap ("Keep offline · 5.1 MB"; Al-Baqarah 91.4 MB; verse-by-verse reciters "about …") and counts MB as they arrive. Checked at 2 Mbps: 0.4 → 0.9 → 1.4 → 1.9 MB every 2 s.

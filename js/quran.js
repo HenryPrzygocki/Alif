@@ -530,6 +530,50 @@
   }
 
   /* keep a surah's recitation on this device, or let it go: Q.offline.keep(n, reciter, (done, total) => …) */
+  const jobs = {};
+  /* fetch one file into the cache, counting its bytes as they arrive */
+  async function fetchInto(cache, u, job, tell) {
+    const hit = await cache.match(u);
+    if (hit) { const b = await hit.blob(); job.got += b.size; tell(); return b.size; }
+    const res = await fetch(u, { mode: 'cors' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const parts = [];
+    if (res.body && res.body.getReader) {
+      const rd = res.body.getReader();
+      for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); job.got += value.length; tell(); }
+    } else { const b = await res.blob(); parts.push(b); job.got += b.size; tell(); }
+    const blob = new Blob(parts, { type: res.headers.get('content-type') || 'audio/mpeg' });
+    await cache.put(u, new Response(blob, { headers: { 'Content-Type': blob.type } }));
+    return blob.size;
+  }
+  async function keepNow(n, reciterId, job, tell) {
+    if (!window.caches) throw new Error('This browser cannot keep files');
+    const pl = await Q.offline.plan(n, reciterId);
+    const { rid } = pl, key = rid + ':' + n;
+    delete recMem[key];
+    try { job.total = (await Q.offline.size(n, reciterId)).bytes; } catch (e) { job.total = 0; }
+    tell();
+    const cache = await caches.open(AUDIO_CACHE);
+    let bytes = 0;
+    for (const u of pl.urls) bytes += await fetchInto(cache, u, job, tell);
+    const rec = { n, rid, at: Date.now(), verses: pl.verses, ch: pl.ch, basmala: pl.basmala, urls: pl.urls };
+    await cache.put(recUrl(n, rid), new Response(JSON.stringify(rec), { headers: { 'Content-Type': 'application/json' } }));
+    const all = kept(); all[key] = { at: rec.at, bytes }; Q.storage.set('alif.offline', all);
+    delete recMem[key];   // looked up (as not kept) while the clips were gathered: read the record now
+    await warm(n, rid);
+    if (pl.whole) {
+      const wkey = reciterId + ':' + n;
+      let got = null;
+      for (const u of pl.whole) { try { got = [u, await fetchInto(cache, u, job, tell)]; break; } catch (e) { /* the next mirror */ } }
+      if (!got) throw new Error('Could not download the whole-surah recording');
+      await cache.put(recUrl(n, reciterId), new Response(JSON.stringify({ n, rid: reciterId, at: Date.now(), verses: {}, whole: got[0], urls: [got[0]] }), { headers: { 'Content-Type': 'application/json' } }));
+      const a2 = kept(); a2[wkey] = { at: Date.now(), bytes: got[1] }; Q.storage.set('alif.offline', a2);
+      delete recMem[wkey]; await warm(n, reciterId);
+      bytes += got[1];
+    }
+    return bytes;
+  }
+
   Q.offline = {
     // kept for this reciter: the verses, and for a whole-surah reciter his recording too ({ at, bytes } of both)
     isKept(n, reciterId) {
@@ -539,11 +583,10 @@
       const w = all[reciterId + ':' + n];
       return w ? { at: w.at, bytes: v.bytes + w.bytes } : null;
     },
-    async keep(n, reciterId, onProgress) {
-      if (!window.caches) throw new Error('This browser cannot keep files');
-      const rid = Q.verseReciter(reciterId), key = rid + ':' + n;
+    /* what keeping a surah takes: the verses' clips, the files to fetch (with a mirror for a whole-surah file) */
+    async plan(n, reciterId) {
+      const rid = Q.verseReciter(reciterId);
       const doc = await Q.quran.load(n);
-      delete recMem[key];
       const strip = c => ({ src: c.src, start: c.start, end: c.end, seg: c.seg });
       const verses = {}, urls = new Set();
       // with timings for the whole-surah recording, each verse is cut from it: one file, not that file plus
@@ -557,44 +600,32 @@
         verses[v] = strip(c); urls.add(c.src);
       }
       let basmala = null;
-      if (n !== 1 && n !== 9) { const b = (await verseClips(1, 1, rid))[0]; if (b) { basmala = strip(b); urls.add(b.src); } }
-      const cache = await caches.open(AUDIO_CACHE);
-      let bytes = 0, done = 0;
-      const list = [...urls];
-      onProgress && onProgress(0, list.length);
-      for (const u of list) {
-        let res = await cache.match(u);
-        if (!res) {
-          const got = await fetch(u, { mode: 'cors' });
-          if (!got.ok) throw new Error('HTTP ' + got.status);
-          const blob = await got.blob();
-          await cache.put(u, new Response(blob, { headers: { 'Content-Type': blob.type || 'audio/mpeg' } }));
-          bytes += blob.size;
-        } else bytes += (await res.blob()).size;
-        onProgress && onProgress(++done, list.length);
-      }
-      const rec = { n, rid, at: Date.now(), verses, ch, basmala, urls: list };
-      await cache.put(recUrl(n, rid), new Response(JSON.stringify(rec), { headers: { 'Content-Type': 'application/json' } }));
-      const all = kept(); all[key] = { at: rec.at, bytes }; Q.storage.set('alif.offline', all);
-      delete recMem[key];   // looked up (as not kept) while the clips were gathered: read the record now
-      await warm(n, rid);
-      // a reciter recorded as whole surahs only (Read plays his file; Memorize the verses above): keep his too
+      if (n !== 1 && n !== 9) { const b0 = (await verseClips(1, 1, rid))[0]; if (b0) { basmala = strip(b0); urls.add(b0.src); } }
+      // a reciter recorded as whole surahs only: Read plays his file (Memorize the verses above)
       const R = Q.RECITER[reciterId];
-      if (R && R.chapter && reciterId !== rid) {
-        const wkey = reciterId + ':' + n;
-        let wbytes = 0, got = null;
-        for (const u of R.chapter.map(x => x.replace('{n}', pad(n)))) {
-          try { const r = await fetch(u, { mode: 'cors' }); if (r.ok) { got = [u, await r.blob()]; break; } } catch (e) { /* the next mirror */ }
-        }
-        if (!got) throw new Error('Could not download the whole-surah recording');
-        await cache.put(got[0], new Response(got[1], { headers: { 'Content-Type': got[1].type || 'audio/mpeg' } }));
-        wbytes = got[1].size;
-        await cache.put(recUrl(n, reciterId), new Response(JSON.stringify({ n, rid: reciterId, at: Date.now(), verses: {}, whole: got[0], urls: [got[0]] }), { headers: { 'Content-Type': 'application/json' } }));
-        const a2 = kept(); a2[wkey] = { at: Date.now(), bytes: wbytes }; Q.storage.set('alif.offline', a2);
-        delete recMem[wkey]; await warm(n, reciterId);
-        bytes += wbytes;
-      }
-      return bytes;
+      const whole = R && R.chapter && reciterId !== rid ? R.chapter.map(x => x.replace('{n}', pad(n))) : null;
+      return { n, rid, reciterId, verses, ch, basmala, urls: [...urls], whole };
+    },
+    /* the download's size before it starts (from the servers' Content-Length; many small files: estimated) */
+    async size(n, reciterId) {
+      const pl = await Q.offline.plan(n, reciterId);
+      const head = async u => { try { const r = await fetch(u, { method: 'HEAD', mode: 'cors' }); return Number(r.headers.get('content-length')) || 0; } catch (e) { return 0; } };
+      let list = pl.urls, scale = 1;
+      if (list.length > 6) { scale = list.length / 4; list = list.slice(0, 4); }   // verse by verse: a few, scaled
+      let bytes = (await Promise.all(list.map(head))).reduce((x, y) => x + y, 0) * scale;
+      if (pl.whole) bytes += await head(pl.whole[0]);
+      return { bytes: Math.round(bytes), estimated: scale > 1 };
+    },
+    /* a download on its way: { got, total } in bytes, and who is watching it */
+    job(n, reciterId) { return jobs[reciterId + ':' + n] || null; },
+    keep(n, reciterId, onProgress) {
+      const jk = reciterId + ':' + n;
+      // already downloading (the page was left and opened again, or the other button): the same download
+      if (jobs[jk]) { if (onProgress) jobs[jk].watch.add(onProgress); return jobs[jk].promise; }
+      const job = jobs[jk] = { got: 0, total: 0, watch: new Set(onProgress ? [onProgress] : []) };
+      const tell = () => job.watch.forEach(fn => { try { fn(job.got, job.total); } catch (e) { /* a page gone */ } });
+      job.promise = keepNow(n, reciterId, job, tell).finally(() => { delete jobs[jk]; });
+      return job.promise;
     },
     async drop(n, reciterId) {
       const R = Q.RECITER[reciterId];
@@ -618,6 +649,37 @@
       }
       await cache.delete(recUrl(n, rid));
     },
+  };
+
+  /* the Keep offline control, the same on Learn and on the surah page: kept (✓, with Remove), downloading
+     (MB so far of the total, also when you come back to the page), or the button with the size it will take */
+  const mbText = b => (b / 1048576 < 10 ? (b / 1048576).toFixed(1) : String(Math.round(b / 1048576)));
+  Q.offlineControl = function (n, reciterId, opts = {}) {
+    const h = Q.h;
+    const box = h('span', { class: 'offline-control' });
+    const busy = (got, total) => `Downloading ${mbText(got)}${total ? ' of ' + mbText(total) : ''} MB…`;
+    const follow = () => {
+      const btn = h('button', { class: opts.btnClass || 'btn sm', type: 'button', disabled: true }, busy(0, 0));
+      box.replaceChildren(btn);
+      Q.offline.keep(n, reciterId, (got, total) => { if (btn.isConnected) btn.textContent = busy(got, total); })
+        .then(bytes => { if (opts.onKept) opts.onKept(bytes); draw(); })
+        .catch(() => { Q.toast(navigator.onLine ? 'Could not download the recitation. Try again later.' : 'You are offline: connect to download it.'); draw(); });
+    };
+    function draw() {
+      const k = Q.offline.isKept(n, reciterId);
+      if (k) {
+        box.replaceChildren(h('span', { class: 'small' + (opts.remove ? '' : ' muted') }, `✓ ${opts.keptLabel || 'Kept offline'} · ${mbText(k.bytes)} MB`),
+          opts.remove ? h('button', { class: 'btn ghost sm', type: 'button', onclick: async () => { await Q.offline.drop(n, reciterId); Q.toast('Removed from this device'); draw(); } }, 'Remove') : null);
+        return;
+      }
+      if (Q.offline.job(n, reciterId)) { follow(); return; }
+      const btn = h('button', { class: opts.btnClass || 'btn sm', type: 'button', title: 'Keep its recitation on this phone, to listen and memorize with no signal', onclick: follow }, opts.label || 'Keep offline');
+      box.replaceChildren(btn);
+      // its size, before you tap (it may be a lot on mobile data)
+      if (navigator.onLine) Q.offline.size(n, reciterId).then(sz => { if (sz.bytes && btn.isConnected && !btn.disabled) btn.textContent = `${opts.label || 'Keep offline'} · ${sz.estimated ? 'about ' : ''}${mbText(sz.bytes)} MB`; }).catch(() => {});
+    }
+    draw();
+    return box;
   };
 
   Q.audio = {
