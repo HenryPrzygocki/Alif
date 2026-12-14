@@ -138,6 +138,15 @@
     const build = (strict, upto = T.length, dropLast = false) => T.slice(0, upto).map((tok, i) => tokRe(tok, strict, dropLast && i === T.length - 1)).join('');
     if (new RegExp('^' + build(true) + '$').test(t)) return { ok: true, exact: true, reading: r };
     if (new RegExp('^' + build(false) + '$').test(t)) {
+      // opts.doubled: where shadda is taught (Iqra 5, word level 5 on), a doubled letter typed once is a mistake
+      if (opts.doubled && T.some(x => x.dbl) && !new RegExp('^' + build({ cons: false, len: false, dbl: true }) + '$').test(t)) {
+        let at = 0;
+        for (let k = 1; k <= r.chunks.length; k++) {
+          const upto = Math.max(...r.chunks[k - 1].toks) + 1;
+          if (new RegExp('^' + build({ cons: false, len: false, dbl: true }, upto)).test(t)) at = k; else break;
+        }
+        return { ok: false, doubled: true, at: Math.min(at, r.chunks.length - 1), reading: r };
+      }
       if (opts.length && T.some(x => x.long) && !new RegExp('^' + build({ cons: false, len: true, dbl: false }) + '$').test(t)) {
         // which group of sounds has the wrong length
         let at = 0;

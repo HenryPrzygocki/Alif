@@ -75,9 +75,24 @@ function check(name, problems) {
   const rejected = [];
   for (const sc of ['en', 'pt']) {
     Q.SCHEME = sc;
-    for (const w of list) { const text = Q.words.read(w.ar, sc).text; if (!Q.words.check(w.ar, text, {}).ok) rejected.push(`${sc} ${w.ar} "${text}"`); }
+    for (const w of list) { const text = Q.words.read(w.ar, sc).text; if (!Q.words.check(w.ar, text, { doubled: w.lv >= 5 }).ok) rejected.push(`${sc} ${w.ar} "${text}"`); }
+  }
+  // from level 5 (shadda) a doubled letter typed once is a mistake, as the books teach
+  const plain = x => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const passedSingle = [];
+  let doubledWords = 0;
+  for (const sc of ['en', 'pt']) {
+    Q.SCHEME = sc;
+    for (const w of list.filter(x => x.lv >= 5)) {
+      const t = plain(Q.words.read(w.ar, sc).text), m = t.match(/([b-df-hj-np-tv-z])\1/i);
+      if (!m) continue;
+      doubledWords++;
+      const single = t.replace(m[0], m[1]);
+      if (Q.words.check(w.ar, single, { doubled: true }).ok) passedSingle.push(`${sc} ${w.ar} "${single}"`);
+    }
   }
   check(`practice words typed as shown are right (${list.length} words, en and pt)`, rejected);
+  check(`practice words, level 5 on: a doubled letter typed once is wrong (${doubledWords} cases, en and pt)`, passedSingle);
   // the letters that open some surahs (حمٓ, الٓمٓ, الٓرۡ) have no short vowel and are read by name ("ḥā-mīm"),
   // so a word reading gets them wrong ("ḥm", "ālm"): none in the practice words
   check('practice words: none of the opening letters (every word has a short vowel)', list

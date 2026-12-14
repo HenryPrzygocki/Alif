@@ -461,8 +461,10 @@
     if (item.phrase || item.name) {
       // the Portuguese spelling writes a heavy a as o / ó (maṣíró): compare it as the a it is, so "masiro",
       // "maṣíró" and the English "maṣīrā" all match; an English "oo" still means ū
+      // from book 5 (shadda) a doubled letter must be typed twice; long vowels and accents are never required
+      const dbl = lesson && lesson.book >= 5;
       const sk = s => Q.words.norm(String(s || '').replace(/[óô]/g, 'á').replace(/[ÓÔ]/g, 'Á').replace(/x/gi, m => (Q.SCHEME === 'pt' ? 'ch' : m)))
-        .replace(/ee/g, 'ii').replace(/oo/g, 'uu').replace(/o/g, 'a').replace(/(.)\1+/g, '$1');
+        .replace(/ee/g, 'ii').replace(/oo/g, 'uu').replace(/o/g, 'a').replace(dbl ? /([aiu])\1+/g : /(.)\1+/g, '$1');
       const t = sk(typed);
       if (!t) return { ok: false, empty: true };
       if (t === sk(item.text)) return { ok: true, exact: Q.words.norm(typed) === Q.words.norm(item.text) };
@@ -470,7 +472,7 @@
       if (item.alt && t === sk(item.alt)) return { ok: false, rule: true, at: 0 };
       return { ok: false, at: 0 };
     }
-    return Q.words.check(item.checkAr || item.ar, typed, { length: !!(lesson && lesson.teachesLength), ayn: !!(lesson && lesson.book === 1) });
+    return Q.words.check(item.checkAr || item.ar, typed, { length: !!(lesson && lesson.teachesLength), ayn: !!(lesson && lesson.book === 1), doubled: !!(lesson && lesson.book >= 5) });
   }
 
   Q.iqra = { lesson, page, pageFor, items, options, check, load, PAIRS };

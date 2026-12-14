@@ -16,13 +16,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-1. **Iqra → Type, books 5–6: a missing shadda is marked right** (36 of 36 shadda items on 5:14 accepted typed with a single letter, e.g. نَقُصُّ "naqusu"), though these books teach it. Long vowels typed short are accepted too.
-   Done when: from book 5, a doubled letter typed once is wrong; everything typed as shown (with or without accents, either spelling) is still right; tools/check.js covers it.
-
-2. **Words → Type: the hint and README say letters and vowels must be right, but a dropped shadda or a short ā passes on every level** (1,030 words accepted with a doubled letter typed once).
-   Done when: from level 5 (shadda), a doubled letter typed once is wrong, and the hint and README say exactly what is checked (long vowels and accents are not required).
-
-3. **Setup's Daily goal text leaves out that each verse learned or revised counts 5.**
+1. **Setup's Daily goal text leaves out that each verse learned or revised counts 5.**
    Done when: the sentence names letters (1), verses (5) and minutes of recitation (15).
 
 ## Needs the owner
@@ -66,3 +60,4 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 - 2026-12-14 · Iqra pages keep counting past 300 readings: a per-page summary (times read, once fluent) is kept apart from the capped log, built from the log for existing progress, and goes into backups. Checked: 98 pages from an old save; 70 more readings past the cap add 10 new pages → 108, also after backup and restore; old saves of 8 versions still load.
 - 2026-12-14 · On a phone, "Save backup" goes through the share sheet (Save to Files, WhatsApp…) and records the date only when sharing succeeds; cancelled, it stays "No backup yet". Laptops download as before. Checked with the share sheet cancelled, completed, and on a laptop.
 - 2026-12-14 · Setup lists the recitations kept on this phone (surah, reciter, MB, Remove, total), and a full phone says so with the size ("Not enough room on this phone for this surah (5.1 MB)", with a way to Setup) instead of "try again later". Checked: 4 kept, one removed, total updated; with a 3 MB quota, keeping Al-Mulk gives that message.
+- 2026-12-14 · Shadda counts where it is taught: from Iqra book 5 and word level 5, a doubled letter typed once is wrong ("Read the shadda: it reads jannatu…"); long vowels and accents stay optional. The hint and README say exactly that. Checked: books 5–6, 236 (en) and 240 (pt) items with a doubled letter typed once all rejected, and all typed as shown, with or without accents, accepted; tools/check.js gained the case (2,044 level-5 words) and fails naming them if the rule is removed.

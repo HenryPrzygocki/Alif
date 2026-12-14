@@ -386,7 +386,7 @@
     function submitTyped(text) {
       if (!round || round.kind !== 'wtype' || round.result) return;
       round.typed = text;
-      const res = round.iq ? Q.iqra.check(round.item.iq, text, session.iqLesson) : Q.words.check(round.item.w.ar, text);
+      const res = round.iq ? Q.iqra.check(round.item.iq, text, session.iqLesson) : Q.words.check(round.item.w.ar, text, { doubled: (round.item.w.lv || 0) >= 5 });
       if (res.empty) {
         const inp = stageEl.querySelector('.wtype input');
         if (inp) { inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); inp.focus(); }
@@ -855,7 +855,7 @@
     }
     function wordTypeFeedback() {
       const item = round.item, res = round.result;
-      if (!res) return h('div', { class: 'feedback' }, h('div', { class: 'tip' }, 'Any common spelling works: ḥ or h, ā or aa. For ʿain type ʿ, \' or 3. The letters and vowels need to be right.'));
+      if (!res) return h('div', { class: 'feedback' }, h('div', { class: 'tip' }, 'Any common spelling works: ḥ or h, ā, aa or a. For ʿain type ʿ, \' or 3. The letters and short vowels need to be right' + ((round.item.w.lv || 0) >= 5 ? ', and a doubled letter (shadda) is typed twice.' : '.')));
       if (res.ok) {
         return h('div', { class: 'feedback good' },
           h('div', null, 'Right', session.streak >= 3 ? ` · ${session.streak} in a row` : ''),
@@ -866,6 +866,11 @@
       if (res.length) {
         return h('div', { class: 'feedback bad' }, h('div', null, 'Long or short?'),
           h('div', { class: 'tip' }, 'It reads ', h('b', null, item.reading.text), '. A long vowel (ā ī ū, type aa ii uu) is held for two counts; a short one is not. In the Iqra books, the wrong length counts as a mistake.'),
+          readingChips(item, res.at), wordMeta(item));
+      }
+      if (res.doubled) {
+        return h('div', { class: 'feedback bad' }, h('div', null, 'Read the shadda'),
+          h('div', { class: 'tip' }, 'It reads ', h('b', null, item.reading.text), '. A letter with shadda (', h('span', { class: 'ar inline' }, 'ـّ'), ') is said twice: type it twice, like “kabbara”.'),
           readingChips(item, res.at), wordMeta(item));
       }
       if (res.ayn) {
