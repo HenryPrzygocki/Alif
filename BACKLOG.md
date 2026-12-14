@@ -11,12 +11,18 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | (c) using it the owner's way, on the owner's screens | 2026-12-14 |
 | (d) when something fails | 2026-12-14 |
 | (e) are the texts, numbers and tests true | 2026-12-14 |
-| (f) what can go | – |
+| (f) what can go | 2026-12-14 |
 | (g) new things worth most | – |
 
 ## Open
 
-1. **Pushes in bursts cancel Pages deploys, and GitHub emails each cancelled run.** Of the last 81 runs: 72 success, 7 cancelled ("a higher priority waiting request exists"), 1 failed (deploy timeout during a burst), 1 stuck queued since 2026-12-13 19:48. Fix in how work is published: commit each item on its own, push once per batch, and let a run finish before the next push.
+1. **About 5 KB of CSS (61 rules) styles screens that no longer exist** (welcome*, hello, next-card, scard*, iqra-track, ayah-num, count-strip, weak-list, today-quran, focus-box, revise-hint, examples, nav-group, cols-4, size-btns, .bar.gold). A scan of every class against js/ and index.html found 61 fully dead rules; none of those classes appears on any page.
+   Done when: the scan finds 0 dead rules, every page looks the same, and tools/check.js passes.
+
+2. **About 2 KB of unused JS and one helper written twice:** `Q.startPreset`, `PRESETS` and `ornament()` in js/views/today.js; `Q.KEY_RULES`, `Q.KEY_ALIASES` (js/translit.js); `Q.toArabicDigits` (js/core.js) duplicated by `AR_DIGITS` in js/views/surahs.js.
+   Done when: grep finds none of those names, one Arabic-digits helper is left, verse numbers still show in Arabic digits, pages show no errors.
+
+3. **Pushes in bursts cancel Pages deploys, and GitHub emails each cancelled run.** Of the last 81 runs: 72 success, 7 cancelled ("a higher priority waiting request exists"), 1 failed (deploy timeout during a burst), 1 stuck queued since 2026-12-13 19:48. Fix in how work is published: commit each item on its own, push once per batch, and let a run finish before the next push.
    Done when: runs after the next working session are all success, none left queued.
    In practice since 2026-12-14 13:46 (one push for two items, deployed with success); check again at the next session.
 
