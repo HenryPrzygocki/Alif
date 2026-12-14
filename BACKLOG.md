@@ -18,7 +18,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 1. **Pushes in bursts cancel Pages deploys, and GitHub emails each cancelled run.** Of the last 81 runs: 72 success, 7 cancelled ("a higher priority waiting request exists"), 1 failed (deploy timeout during a burst), 1 stuck queued since 2026-12-13 19:48. Fix in how work is published: commit each item on its own, push once per batch, and let a run finish before the next push.
    Done when: runs after the next working session are all success, none left queued.
-   In practice since 2026-12-14 13:46: 7 deploys since, all success, none cancelled. Left: the old run stuck in queued (see Needs the owner).
+   In practice since 2026-12-14 13:46: 9 deploys since (to 16:36), all success, none cancelled. Left: the old run stuck in queued (see Needs the owner).
 
 ## Needs the owner
 
