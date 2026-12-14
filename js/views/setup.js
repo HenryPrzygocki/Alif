@@ -76,14 +76,23 @@
       Q.toast('Progress erased', { label: 'Undo', fn: () => { Q.store.importJSON(before); Q.go('setup'); Q.toast('Back as it was'); } });
     } }, 'Reset all progress');
 
-    const exportBtn = h('button', { class: 'btn', type: 'button', onclick: () => {
+    const exportBtn = h('button', { class: 'btn', type: 'button', onclick: async () => {
+      const name = `alif-backup-${Q.dayKey()}.json`;
       const blob = new Blob([Q.store.exportJSON()], { type: 'application/json' });
-      const a = h('a', { href: URL.createObjectURL(blob), download: `alif-backup-${Q.dayKey()}.json` });
+      const saved = () => { Q.store.markBackup(); lastBackup.textContent = backupLine(); };
+      // a phone: the share sheet (Save to Files, WhatsApp…), and the date only once it went somewhere;
+      // cancelled, nothing is recorded, so the reminder keeps reminding
+      const file = typeof File === 'function' ? new File([blob], name, { type: 'application/json' }) : null;
+      if (Q.touch && file && navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file], title: 'Alif backup' }); saved(); }
+        catch (err) { if (!err || err.name !== 'AbortError') Q.toast('Could not share the backup.'); }
+        return;
+      }
+      const a = h('a', { href: URL.createObjectURL(blob), download: name });
       document.body.append(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-      Q.store.markBackup();
-      lastBackup.textContent = backupLine();
-    } }, 'Download backup');
+      saved();
+    } }, Q.touch ? 'Save backup' : 'Download backup');
     const backupLine = () => { const t = st.backupAt; return t ? 'Last backup: ' + Q.fmtDate(new Date(t), { day: 'numeric', month: 'short', year: 'numeric' }) : 'No backup yet.'; };
     const lastBackup = h('p', { class: 'small' }, backupLine());
 
