@@ -531,7 +531,14 @@
 
   /* keep a surah's recitation on this device, or let it go: Q.offline.keep(n, reciter, (done, total) => …) */
   Q.offline = {
-    isKept(n, reciterId) { return kept()[Q.verseReciter(reciterId) + ':' + n] || null; },
+    // kept for this reciter: the verses, and for a whole-surah reciter his recording too ({ at, bytes } of both)
+    isKept(n, reciterId) {
+      const all = kept(), v = all[Q.verseReciter(reciterId) + ':' + n];
+      const R = Q.RECITER[reciterId];
+      if (!v || !(R && R.chapter)) return v || null;
+      const w = all[reciterId + ':' + n];
+      return w ? { at: w.at, bytes: v.bytes + w.bytes } : null;
+    },
     async keep(n, reciterId, onProgress) {
       if (!window.caches) throw new Error('This browser cannot keep files');
       const rid = Q.verseReciter(reciterId), key = rid + ':' + n;
@@ -539,13 +546,16 @@
       delete recMem[key];
       const strip = c => ({ src: c.src, start: c.start, end: c.end, seg: c.seg });
       const verses = {}, urls = new Set();
+      // with timings for the whole-surah recording, each verse is cut from it: one file, not that file plus
+      // one per verse (the same recitation twice); without them, each verse's own file
+      const ch = await chapterTimings(n, rid);
+      if (ch) urls.add(ch.url);
       for (let v = 1; v <= doc.verses.length; v++) {
+        if (ch && ch.v[v]) { verses[v] = { src: ch.url, start: ch.v[v].start, end: ch.v[v].end, seg: ch.v[v].seg }; continue; }
         const c = (await verseClips(n, v, rid))[0];
         if (!c) throw new Error('No recording for verse ' + v);
         verses[v] = strip(c); urls.add(c.src);
       }
-      const ch = await chapterTimings(n, rid);       // the whole-surah recording, for verses back to back
-      if (ch) urls.add(ch.url);
       let basmala = null;
       if (n !== 1 && n !== 9) { const b = (await verseClips(1, 1, rid))[0]; if (b) { basmala = strip(b); urls.add(b.src); } }
       const cache = await caches.open(AUDIO_CACHE);
@@ -568,10 +578,31 @@
       const all = kept(); all[key] = { at: rec.at, bytes }; Q.storage.set('alif.offline', all);
       delete recMem[key];   // looked up (as not kept) while the clips were gathered: read the record now
       await warm(n, rid);
+      // a reciter recorded as whole surahs only (Read plays his file; Memorize the verses above): keep his too
+      const R = Q.RECITER[reciterId];
+      if (R && R.chapter && reciterId !== rid) {
+        const wkey = reciterId + ':' + n;
+        let wbytes = 0, got = null;
+        for (const u of R.chapter.map(x => x.replace('{n}', pad(n)))) {
+          try { const r = await fetch(u, { mode: 'cors' }); if (r.ok) { got = [u, await r.blob()]; break; } } catch (e) { /* the next mirror */ }
+        }
+        if (!got) throw new Error('Could not download the whole-surah recording');
+        await cache.put(got[0], new Response(got[1], { headers: { 'Content-Type': got[1].type || 'audio/mpeg' } }));
+        wbytes = got[1].size;
+        await cache.put(recUrl(n, reciterId), new Response(JSON.stringify({ n, rid: reciterId, at: Date.now(), verses: {}, whole: got[0], urls: [got[0]] }), { headers: { 'Content-Type': 'application/json' } }));
+        const a2 = kept(); a2[wkey] = { at: Date.now(), bytes: wbytes }; Q.storage.set('alif.offline', a2);
+        delete recMem[wkey]; await warm(n, reciterId);
+        bytes += wbytes;
+      }
       return bytes;
     },
     async drop(n, reciterId) {
-      const rid = Q.verseReciter(reciterId), key = rid + ':' + n;
+      const R = Q.RECITER[reciterId];
+      if (R && R.chapter && Q.verseReciter(reciterId) !== reciterId) await Q.offline.dropOne(n, reciterId);
+      return Q.offline.dropOne(n, Q.verseReciter(reciterId));
+    },
+    async dropOne(n, rid) {
+      const key = rid + ':' + n;
       const rec = await warm(n, rid);
       const all = kept(); delete all[key]; Q.storage.set('alif.offline', all);
       recMem[key] = null;
@@ -663,9 +694,12 @@
       return play(clips);
     },
     /* a whole surah from one file (reciters without verse-by-verse audio); from = seconds to start at */
-    surah(n, reciterId, from = 0) {
+    async surah(n, reciterId, from = 0) {
       const r = Q.RECITER[reciterId];
-      return play(((r && r.chapter) || []).map(u => ({ src: u.replace('{n}', pad(n)), start: from })));
+      const rec = await warm(n, reciterId);
+      const files = ((r && r.chapter) || []).map(u => u.replace('{n}', pad(n)));
+      if (rec && rec.whole) files.sort((a, b) => (b === rec.whole) - (a === rec.whole));   // the kept mirror first
+      return play(files.map(src => ({ src, start: from })));
     },
     position() { return { t: audio.currentTime || 0, d: isFinite(audio.duration) ? audio.duration : 0 }; },
     /* fetch a surah's word timings ahead of playing (resolves when known, so "following" can be shown) */

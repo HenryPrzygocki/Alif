@@ -272,7 +272,10 @@
   function offlineRow(n) {
     const box = h('div', { class: 'field offline-row' });
     const mb = b => (b / 1048576 < 10 ? (b / 1048576).toFixed(1) : Math.round(b / 1048576)) + ' MB';
-    const who = () => (Q.RECITER[Q.verseReciter(prefs().reciter)] || {}).label || '';
+    const who = () => {   // a whole-surah reciter plays in Read; Memorize goes verse by verse with another
+      const r = Q.RECITER[prefs().reciter] || {}, v = Q.RECITER[Q.verseReciter(prefs().reciter)] || {};
+      return r.chapter && v.id !== r.id ? `${r.label} (Read) and ${v.label} (Memorize)` : (v.label || '');
+    };
     function draw() {
       const k = Q.offline.isKept(n, prefs().reciter);
       box.replaceChildren(h('span', { class: 'label' }, 'Offline'),

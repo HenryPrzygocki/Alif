@@ -16,13 +16,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-1. **Keep offline with a whole-surah reciter (Badr at-Turkī, al-Luḥaydān, Noreen Ṣiddīq): Read is silent offline.** Keep stores Al-Muʿayqlī's verses (for Memorize) but not the chosen reciter's whole-surah file, which Read plays.
-   Done when: with at-Turkī chosen, keeping a surah also stores his whole-surah file; offline, Read plays (blob src) and Memorize still plays; the row says what is kept.
-
-2. **A kept surah is stored twice when the reciter has whole-surah timings** (verse files plus the whole-surah file). Al-Mulk with Al-Ḥuṣarī: 10 MB, of which 5.1 MB is the surah file.
-   Done when: with whole-surah timings, keeping Al-Mulk stores about 5 MB; offline, Memorize plays a verse from its first word and stops before the next; Read plays straight through.
-
-3. **The surah being memorized does not offer "Keep offline" where you start (Learn).** It is only under the surah's More ▾.
+1. **The surah being memorized does not offer "Keep offline" where you start (Learn).** It is only under the surah's More ▾.
    Done when: the Learn card of the current surah shows Keep offline (with progress) or ✓ Offline; it agrees with the surah page after Remove.
 
 ## Needs the owner
@@ -56,3 +50,5 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 - 2026-12-14 · Words practice no longer has the opening letters حمٓ, الٓمٓ, الٓرۡ (read "ḥm", "ālm", "ālr"); a word needs a short vowel to be a practice word (tools/build_words.py and data/words.json, 4,993 → 4,990); Iqra 6 still teaches them by name. عٓسٓقٓ now cites 42:2. tools/check.js gained a check that fails naming all three if they come back.
 - 2026-12-14 · Quran search ignores a leading surah / sura / sūrat: "surah mulk" → Al-Mulk, "surah 18" / "sura 18" → Al-Kahf (not page 18), "surah 36" → Ya-Sin; "al kursi" and "alkursi" → 2:255. Checked with 23 queries, the earlier ones unchanged.
 - 2026-12-14 · Portuguese spelling: x is sh (ش), not kh (خ), in Words → Type and Iqra → Type; the English spelling and the Keyboard page are unchanged. Checked: pt شَيۡءٍ "xai'in" right, خَلَقَ "xalaqa" wrong; en as before; an Iqra 6 phrase typed with x for ch accepted; tools/check.js and the Iqra phrase check pass.
+- 2026-12-14 · Keep offline with a whole-surah reciter (Badr at-Turkī, al-Luḥaydān, Noreen Ṣiddīq) also keeps his recording, so Read plays offline; the row names both (Read and Memorize). Checked: Al-Ikhlas with at-Turkī, offline Read plays from the kept copy; Remove clears both.
+- 2026-12-14 · A kept surah is stored once: with whole-surah timings each verse is cut from that recording instead of keeping its own file too. Checked: Al-Mulk with Al-Ḥuṣarī 10 MB → 5.1 MB; offline, verse 12 ×3 plays 242.9–262.3 s each time; Read plays straight through.
