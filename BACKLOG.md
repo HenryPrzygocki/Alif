@@ -6,7 +6,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 | Angle | Last used |
 |---|---|
-| (a) asked for, got only in part | 2026-12-14 13:43 UTC |
+| (a) asked for, got only in part | 2026-12-14 22:30 UTC |
 | (b) wrong results | 2026-12-14 22:21 UTC |
 | (c) using it the owner's way, on the owner's screens | 2026-12-14 13:54 UTC |
 | (d) when something fails | 2026-12-14 14:07 UTC |
@@ -16,7 +16,14 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-(none)
+1. **Keep offline with a whole-surah reciter (Badr at-Turkī, al-Luḥaydān, Noreen Ṣiddīq): Read is silent offline.** Keep stores Al-Muʿayqlī's verses (for Memorize) but not the chosen reciter's whole-surah file, which Read plays.
+   Done when: with at-Turkī chosen, keeping a surah also stores his whole-surah file; offline, Read plays (blob src) and Memorize still plays; the row says what is kept.
+
+2. **A kept surah is stored twice when the reciter has whole-surah timings** (verse files plus the whole-surah file). Al-Mulk with Al-Ḥuṣarī: 10 MB, of which 5.1 MB is the surah file.
+   Done when: with whole-surah timings, keeping Al-Mulk stores about 5 MB; offline, Memorize plays a verse from its first word and stops before the next; Read plays straight through.
+
+3. **The surah being memorized does not offer "Keep offline" where you start (Learn).** It is only under the surah's More ▾.
+   Done when: the Learn card of the current surah shows Keep offline (with progress) or ✓ Offline; it agrees with the surah page after Remove.
 
 ## Needs the owner
 
