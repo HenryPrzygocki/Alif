@@ -313,6 +313,12 @@
   }
 
   /* "I already know some": tap the surahs you know by heart; they go straight to revision */
+  /* a page of the 604-page mushaf asked for in the search: "page 50", "p 50", "pg. 50", "página 50", or a bare number */
+  function pageQuery(f) {
+    const m = String(f).trim().toLowerCase().match(/^(?:(?:p|pg|page|p[aá]gina|pag)\.?\s*)?(\d{1,3})$/);
+    const n = m && Number(m[1]);
+    return n >= 1 && n <= 604 ? n : 0;
+  }
   /* search that forgives spelling: "yasin" finds Ya-Sin, "ikhlas" finds Al-Ikhlas */
   const norm = x => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\u0600-\u06ff]/g, '');
   const matches = (m, f) => { const q = norm(f); return !q || [m.name, m.en, m.pt, m.ar].some(t => norm(t).includes(q)) || String(m.n) === f.trim(); };
@@ -480,9 +486,25 @@
             status === 'new' ? h('span') : status === 'memorized' ? h('span', { class: 'qchip memorized' }, '✓ Memorized') : h('span', { class: 'qchip learning' }, `${sum.mem + sum.learning} of ${sum.count}`),
             h('span', { class: 'ar sname' }, meta.ar));
         }));
-        if (!items.length) rows.append(h('p', { class: 'empty' }, 'No surah matches “' + filter + '”.'));
+        // "page 50" (or just 50): the page of the printed mushaf, opened at its first verse
+        const pg = pageQuery(filter);
+        const pm = pg && index.find(m => m.p && m.p[0] <= pg && pg <= m.p[1]);
+        if (pm) {
+          const row = h('a', { class: 'srow page-row', href: '#surah-' + pm.n, onclick: async e => {
+            e.preventDefault();
+            let v = 1;
+            try { const doc = await Q.quran.load(pm.n); const at = (doc.pages || []).find(([, p]) => p === pg); if (at) v = at[0]; } catch (err) { /* offline: the surah's start */ }
+            store().qSetLast({ n: pm.n, tab: 'listen' }); Q.readAt = { n: pm.n, v };
+            Q.go('surah-' + pm.n);
+          } },
+            h('span', { class: 'snum' }, '▤'),
+            h('span', { class: 'srow-name' }, h('b', null, 'Page ' + pg), h('span', { class: 'small muted' }, 'of the mushaf, in ' + pm.name)),
+            h('span'), h('span'), h('span'));
+          if (/^\d+$/.test(filter.trim())) rows.append(row); else rows.prepend(row);   // a bare number is a surah first
+        }
+        if (!items.length && !pm) rows.append(h('p', { class: 'empty' }, 'No surah matches “' + filter + '”.'));
       };
-      const search = h('input', { id: 'surah-search', class: 'input', type: 'search', placeholder: 'Find a surah: name, meaning or number', value: filter, oninput: e => { filter = e.target.value; renderRows(); } });
+      const search = h('input', { id: 'surah-search', class: 'input', type: 'search', placeholder: 'Find a surah, or a page: “page 50”', value: filter, oninput: e => { filter = e.target.value; renderRows(); } });
       const sortSeg = h('div', { class: 'seg' }, [['mushaf', 'Mushaf order'], ['short', 'Shortest first']].map(([val, label]) =>
         h('button', { type: 'button', 'aria-pressed': String(sort === val), onclick: e => { sort = val; Q.storage.set('huruf.surahSort2', val); sortSeg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget))); renderRows(); } }, label)));
       const hideToggle = knownCount ? h('label', { class: 'toggle hide-learned' },

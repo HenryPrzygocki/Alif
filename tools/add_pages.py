@@ -32,4 +32,12 @@ for n in range(1, 115):
     with open(path, 'w', encoding='utf-8') as f:
         json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
 assert seen == set(range(1, 605)), 'expected pages 1-604'
+# the index gets each surah's first and last page, so "page 50" finds its surah without loading all 114
+ipath = os.path.join(here, 'index.json')
+index = json.load(open(ipath, encoding='utf-8'))
+for m in index:
+    p = json.load(open(os.path.join(here, f"{m['n']}.json"), encoding='utf-8'))['pages']
+    m['p'] = [p[0][1], p[-1][1]]
+with open(ipath, 'w', encoding='utf-8') as f:
+    json.dump(index, f, ensure_ascii=False, separators=(',', ':'))
 print('pages added to 114 surahs')
