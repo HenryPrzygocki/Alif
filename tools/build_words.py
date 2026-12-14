@@ -191,15 +191,16 @@ def main():
     # is not read that way on its own: drop it when its plain form (مَنۡ) is in the list too
     forms = {e['ar'] for e in keep}
     keep = [e for e in keep if not (e['ar'][-1:] in '\u064E\u064F\u0650' and e['ar'][:-1] + '\u06E1' in forms)]
+    # the letters that open some surahs (حمٓ, الٓمٓ, الٓرۡ) carry no short vowel: they are read by their names,
+    # which Iqra 6 teaches on their own page, not sounded out as a word
+    keep = [e for e in keep if re.search('[\u064B-\u0650]', e['ar'])]
     out = []
     for e in keep:
         gloss = e['g'].most_common(1)[0][0] if e['g'] else ''
         out.append([e['ar'], e['lv'], e['ref'], e['f'], gloss])
     path = os.path.join(ROOT, 'data', 'words.json')
-    with open(path, 'w', encoding='utf-8') as fh:
-        fh.write('{"fields":["ar","level","ref","freq","meaning"],"words":[\n')
-        fh.write(',\n'.join(json.dumps(r, ensure_ascii=False, separators=(',', ':')) for r in out))
-        fh.write('\n]}\n')
+    with open(path, 'w', encoding='utf-8') as fh:   # one compact line: the smallest download
+        json.dump({'fields': ['ar', 'level', 'ref', 'freq', 'meaning'], 'words': out}, fh, ensure_ascii=False, separators=(',', ':'))
     print('distinct words by level:', dict(sorted(by_level.items())))
     print('kept', len(out), 'words,', os.path.getsize(path) // 1024, 'KB')
     for lv in range(2, 7):

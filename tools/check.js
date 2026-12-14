@@ -78,6 +78,10 @@ function check(name, problems) {
     for (const w of list) { const text = Q.words.read(w.ar, sc).text; if (!Q.words.check(w.ar, text, {}).ok) rejected.push(`${sc} ${w.ar} "${text}"`); }
   }
   check(`practice words typed as shown are right (${list.length} words, en and pt)`, rejected);
+  // the letters that open some surahs (حمٓ, الٓمٓ, الٓرۡ) have no short vowel and are read by name ("ḥā-mīm"),
+  // so a word reading gets them wrong ("ḥm", "ālm"): none in the practice words
+  check('practice words: none of the opening letters (every word has a short vowel)', list
+    .filter(w => !/[\u064B-\u0650]/.test(w.ar)).map(w => `${w.ar} "${Q.words.read(w.ar, 'en').text}"`));
 
   console.log(failed ? `${failed} check${failed > 1 ? 's' : ''} failed` : 'all checks passed');
   process.exit(failed ? 1 : 0);

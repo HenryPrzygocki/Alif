@@ -332,7 +332,8 @@ def main():
             if MARKS_RE.sub('', first[k]) in DISJOINED and '\u0653' in first[k] or MARKS_RE.sub('', first[k]) == 'طه' and k == 0:
                 w = PAUSE.sub('', first[k])
                 if w not in [o[0][0] for o in opening]:
-                    opening.append([[w], f'{n}:1'])
+                    v = 2 if n == 42 and k >= len(verses[n][0]) else 1   # the words of 42:2 come after those of 42:1
+                    opening.append([[w], f'{n}:{v}'])
     out['phrases']['muqattaat'] = opening
 
     # linking forms alone (مَنِ, قَدِ): drop them when the plain form (مَنۡ) is among the words too
