@@ -16,13 +16,10 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-1. **Literata loads an optical-size axis nothing uses (~46 KB per first visit).** The font link asks for `Literata:opsz,wght@7..72,500;7..72,600` (85.8 KB); `Literata:wght@500;600` is 39.3 KB and looks the same.
-   Done when: both font links ask for `Literata:wght@500;600`, ~39 KB of Literata loads, and Learn, a surah page and Setup look the same.
-
-2. **Dead code and one parser written twice:** `qRemove` and `qNextDue` (store.js) are never called; quran.js builds and parses the qurancdn verse timings twice (fetchTimings fallback and fetchChapter).
+1. **Dead code and one parser written twice:** `qRemove` and `qNextDue` (store.js) are never called; quran.js builds and parses the qurancdn verse timings twice (fetchTimings fallback and fetchChapter).
    Done when: the two names are gone, one parser serves both, and Dossary and Husary still play with word highlighting.
 
-3. **JetBrains Mono (31 KB) only for 11–12 px index numbers and key labels.** The `ui-monospace` fallback (Apple's own on iPhone) would show instead; a small change of look.
+2. **JetBrains Mono (31 KB) only for 11–12 px index numbers and key labels.** The `ui-monospace` fallback (Apple's own on iPhone) would show instead; a small change of look.
    Done when: the font is out of both links, no request for it, and the Alphabet and Keyboard pages show no layout shift at 320 and 390 px.
 
 ## Needs the owner
@@ -68,3 +65,4 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 - 2026-12-14 · Setup lists the recitations kept on this phone (surah, reciter, MB, Remove, total), and a full phone says so with the size ("Not enough room on this phone for this surah (5.1 MB)", with a way to Setup) instead of "try again later". Checked: 4 kept, one removed, total updated; with a 3 MB quota, keeping Al-Mulk gives that message.
 - 2026-12-14 · Shadda counts where it is taught: from Iqra book 5 and word level 5, a doubled letter typed once is wrong ("Read the shadda: it reads jannatu…"); long vowels and accents stay optional. The hint and README say exactly that. Checked: books 5–6, 236 (en) and 240 (pt) items with a doubled letter typed once all rejected, and all typed as shown, with or without accents, accepted; tools/check.js gained the case (2,044 level-5 words) and fails naming them if the rule is removed.
 - 2026-12-14 · Setup's Daily goal text names all three: a letter read 1, a verse learned or revised 5, a minute of recitation 15 (as dayScore counts).
+- 2026-12-14 · Literata without its unused optical-size axis: Literata downloads on Learn, a surah and Setup 157 KB → 72 KB. Checked: heading sizes equal within a pixel; side-by-side screenshots indistinguishable.
