@@ -268,6 +268,36 @@
     };
   }
 
+  /* keep this surah's recitation on the phone, to listen and memorize with no signal */
+  function offlineRow(n) {
+    const box = h('div', { class: 'field offline-row' });
+    const mb = b => (b / 1048576 < 10 ? (b / 1048576).toFixed(1) : Math.round(b / 1048576)) + ' MB';
+    const who = () => (Q.RECITER[Q.verseReciter(prefs().reciter)] || {}).label || '';
+    function draw() {
+      const k = Q.offline.isKept(n, prefs().reciter);
+      box.replaceChildren(h('span', { class: 'label' }, 'Offline'),
+        k ? h('div', { class: 'row', style: { gap: '8px', alignItems: 'center' } },
+          h('span', { class: 'small' }, `✓ Kept on this device · ${who()} · ${mb(k.bytes)}`),
+          h('button', { class: 'btn ghost sm', type: 'button', onclick: async () => { await Q.offline.drop(n, prefs().reciter); Q.toast('Removed from this device'); draw(); } }, 'Remove'))
+          : h('div', { class: 'stack', style: { gap: '4px' } },
+            h('button', { class: 'btn sm', type: 'button', onclick: keep }, 'Keep this surah offline'),
+            h('span', { class: 'small muted' }, `Listen and memorize with no signal, recited by ${who()}.`)));
+    }
+    async function keep(e) {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      try {
+        const bytes = await Q.offline.keep(n, prefs().reciter, (d, t) => { btn.textContent = `Downloading ${d} of ${t}…`; });
+        Q.toast(`Kept on this device (${mb(bytes)})`);
+      } catch (err) {
+        Q.toast(navigator.onLine ? 'Could not download the recitation. Try again later.' : 'You are offline: connect to download it.');
+      }
+      draw();
+    }
+    draw();
+    return box;
+  }
+
   /* Text / translation / transliteration / reciter / speed controls */
   function displayBar(onChange, opts = {}) {
     const p = prefs();
@@ -300,6 +330,7 @@
       h('div', { class: 'field' }, h('span', { class: 'label', title: 'How the transliteration is spelled' }, 'Transliteration'), Q.schemeSwitch(() => onChange('scheme'))),
       opts.audio === false ? null : reciter,
       opts.audio === false ? null : seg('Speed', 'speed', [[0.75, '0.75×'], [1, '1×']]),
+      opts.audio === false || !opts.n ? null : offlineRow(opts.n),
       h('div', { class: 'stack', style: { gap: '4px' } },
         toggle('Word meanings', 'meaning')));
   }
@@ -753,7 +784,7 @@
         // the panel is drawn again: keep keyboard focus on the same control
         const ctrls = () => [...bar.querySelectorAll('button, select, input, a[href]')];
         const at = ctrls().indexOf(document.activeElement);
-        bar.replaceChildren(displayBar(onPref));
+        bar.replaceChildren(displayBar(onPref, { n }));
         if (at >= 0) { const c = ctrls()[at]; if (c) c.focus(); }
         if (key === 'text') tools.replaceChild(Q.sizeTools({ translit: prefs().text !== 'arabic' }), tools.firstChild);
         if (key !== 'speed') {
@@ -780,7 +811,7 @@
       store().qSetLast({ n, tab });
       renderHead();
       renderTabs();
-      bar.append(displayBar(onPref));
+      bar.append(displayBar(onPref, { n }));
       renderBody();
       cleanup.push(() => { if (run) run.cancel(); if (tabCleanup) tabCleanup(); });
     }

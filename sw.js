@@ -1,7 +1,8 @@
 /* Alif — works offline for what you have opened before.
    Network first, always: with a connection you get the latest files, exactly as without this.
    Only when the network fails is the copy from your last visit used. Recitation audio (from other
-   sites) is not stored: it is far too big. */
+   sites) does not pass through here: a surah you choose to keep offline is stored by the page itself
+   (js/quran.js, cache 'alif-audio') and played from there. */
 const CACHE = 'alif-v1';
 
 self.addEventListener('install', e => { self.skipWaiting(); });

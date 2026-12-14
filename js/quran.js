@@ -222,6 +222,8 @@
   function chapterTimings(n, reciter) {
     const r = Q.RECITER[reciter];
     if (!r || (!r.qdcChapter && !r.mq)) return Promise.resolve(null);
+    const rk = r.id + ':' + n;
+    if (recMem[rk] && recMem[rk].ch) return Promise.resolve(recMem[rk].ch);
     const key = `huruf.ch2.${r.id}.${n}`;   // ch2: cuts snapped to the pauses (tools/snap_timings.py)
     if (chapMem[key] !== undefined) return Promise.resolve(chapMem[key]);
     const cached = Q.storage.get(key, null);
@@ -411,8 +413,32 @@
       }, 900);
     } else if (loadEl) loadEl.classList.remove('show');
   }
+  /* ---------- a surah kept for offline use ----------
+     The recitation of one surah, for one reciter, in the Cache API ('alif-audio'), with the clips and their
+     timings, so it plays with no signal. Played from blob URLs: iOS Safari does not play media a service
+     worker serves whole. The list of kept surahs: localStorage 'alif.offline' -> { "rid:n": { at, bytes } } */
+  const AUDIO_CACHE = 'alif-audio';
+  const recUrl = (n, rid) => new URL(`offline/${rid}/${n}.json`, location.href).href;
+  const blobs = new Map();          // original clip URL -> blob: URL
+  const recMem = {};                // "rid:n" -> record, once loaded
+  const kept = () => Q.storage.get('alif.offline', {}) || {};
+  const asLocal = c => (c && blobs.has(c.src) ? Object.assign({}, c, { src: blobs.get(c.src) }) : c);
+  async function warm(n, rid) {
+    const key = rid + ':' + n;
+    if (recMem[key] !== undefined) return recMem[key];
+    if (!kept()[key] || !window.caches) return (recMem[key] = null);
+    try {
+      const cache = await caches.open(AUDIO_CACHE);
+      const res = await cache.match(recUrl(n, rid));
+      const rec = res ? await res.json() : null;
+      if (rec) await Promise.all(rec.urls.map(async u => { if (blobs.has(u)) return; const r = await cache.match(u); if (r) blobs.set(u, URL.createObjectURL(await r.blob())); }));
+      return (recMem[key] = rec);
+    } catch (e) { return (recMem[key] = null); }
+  }
+
   function play(clips, onWord = null, opts = {}) {
     clearTimeout(holdTimer);
+    clips = clips.map(asLocal);   // kept for offline: the copy on this device
     const first = clips[0];
     // carry straight on: this verse is the next stretch of the recording that is already playing
     if (!current && first && first.start != null && !audio.paused && sameSrc(audio, first.src) && Math.abs(audio.currentTime - first.start) < 0.4) {
@@ -478,7 +504,7 @@
 
   /* load a clip's file on the spare element while the current one plays */
   function preload(clips) {
-    const c = clips && clips[0];
+    const c = asLocal(clips && clips[0]);
     if (!c || sameSrc(audio, c.src)) return;     // the same recording: nothing more to fetch
     const sp = spare();
     if (sameSrc(sp, c.src)) return;
@@ -489,6 +515,8 @@
 
   async function verseClips(n, v, reciterId) {
     const r = Q.RECITER[Q.verseReciter(reciterId)] || Q.RECITER.husary;
+    const rec = await warm(n, r.id);
+    if (rec && rec.verses[v]) return [Object.assign({}, rec.verses[v], { est: docs[n] && docs[n].verses[v - 1] ? wordWeights(docs[n].verses[v - 1].words) : null })];
     const t = await timings(n, r.id);
     const est = docs[n] && docs[n].verses[v - 1] ? wordWeights(docs[n].verses[v - 1].words) : null;
     const clips = [];
@@ -501,6 +529,66 @@
     return clips;
   }
 
+  /* keep a surah's recitation on this device, or let it go: Q.offline.keep(n, reciter, (done, total) => …) */
+  Q.offline = {
+    isKept(n, reciterId) { return kept()[Q.verseReciter(reciterId) + ':' + n] || null; },
+    async keep(n, reciterId, onProgress) {
+      if (!window.caches) throw new Error('This browser cannot keep files');
+      const rid = Q.verseReciter(reciterId), key = rid + ':' + n;
+      const doc = await Q.quran.load(n);
+      delete recMem[key];
+      const strip = c => ({ src: c.src, start: c.start, end: c.end, seg: c.seg });
+      const verses = {}, urls = new Set();
+      for (let v = 1; v <= doc.verses.length; v++) {
+        const c = (await verseClips(n, v, rid))[0];
+        if (!c) throw new Error('No recording for verse ' + v);
+        verses[v] = strip(c); urls.add(c.src);
+      }
+      const ch = await chapterTimings(n, rid);       // the whole-surah recording, for verses back to back
+      if (ch) urls.add(ch.url);
+      let basmala = null;
+      if (n !== 1 && n !== 9) { const b = (await verseClips(1, 1, rid))[0]; if (b) { basmala = strip(b); urls.add(b.src); } }
+      const cache = await caches.open(AUDIO_CACHE);
+      let bytes = 0, done = 0;
+      const list = [...urls];
+      onProgress && onProgress(0, list.length);
+      for (const u of list) {
+        let res = await cache.match(u);
+        if (!res) {
+          const got = await fetch(u, { mode: 'cors' });
+          if (!got.ok) throw new Error('HTTP ' + got.status);
+          const blob = await got.blob();
+          await cache.put(u, new Response(blob, { headers: { 'Content-Type': blob.type || 'audio/mpeg' } }));
+          bytes += blob.size;
+        } else bytes += (await res.blob()).size;
+        onProgress && onProgress(++done, list.length);
+      }
+      const rec = { n, rid, at: Date.now(), verses, ch, basmala, urls: list };
+      await cache.put(recUrl(n, rid), new Response(JSON.stringify(rec), { headers: { 'Content-Type': 'application/json' } }));
+      const all = kept(); all[key] = { at: rec.at, bytes }; Q.storage.set('alif.offline', all);
+      delete recMem[key];   // looked up (as not kept) while the clips were gathered: read the record now
+      await warm(n, rid);
+      return bytes;
+    },
+    async drop(n, reciterId) {
+      const rid = Q.verseReciter(reciterId), key = rid + ':' + n;
+      const rec = await warm(n, rid);
+      const all = kept(); delete all[key]; Q.storage.set('alif.offline', all);
+      recMem[key] = null;
+      if (!window.caches) return;
+      const cache = await caches.open(AUDIO_CACHE);
+      // a file another kept surah still uses (the Bismillah) stays
+      const others = await Promise.all(Object.keys(all).map(k => { const [r, m] = k.split(':'); return warm(Number(m), r); }));
+      const inUse = new Set(others.filter(Boolean).flatMap(x => x.urls));
+      for (const u of (rec && rec.urls) || []) {
+        if (inUse.has(u)) continue;
+        await cache.delete(u);
+        if (blobs.has(u)) { URL.revokeObjectURL(blobs.get(u)); blobs.delete(u); }
+      }
+      await cache.delete(recUrl(n, rid));
+    },
+  };
+
   Q.audio = {
     get el() { return audio; },
     setRate(r) { rate = r; els.forEach(a => { a.playbackRate = r; }); },
@@ -509,6 +597,7 @@
     /* play one verse; onWord(index, progress 0–1 inside the word) fires as words are recited.
        opts: { flow: another verse follows straight on, next: [n, v] to load ahead } */
     async verse(n, v, reciterId, onWord, opts = {}) {
+      await warm(n, Q.verseReciter(reciterId));
       const clips = await verseClips(n, v, reciterId);
       const rid = Q.verseReciter(reciterId);
       let whole = false;
@@ -530,6 +619,7 @@
     },
     /* the Bismillah (and any opening) at the start of the whole-surah recording; false if there is none */
     async intro(n, reciterId, onWord, opts = {}) {
+      await warm(n, Q.verseReciter(reciterId));
       const ch = await chapterTimings(n, Q.verseReciter(reciterId)).catch(() => null);
       if (!ch || !ch.intro || !ch.v[1]) return false;
       await play([{ src: ch.url, start: ch.intro[0], end: ch.v[1].start, est: wordWeights(Q.BASMALA.split(' ')) }], onWord, opts);
@@ -548,8 +638,10 @@
     /* the Bismillah before a surah: Al-Fātiḥah's first verse, with its word timings */
     async basmala(reciterId, onWord, opts = {}) {
       const r = Q.RECITER[Q.verseReciter(reciterId)] || Q.RECITER.husary;
-      const t = await timings(1, r.id);
       const est = wordWeights(Q.BASMALA.split(' '));
+      const keptB = Object.values(recMem).find(x => x && x.rid === r.id && x.basmala);
+      if (keptB && !navigator.onLine) { const p = play([Object.assign({}, keptB.basmala, { est })], onWord, opts); if (opts.next) Q.audio.ahead(opts.next[0], opts.next[1], reciterId, opts.continuous); return p; }
+      const t = await timings(1, r.id);
       const clips = [];
       if (t && t[1] && t[1].url) clips.push({ src: t[1].url, start: t[1].start, end: t[1].end, seg: t[1].seg, est });
       if (r.everyayah) clips.push({ src: everyAyah(r, 1, 1), est });
