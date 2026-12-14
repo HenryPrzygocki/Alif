@@ -9,14 +9,24 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | (a) asked for, got only in part | 2026-12-14 22:30 UTC |
 | (b) wrong results | 2026-12-14 22:21 UTC |
 | (c) using it the owner's way, on the owner's screens | 2026-12-14 22:49 UTC |
-| (d) when something fails | 2026-12-14 14:07 UTC |
+| (d) when something fails | 2026-12-14 23:10 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-14 14:28 UTC |
 | (f) what can go | 2026-12-14 14:33 UTC |
 | (g) new things worth most | 2026-12-14 14:42 UTC |
 
 ## Open
 
-(none)
+1. **Offline, a kept surah plays nothing once the reciter has been changed.** Kept with Al-Ḥuṣarī, reciter switched to al-ʿAfāsī: offline Memorize says "Check your connection", and Learn offers to download again.
+   Done when: offline with a reciter that is not kept, the kept reciter plays (and says so) instead of an error.
+
+2. **Kept surahs can't be seen or managed, and a full phone is reported as a network error.** Only the current reciter and surah show the control; copies for others stay with no list or Remove. With a 3 MB quota, keeping Al-Mulk says "Try again later".
+   Done when: Setup lists what is on this phone (surah, reciter, MB, Remove, total); a full phone says there is no room and how much it needs.
+
+3. **Iqra pages stop counting after 300 readings** (the log is capped; Progress counts pages from it). Books 1–3 read 3 times each, then 20 pages of book 4: still "100 pages read here".
+   Done when: a per-page summary kept apart from the capped log (filled from the log for current users) shows 112 pages in that case, also after backup and restore.
+
+4. **"Last backup" is set on the tap, not when the file is saved**; a cancelled save on iPhone still says "today" and silences the reminder for 30 days.
+   Done when: on phones the backup goes through the share sheet (Files, WhatsApp) and the date is set only when sharing succeeds; cancelling leaves "No backup yet".
 
 ## Needs the owner
 
