@@ -219,7 +219,6 @@
       S.quran.list = [n, ...S.quran.list.filter(x => x !== n)];
       store.save();
     },
-    qRemove(n) { S.quran.list = S.quran.list.filter(x => x !== n); store.save(); },
     qSetLast(last) { S.quran.last = Object.assign({}, S.quran.last, last); store.save(); },
     /* where you were reading (separate from what you are memorizing) */
     qSetRead(n, v, pg) {
@@ -301,11 +300,6 @@
     qDue(onDay = Q.dayKey()) {
       return Object.entries(S.quran.v).filter(([, r]) => r.due <= onDay).map(([k]) => k)
         .sort((a, b) => { const [x1, y1] = a.split(':').map(Number), [x2, y2] = b.split(':').map(Number); return x1 - x2 || y1 - y2; });
-    },
-    qNextDue() {
-      const today = Q.dayKey();
-      const future = Object.values(S.quran.v).map(r => r.due).filter(d => d > today).sort();
-      return future[0] || null;
     },
     qSummary(n, count) {
       let mem = 0, learning = 0, due = 0;

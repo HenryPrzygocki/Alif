@@ -197,17 +197,8 @@
     } catch (e) { d = null; }
     if (!hasSeg(d)) {
       try {
-        const json = await fetchJSON(`https://api.qurancdn.com/api/qdc/audio/reciters/${r.qcom}/audio_files?chapter=${n}&segments=true`);
-        const f = (json.audio_files || [])[0];
-        if (f && f.audio_url && Array.isArray(f.verse_timings)) {
-          const q = {};
-          f.verse_timings.forEach(vt => {
-            const v = Number(String(vt.verse_key).split(':')[1]);
-            const from = Number(vt.timestamp_from) || 0, to = Number(vt.timestamp_to) || 0;
-            q[v] = { url: f.audio_url, start: from / 1000, end: to / 1000, seg: normSegments(vt.segments, from, to) };
-          });
-          if (hasSeg(q)) d = q;
-        }
+        const c = await qdcChapter(r, n);
+        if (c) { const q = {}; Object.entries(c.v).forEach(([k, x]) => { q[k] = Object.assign({ url: c.url }, x); }); if (hasSeg(q)) d = q; }
       } catch (e) { /* not reachable: keep what we have */ }
     }
     timingMem[key] = d;
@@ -233,22 +224,24 @@
       .catch(() => null).finally(() => { delete chapWait[key]; });
     return chapWait[key];
   }
+  /* Quran.com's whole-surah recording and its verse (and word) timings: { url, v: { 1: { start, end, seg } } } or null */
+  async function qdcChapter(r, n) {
+    const json = await fetchJSON(`https://api.qurancdn.com/api/qdc/audio/reciters/${r.qcom}/audio_files?chapter=${n}&segments=true`);
+    const f = (json.audio_files || [])[0];
+    if (!f || !f.audio_url || !Array.isArray(f.verse_timings) || !f.verse_timings.length) return null;
+    const v = {};
+    f.verse_timings.forEach(vt => {
+      const k = Number(String(vt.verse_key).split(':')[1]);
+      const from = Number(vt.timestamp_from) || 0, to = Number(vt.timestamp_to) || 0;
+      v[k] = { start: from / 1000, end: to / 1000, seg: normSegments(vt.segments, from, to) || null };
+    });
+    return { url: f.audio_url, v };
+  }
   async function fetchChapter(r, n) {
     if (r.qdcChapter) {
       try {
-        const json = await fetchJSON(`https://api.qurancdn.com/api/qdc/audio/reciters/${r.qcom}/audio_files?chapter=${n}&segments=true`);
-        const f = (json.audio_files || [])[0];
-        if (f && f.audio_url && Array.isArray(f.verse_timings) && f.verse_timings.length) {
-          const v = {};
-          f.verse_timings.forEach(vt => {
-            const k = Number(String(vt.verse_key).split(':')[1]);
-            const from = Number(vt.timestamp_from) || 0, to = Number(vt.timestamp_to) || 0;
-            const seg = normSegments(vt.segments, from, to);
-            v[k] = { start: from / 1000, end: to / 1000, seg: seg ? seg : null };
-          });
-          const first = v[1] ? v[1].start : 0;
-          return { url: f.audio_url, intro: first > 1.5 ? [0, first] : null, v };
-        }
+        const c = await qdcChapter(r, n);
+        if (c) { const first = c.v[1] ? c.v[1].start : 0; return { url: c.url, intro: first > 1.5 ? [0, first] : null, v: c.v }; }
       } catch (e) { /* try the other source */ }
     }
     if (r.mq) {
