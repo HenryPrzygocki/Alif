@@ -10,13 +10,20 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | (b) wrong results | 2026-12-14 22:21 UTC |
 | (c) using it the owner's way, on the owner's screens | 2026-12-14 22:49 UTC |
 | (d) when something fails | 2026-12-14 23:10 UTC |
-| (e) are the texts, numbers and tests true | 2026-12-14 14:28 UTC |
+| (e) are the texts, numbers and tests true | 2026-12-14 23:21 UTC |
 | (f) what can go | 2026-12-14 14:33 UTC |
 | (g) new things worth most | 2026-12-14 14:42 UTC |
 
 ## Open
 
-(none)
+1. **Iqra → Type, books 5–6: a missing shadda is marked right** (36 of 36 shadda items on 5:14 accepted typed with a single letter, e.g. نَقُصُّ "naqusu"), though these books teach it. Long vowels typed short are accepted too.
+   Done when: from book 5, a doubled letter typed once is wrong; everything typed as shown (with or without accents, either spelling) is still right; tools/check.js covers it.
+
+2. **Words → Type: the hint and README say letters and vowels must be right, but a dropped shadda or a short ā passes on every level** (1,030 words accepted with a doubled letter typed once).
+   Done when: from level 5 (shadda), a doubled letter typed once is wrong, and the hint and README say exactly what is checked (long vowels and accents are not required).
+
+3. **Setup's Daily goal text leaves out that each verse learned or revised counts 5.**
+   Done when: the sentence names letters (1), verses (5) and minutes of recitation (15).
 
 ## Needs the owner
 
