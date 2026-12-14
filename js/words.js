@@ -107,7 +107,7 @@
       const heavy = t.c && HEAVY.has(t.c);
       const A = heavy ? '[ao]' : 'a';
       if (t.tan) re += { a: A, i: '[ie]', u: '[uo]' }[t.v] + 'n';
-      else if (t.helper) re += { a: '[ae]', i: '[ie]', u: '[uo]' }[t.v];
+      else if (t.helper && !t.long) re += { a: '[ae]', i: '[ie]', u: '[uo]' }[t.v];   // a long one (ٱئۡتُونِي → ītūnī) is checked as a long vowel
       else if (S.len) re += t.long ? { a: heavy ? '(?:aa|oo)' : 'aa', i: '(?:ii|ee|iy)', u: '(?:uu|oo|ou|uw)' }[t.v] : { a: A, i: '[ie]', u: '[uo]' }[t.v];
       else re += { a: heavy ? '[ao]{1,2}' : 'a{1,2}', i: '[ie]{1,2}y?', u: '[uo]{1,2}w?' }[t.v];
     }
