@@ -211,6 +211,7 @@
       ar: words.join(' '), segs, text: tr.join(' '),
       chunks: tr.map((t, k) => ({ text: t, letter: null, vowel: null, word: words[k] })),
       alt: loose !== tr.join(' ') ? loose : null, phrase: true,
+      also: Q.verseTranslit(words, sc === 'pt' ? 'en' : 'pt').join(' '),   // the other spelling is right too
     }, extra);
   }
 
@@ -458,10 +459,14 @@
   /* ---------------- type: is a typed reading right? ---------------- */
   function check(item, typed, lesson) {
     if (item.phrase || item.name) {
-      const sk = s => Q.words.norm(s).replace(/ee/g, 'ii').replace(/oo/g, 'uu').replace(/(.)\1+/g, '$1');
+      // the Portuguese spelling writes a heavy a as o / ó (maṣíró): compare it as the a it is, so "masiro",
+      // "maṣíró" and the English "maṣīrā" all match; an English "oo" still means ū
+      const sk = s => Q.words.norm(String(s || '').replace(/[óô]/g, 'á').replace(/[ÓÔ]/g, 'Á'))
+        .replace(/ee/g, 'ii').replace(/oo/g, 'uu').replace(/o/g, 'a').replace(/(.)\1+/g, '$1');
       const t = sk(typed);
       if (!t) return { ok: false, empty: true };
       if (t === sk(item.text)) return { ok: true, exact: Q.words.norm(typed) === Q.words.norm(item.text) };
+      if (item.also && t === sk(item.also)) return { ok: true, exact: false };
       if (item.alt && t === sk(item.alt)) return { ok: false, rule: true, at: 0 };
       return { ok: false, at: 0 };
     }
