@@ -108,8 +108,8 @@
         const rec = st.days[key];
         let cls = '';
         if (Q.daysBetween(end, date) > 0) cls = 'pad';
-        else if (rec && (rec.n || rec.q) && diff <= 0) {
-          const f = (rec.n + 5 * (rec.q || 0)) / goal;
+        else if (Q.store.dayActive(rec) && diff <= 0) {
+          const f = Q.store.dayScore(rec) / goal;
           cls = f >= 1 ? 'h4' : f >= 0.5 ? 'h3' : f >= 0.25 ? 'h2' : 'h1';
         }
         else if (key === Q.dayKey(r.night) || key === Q.dayKey(r.fast)) cls = 'ramadan';   // a day you practised shows that, Ramadan or not
@@ -121,7 +121,7 @@
           let txt = `<b>${Q.fmtDate(date, { weekday: 'short', month: 'short', day: 'numeric' })}</b><br>`;
           if (cls.includes('ramadan')) txt += key === Q.dayKey(r.night) ? 'Ramadan begins at sunset · first taraweeh' : 'First fast of Ramadan';
           else if (diff > 0) txt += `${diff} ${diff === 1 ? 'day' : 'days'} from now`;
-          else txt += rec && (rec.n || rec.q) ? [rec.n ? `${rec.n} letters · ${Q.pct(1 - rec.w / rec.n)} right` : '', rec.q ? `${rec.q} verse ${rec.q === 1 ? 'practice' : 'practices'}` : ''].filter(Boolean).join('<br>') : 'No practice';
+          else txt += Q.store.dayActive(rec) ? [rec.n ? `${rec.n} letters · ${Q.pct(1 - rec.w / rec.n)} right` : '', rec.q ? `${rec.q} verse ${rec.q === 1 ? 'practice' : 'practices'}` : '', (rec.qms || 0) >= 60e3 ? `${Math.round(rec.qms / 60e3)} min with the recitation` : ''].filter(Boolean).join('<br>') : 'No practice';
           Q.showTip(txt, e.clientX, e.clientY);
         };
         cell.addEventListener('pointerenter', show);

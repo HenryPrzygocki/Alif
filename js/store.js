@@ -319,9 +319,15 @@
       return { learned: all.length, memorized: all.filter(r => r.mem || r.s >= 3).length, due: store.remindOn() ? store.qDue().length : 0 };
     },
 
+    /* time with the recitation (listening, repeating aloud) */
+    qTime(ms) { const d = store._day(); d.qms = (d.qms || 0) + Math.round(ms); store.save(); },
+    // a day counts: letters read, a verse practised, or a minute of reciting
+    dayActive(d) { return !!(d && (d.n > 0 || d.q > 0 || (d.qms || 0) >= 60e3)); },
+    // the day against the goal: 150 letters is about 10 minutes, so a minute of reciting counts 15
+    dayScore(d) { return d ? (d.n || 0) + 5 * (d.q || 0) + 15 * (d.qms || 0) / 60e3 : 0; },
     streak() {
       let cur = 0, best = 0, run = 0;
-      const active = d => d && (d.n > 0 || d.q > 0);
+      const active = store.dayActive;
       const keys = Object.keys(S.days).filter(k => active(S.days[k])).sort();
       let prev = null;
       for (const k of keys) {

@@ -320,7 +320,9 @@
     const c = current;
     current = null;
     cancelAnimationFrame(c.raf);
-    if (ok) lastClip = Math.max(0, (c.end != null ? Math.min(audio.currentTime, c.end) : audio.currentTime) - (c.start || 0));
+    const heard = Math.max(0, (c.end != null ? Math.min(audio.currentTime, c.end) : audio.currentTime) - (c.start || 0));
+    if (ok) lastClip = heard;
+    practised(heard * 1000 / (rate || 1));
     if (c.onWord) c.onWord(-1, 0);
     ok ? c.resolve() : c.reject(new Error('stopped'));
   }
@@ -400,6 +402,8 @@
 
   const sameSrc = (a, src) => !!src && a.src === new URL(src, location.href).href;
   const newCurrent = (resolve, reject, onWord, opts) => ({ resolve, reject, onWord, lastW: -2, lastP: 0, raf: 0, start: 0, end: null, seg: null, est: null, flow: !!opts.flow });
+  // time spent with the recitation counts for the day (the calendar and the streak), as letters read do
+  const practised = ms => { if (ms > 300 && Q.store && Q.store.qTime) Q.store.qTime(Math.min(ms, 15 * 60e3)); };
 
   const STALL_MS = 9000;
   /* "Loading the recitation…": shown only if starting takes more than a moment (slow mobile data) */
@@ -779,9 +783,9 @@
   };
 
   /* cancellable pause, e.g. "your turn to repeat" */
-  Q.wait = function (ms, token) {
+  Q.wait = function (ms, token) {   // the pauses to repeat aloud: practice time too
     return new Promise((resolve, reject) => {
-      const t = setTimeout(resolve, ms);
+      const t = setTimeout(() => { practised(ms); resolve(); }, ms);
       if (token) token.onCancel = () => { clearTimeout(t); reject(new Error('stopped')); };
     });
   };

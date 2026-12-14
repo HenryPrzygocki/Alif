@@ -94,7 +94,7 @@
           h('h2', null, 'Your learning'),
           field('Iqra book you are on', 'set-book', book),
           field('Page', 'set-page', page, 'The page your teacher left you on. Alphabet → Practice → Iqra book opens it.'),
-          field('Daily goal (letters read)', 'set-goal', goal, 'A row of 4 letters counts as 4. 150 is about 10 minutes.'),
+          field('Daily goal', 'set-goal', goal, 'A letter read counts 1 (a row of 4 counts 4); a minute listening to and repeating a surah counts 15. 150 is about 10 minutes.'),
           h('div', { class: 'field' }, h('span', { class: 'label' }, 'Ramadan countdown'), countdown,
             h('p', { class: 'small muted' }, 'Days until Ramadan, at the top of the page and in the menu.')),
           h('div', { class: 'field' }, h('span', { class: 'label' }, 'Revision reminders'), remind,

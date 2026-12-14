@@ -16,8 +16,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-1. **Memorizing barely counts toward the daily goal and the streak.** The calendar scores (letters + 5 × verse checks) / 150; listening and repeating a verse 20 times adds nothing, so a long memorizing session can show "No practice" and break the streak, though Progress says every day you learn or practise counts.
-   Done when: time in Memorize, Read and Test counts for the day; 20 listen-and-repeats of one verse keep the streak; 3 verses memorized over ~15 minutes shows at least "< ½ goal".
+(none)
 
 ## Needs the owner
 
@@ -55,3 +54,4 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 - 2026-12-14 · The Learn card of the surah being memorized has "⤓ Keep offline" (with download progress) or "✓ Kept offline · 0.2 MB", in step with the surah page. Checked: tap on Learn → kept; the surah page shows it kept; Remove there → Learn offers it again; no sideways scroll.
 - 2026-12-14 · Keep offline remembers a download on its way: coming back shows it, a second tap joins it instead of fetching again, and the Learn card and the surah page show the same progress (one shared control). Checked at 2 Mbps: leave and come back mid-download → "Downloading 2.5 of 5.1 MB…", one request per file.
 - 2026-12-14 · Keep offline shows the size before the tap ("Keep offline · 5.1 MB"; Al-Baqarah 91.4 MB; verse-by-verse reciters "about …") and counts MB as they arrive. Checked at 2 Mbps: 0.4 → 0.9 → 1.4 → 1.9 MB every 2 s.
+- 2026-12-14 · Time with the recitation (listening, and the pauses to repeat aloud) counts for the day: 15 a minute against the goal (150 ≈ 10 minutes), and a minute of it keeps the streak; the calendar shows "N min with the recitation"; Setup explains the goal. Checked: 6 listen-and-repeats of 112:1 → 65 s, streak 1, today coloured; 15 min + 3 verses → goal met; saved data from 8 old versions still loads.
