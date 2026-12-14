@@ -7,7 +7,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | Angle | Last used |
 |---|---|
 | (a) asked for, got only in part | 2026-12-14 13:43 UTC |
-| (b) wrong results | 2026-12-14 13:15 UTC |
+| (b) wrong results | 2026-12-14 22:21 UTC |
 | (c) using it the owner's way, on the owner's screens | 2026-12-14 13:54 UTC |
 | (d) when something fails | 2026-12-14 14:07 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-14 14:28 UTC |
@@ -16,7 +16,14 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-(none)
+1. **Words practice reads three Quranic opening letters wrong and rejects the right answer.** حمٓ → "ḥm", الٓمٓ → "ālm", الٓرۡ → "ālr"; typing "alif lam mim" or "ḥā mīm" is wrong. The surah reader and Iqra 6:27 read them right. Also data/iqra.json gives عٓسٓقٓ as 42:1 (it is 42:2).
+   Done when: no practice word reads "ḥm", "ālm" or "ālr"; tools/check.js fails if they come back; the reference reads 42:2.
+
+2. **Quran search: "surah mulk", "surah 18", "sura 18" find nothing; "al kursi" opens Quraysh.**
+   Done when: those give Al-Mulk, Al-Kahf, Al-Kahf and Al-Baqarah 2:255; "surah 36" gives Ya-Sin; the earlier search cases are unchanged.
+
+3. **Portuguese spelling: "x" is taken as kh (خ), not sh (ش).** pt خَلَقَ "xalaqa" accepted, شَيۡءٍ "xai'in" rejected; in Brazilian Portuguese x is the sh sound (Setup teaches ش as "cha").
+   Done when: in pt, x is accepted for ش and not for خ (the Keyboard page keeps its Lexilogos x = خ); tools/check.js passes.
 
 ## Needs the owner
 
