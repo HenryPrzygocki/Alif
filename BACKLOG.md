@@ -16,14 +16,11 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-1. **Pushes in bursts cancel Pages deploys, and GitHub emails each cancelled run.** Of the last 81 runs: 72 success, 7 cancelled ("a higher priority waiting request exists"), 1 failed (deploy timeout during a burst), 1 stuck queued since 2026-12-13 19:48. Fix in how work is published: commit each item on its own, push once per batch, and let a run finish before the next push.
-   Done when: runs after the next working session are all success, none left queued.
-   In practice since 2026-12-14 13:46: 9 deploys since (to 16:36), all success, none cancelled. Left: the old run stuck in queued (see Needs the owner).
+(none)
 
 ## Needs the owner
 
-- **Cancel the stuck deploy run 49155497900** (queued since 2026-12-13 19:48) in the repository's Actions tab. The session was not allowed to cancel it.
-- **Optional:** in GitHub → Settings → Notifications → Actions, choose "failed workflows only", so a cancelled run (replaced by a newer push) sends no email.
+(nothing)
 
 ## Done
 
@@ -48,3 +45,4 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 - 2026-12-14 · Unused JS removed: start presets and ornament (today.js), Q.KEY_RULES / Q.KEY_ALIASES (translit.js); one Arabic-digits helper (Q.toArabicDigits) instead of two. Checked: grep finds none of the names; Mushaf verse numbers still ١ … ٢٨٦; 10 pages × phone, laptop, dark identical to before (Setup differs only in its version line); tools/check.js passes.
 - 2026-12-14 · Iqra pages keep what you missed (up to 12 words, Arabic and reading) on the performance card, with Send / Send to my teacher (share sheet, or copied): "Iqra 3, page 10: 2 to fix — لِخَزَنَةِ likhazanati, وَعِمَارَةَ waʿimārata". Checked: 2 tapped mistakes on 3:10, reload, the card shows both words; older entries show only their count; no sideways scroll.
 - 2026-12-14 · Keep this surah offline: one button in a surah's options stores its recitation (verse clips, the whole-surah recording, the Bismillah, and their timings) in the Cache API and plays it from blob URLs; Remove frees it (a Bismillah another kept surah uses stays). Checked in Chromium: Al-Ikhlas kept in 2 s (0.4 MB); offline after a reload, Read plays Bismillah and verses and Memorize plays, from the kept copy; a surah not kept says the audio is unavailable. WebKit: kept verses play from blob URLs (its test offline mode blocks blob: URLs, which Safari itself does not).
+- 2026-12-14 · Pages deploys: pushes go out once per batch (9 deploys from 13:46 to 16:37, all success), and the owner cancelled the run stuck in queued since 2026-12-13 (49155497900: completed, cancelled). Checked: nothing queued or running; the live site serves the latest version.
