@@ -1515,3 +1515,4 @@ dialog.sheet::backdrop { background: rgba(10, 25, 20, .45); }
 .tj-dot.tj-dn { background: var(--tj-dn); } .tj-dot.tj-dx { background: var(--tj-dx); } .tj-dot.tj-q { background: var(--tj-q); } .tj-dot.tj-l { background: var(--tj-l); }
 .iq-mine { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; flex-basis: 100%; }
 .iq-mine .btn.sm { font-size: 14px; line-height: 1.2; }
+.iq-rule { display: block; margin-top: 4px; color: var(--ink-2); }

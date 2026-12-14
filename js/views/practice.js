@@ -121,14 +121,17 @@
     /* the teacher's word when something was read wrong: the letter's sound, and the one it gets mixed up with */
     function iqHint(u) {
       const ls = session.iq ? session.iq.lesson : session.iqLesson;
-      if (u && u.letter && Q.L[u.letter] && (ls.book <= 2 || !ls.say)) {
+      const rule = ls.say ? Q.mixed(sayText(ls.say)) : null;   // mixed: Arabic and Latin in reading order, as at the top of the page
+      if (u && u.letter && Q.L[u.letter]) {
         const l = Q.L[u.letter];
         const pair = Q.iqra.PAIRS.find(pp => pp.includes(u.letter));
         const other = pair ? Q.L[pair[0] === u.letter ? pair[1] : pair[0]] : null;
         const said = other && !l.tip.includes(other.ch) ? [' Not ', other.name + ' ', h('span', { class: 'ar inline' }, other.ch), '.'] : null;
-        return [h('b', null, l.name + ' '), h('span', { class: 'ar inline' }, l.ch), ': ', Q.mixed(l.tip), said];
+        const tip = [h('b', null, l.name + ' '), h('span', { class: 'ar inline' }, l.ch), ': ', Q.mixed(l.tip), said];
+        // books 3-6 teach a rule on each page: the letter you missed first, then the page's rule
+        return ls.book <= 2 || !rule ? tip : [...tip, h('span', { class: 'iq-rule' }, 'This page: ', rule)];
       }
-      return sayText(ls.say);
+      return rule;
     }
     function iqLog(entry) {
       const st = store.state;
