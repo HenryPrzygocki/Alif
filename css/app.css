@@ -1457,3 +1457,7 @@ dialog.sheet::backdrop { background: rgba(10, 25, 20, .45); }
 .iq-mine { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; flex-basis: 100%; }
 .iq-mine .btn.sm { font-size: 14px; line-height: 1.2; }
 .iq-rule { display: block; margin-top: 4px; color: var(--ink-2); }
+.perf-miss td { padding-top: 0; }
+.perf-miss .missed { display: flex; flex-wrap: wrap; gap: 6px; }
+.perf-miss .miss-chip { padding: 0 8px 4px; min-width: 0; }
+.perf-miss .miss-chip.word .ar { font-size: 22px; line-height: 1.7; }

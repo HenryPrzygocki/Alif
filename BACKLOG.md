@@ -16,13 +16,10 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-1. **The Iqra page remembers what you missed, to show your teacher.** Only the number of mistakes is saved (`iqLog({ b, p, n, w })`); the missed words are gone once you leave the summary, and the performance card says only "3 to fix". Save the missed items (Arabic + reading, up to 12 a page), show them on the card, and a "Send to my teacher" button (share sheet, or copy) with e.g. "Iqra 3, page 10: 2 to fix — زِ zī, …".
-   Done when: finish Iqra 3 p10 with 2 tapped mistakes, reload, the card's row shows those 2 words; Send to my teacher gives that text; old entries still show "N to fix".
-
-2. **Keep the audio of the surah you are memorizing for offline use.** `sw.js` sends all audio straight to the network, so without signal Memorize, Test and the learned-verses loop are silent. Similar apps (Tarteel, Hifz Musaa'id, Qurani, HeifzLoop) download surahs. A "Keep offline" button for the current surah: its per-verse clips for the memorize reciter into the Cache API, played from a blob URL (iOS Safari and media from a service worker), removed when the surah is marked learned.
+1. **Keep the audio of the surah you are memorizing for offline use.** `sw.js` sends all audio straight to the network, so without signal Memorize, Test and the learned-verses loop are silent. Similar apps (Tarteel, Hifz Musaa'id, Qurani, HeifzLoop) download surahs. A "Keep offline" button for the current surah: its per-verse clips for the memorize reciter into the Cache API, played from a blob URL (iOS Safari and media from a service worker), removed when the surah is marked learned.
    Done when: in WebKit, surah 112 → Keep offline → offline + reload → Memorize verse 1 plays; without it, it says the audio cannot load.
 
-3. **Pushes in bursts cancel Pages deploys, and GitHub emails each cancelled run.** Of the last 81 runs: 72 success, 7 cancelled ("a higher priority waiting request exists"), 1 failed (deploy timeout during a burst), 1 stuck queued since 2026-12-13 19:48. Fix in how work is published: commit each item on its own, push once per batch, and let a run finish before the next push.
+2. **Pushes in bursts cancel Pages deploys, and GitHub emails each cancelled run.** Of the last 81 runs: 72 success, 7 cancelled ("a higher priority waiting request exists"), 1 failed (deploy timeout during a burst), 1 stuck queued since 2026-12-13 19:48. Fix in how work is published: commit each item on its own, push once per batch, and let a run finish before the next push.
    Done when: runs after the next working session are all success, none left queued.
    In practice since 2026-12-14 13:46 (one push for two items, deployed with success); check again at the next session.
 
@@ -52,3 +49,4 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 - 2026-12-14 · README code layout lists every file in js/ and entry in data/ (plus sw.js and tools/check.js), and says Iqra pages are defined in js/iqra.js with their words in data/iqra.json.
 - 2026-12-14 · 62 CSS rules for screens that no longer exist removed (96.1 → 90.9 KB); 2 selector lists trimmed to their live part. Checked: the dead-class scan finds 0; full-page screenshots of 10 pages on phone, laptop and dark are pixel-identical to the published version.
 - 2026-12-14 · Unused JS removed: start presets and ornament (today.js), Q.KEY_RULES / Q.KEY_ALIASES (translit.js); one Arabic-digits helper (Q.toArabicDigits) instead of two. Checked: grep finds none of the names; Mushaf verse numbers still ١ … ٢٨٦; 10 pages × phone, laptop, dark identical to before (Setup differs only in its version line); tools/check.js passes.
+- 2026-12-14 · Iqra pages keep what you missed (up to 12 words, Arabic and reading) on the performance card, with Send / Send to my teacher (share sheet, or copied): "Iqra 3, page 10: 2 to fix — لِخَزَنَةِ likhazanati, وَعِمَارَةَ waʿimārata". Checked: 2 tapped mistakes on 3:10, reload, the card shows both words; older entries show only their count; no sideways scroll.

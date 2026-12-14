@@ -140,15 +140,28 @@
       if (st.iqra.log.length > 300) st.iqra.log = st.iqra.log.slice(-300);
       store.save();
     }
+    /* the page and what to fix, as a message for the teacher (WhatsApp and the rest from the share sheet) */
+    const teacherText = e => `Iqra ${e.b}, page ${e.p}: ` + (e.w
+      ? `${e.w} to fix` + ((e.miss || []).length ? ' — ' + e.miss.map(([ar, t]) => `${ar} ${t}`).join(', ') : '')
+      : 'fluent and correct');
+    async function sendToTeacher(e) {
+      const text = teacherText(e);
+      try { if (navigator.share) { await navigator.share({ text }); return; } } catch (err) { if (err && err.name === 'AbortError') return; }
+      try { await navigator.clipboard.writeText(text); Q.toast('Copied: paste it to your teacher'); } catch (err) { Q.toast(text); }
+    }
     function performanceCard(max = 8) {
       const log = ((store.state.iqra || {}).log || []).slice(-max).reverse();
       if (!log.length) return null;
       return h('div', { class: 'perf-card' },
         h('div', { class: 'eyebrow' }, 'Your performance card'),
-        h('table', null, h('tbody', null, log.map(e => h('tr', null,
+        h('table', null, h('tbody', null, log.map(e => [h('tr', null,
           h('td', { class: 'num' }, Q.fmtDate(new Date(e.at), { month: 'short', day: 'numeric' })),
           h('td', null, `Book ${e.b}, page ${e.p}`),
-          h('td', { class: e.w ? 'bad' : 'good' }, e.w ? `${e.w} to fix` : '✓ fluent'))))));
+          h('td', { class: e.w ? 'bad' : 'good' }, e.w ? `${e.w} to fix` : '✓ fluent'),
+          h('td', null, h('button', { class: 'btn ghost sm', type: 'button', title: 'Send this page to your teacher', onclick: () => sendToTeacher(e) }, 'Send'))),
+          // the words you missed on that page (older entries have only the count)
+          (e.miss || []).length ? h('tr', { class: 'perf-miss' }, h('td'), h('td', { colspan: 3 },
+            h('div', { class: 'missed' }, e.miss.map(([ar, t]) => h('span', { class: 'miss-chip word' }, h('span', { class: 'ar' }, ar), h('b', null, t)))))) : null]))));
     }
     function switchTo(unit, how) {
       const cur = mode();
@@ -1001,7 +1014,11 @@
       const ls = session.iq.lesson;
       const all = session.iq.rows.flat();
       const missed = session.iq.rows.flatMap((items, r) => items.filter((it, k) => session.iqWrong[r].has(k)));
-      if (!session.logged) { iqLog({ b: ls.book, p: ls.page, n: all.length, w: missed.length }); session.logged = true; Q.storage.set('huruf.iqAt', null); }
+      if (!session.logged) {
+        // what went wrong, kept with the page so it can go to the teacher: Arabic and its reading
+        iqLog({ b: ls.book, p: ls.page, n: all.length, w: missed.length, miss: missed.slice(0, 12).map(it => [it.ar, it.text]) });
+        session.logged = true; Q.storage.set('huruf.iqAt', null);
+      }
       const fluent = missed.length === 0, close = missed.length <= 2;
       const lastPage = ls.page >= ls.pages;
       const nextLabel = lastPage ? (ls.book < 6 ? `Start book ${ls.book + 1}` : 'Read the Quran') : 'Next page';
@@ -1014,6 +1031,7 @@
           ? (ls.test ? (ls.book < 6 ? `Book ${ls.book} passed. Mā shāʾ Allāh! Go on to book ${ls.book + 1}.` : 'All six books done. Mā shāʾ Allāh! Now read juzʾ 1 and 2 with a teacher, and start learning tajwīd.') : 'Mā shāʾ Allāh. On to the next page.')
           : close ? 'Almost. Read the page again, slowly but correctly, then go on.' : 'Read the page again until it is fluent. Repeating is how it sticks.'),
         missed.length ? h('div', { class: 'missed' }, missed.slice(0, 12).map(it => h('span', { class: 'miss-chip word' }, h('span', { class: 'ar' }, it.ar), h('b', null, it.text)))) : null,
+        h('button', { class: 'btn ghost sm', type: 'button', onclick: () => sendToTeacher({ b: ls.book, p: ls.page, w: missed.length, miss: missed.slice(0, 12).map(it => [it.ar, it.text]) }) }, 'Send to my teacher'),
         performanceCard(6)));
       actionsEl.replaceChildren(h('div', { class: 'hint' }, 'Saved to your performance card.'),
         h('div', { class: 'row' },
