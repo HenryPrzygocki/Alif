@@ -133,6 +133,21 @@
     return grid;
   }
 
+  /* Iqra: where you are in the books, and the pages you have read */
+  function iqraCard() {
+    const st = Q.store.state, log = (st.iqra || {}).log || [];
+    const b = st.settings.iqraBook, p = parseInt(st.settings.iqraPage, 10) || 0;
+    if (!b || (!log.length && !p)) return null;
+    const pages = new Map();   // "book:page" -> read with no mistakes at least once
+    log.forEach(x => { const k = x.b + ':' + x.p; pages.set(k, pages.get(k) || !x.w); });
+    const fluent = [...pages.values()].filter(Boolean).length;
+    return h('section', { class: 'card review-cta slim iqra-cta' },
+      h('div', { class: 'stack', style: { gap: '2px' } },
+        h('b', null, `Iqra ${b} · page ${p || 1}`),
+        h('span', { class: 'small muted' }, pages.size ? `${pages.size} ${pages.size === 1 ? 'page' : 'pages'} read here, ${fluent} with no mistakes` : 'No page read here yet')),
+      h('a', { class: 'btn sm', href: '#practice', onclick: () => Q.store.setPractice('mode', 'i-read') }, 'Read the page'));
+  }
+
   /* one mix-up pair: both letters, how often each way, and a button to drill just the two */
   Q.mixPairRow = function (p) {
     const A = Q.L[p.a], B = Q.L[p.b];
@@ -249,9 +264,9 @@
       ? h('div', { class: 'table-wrap' }, h('table', { class: 'mode-table' },
         h('thead', null, h('tr', null, h('th', null, 'When'), h('th', null, 'Mode'), h('th', { style: { textAlign: 'right' } }, 'Reads'), h('th', { style: { textAlign: 'right' } }, 'Right'), h('th', { style: { textAlign: 'right' } }, 'Time'))),
         h('tbody', null, sessions.map(x => h('tr', null,
-          h('td', null, new Date(x.t).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })),
+          h('td', { class: 'when' }, new Date(x.t).toLocaleString(undefined, Q.dayKey(new Date(x.t)) === Q.dayKey() ? { hour: 'numeric', minute: '2-digit' } : { weekday: 'short', hour: 'numeric', minute: '2-digit' })),
           h('td', null, (Q.MODE[x.mode] || { short: x.mode }).short),
-          h('td', { class: 'n' }, x.n), h('td', { class: 'n' }, Q.pct(1 - x.w / x.n)), h('td', { class: 'n' }, Q.fmtDuration(x.ms)))))))
+          h('td', { class: 'n' }, x.n), h('td', { class: 'n' }, Q.pct(1 - x.w / x.n)), h('td', { class: 'n' }, x.ms < 30000 ? '<1 min' : Q.fmtDuration(x.ms)))))))
       : h('p', { class: 'empty' }, 'Finished sessions will be listed here.');
 
     root.append(h('div', { class: 'page' },
@@ -270,6 +285,7 @@
             h('span', null, h('i', { style: { background: 'var(--gold)' } }), 'Ramadan'))),
         calendar(goal)),
       h('h2', { class: 'prog-group' }, 'Reading Arabic'),
+      iqraCard(),
       h('p', { class: 'small muted' }, `${tot.days} ${tot.days === 1 ? 'day' : 'days'} of alphabet practice, ${Q.fmtDuration(tot.ms)} in total.`),
       tiles,
       h('section', { class: 'card stack' }, h('div', { class: 'card-head' }, h('h2', null, 'Letters: last 30 days')), trends),

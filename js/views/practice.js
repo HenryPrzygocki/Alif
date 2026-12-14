@@ -594,7 +594,7 @@
 
     function optionsButton() {
       return h('button', { class: 'btn ghost sm', type: 'button', 'aria-expanded': String(!!cfg.showSetup), 'aria-controls': 'practice-options', onclick: toggleSetup },
-        cfg.showSetup ? 'Hide settings' : 'Settings', h('kbd', { class: 'kb-only' }, 'O'));
+        cfg.showSetup ? 'Hide options' : 'Options', h('kbd', { class: 'kb-only' }, 'O'));
     }
 
     function renderTop() {
@@ -624,10 +624,21 @@
       if (cfg.mode === 'names') {
         return [h('b', null, l.name), h('span', null, [l.alt || (l.tr ? 'sound: ' + l.tr : 'silent seat'), cfg.showKeys ? ' · key ' + l.key : ''].join(''))];
       }
-      return [h('b', null, u.sound), h('span', null, l.name + (cfg.showKeys ? ' · ' + l.key : ''))];
+      return [h('b', null, u.sound), h('span', null, l.name + (cfg.showKeys ? ' · key ' + l.key : ''))];   // "key", so g is not read as its sound
     }
 
+    /* phones: a question's answers must not start hidden under the sticky action bar */
+    function answersInView() {
+      if (window.innerWidth > 760 || !round || round.picked) return;
+      requestAnimationFrame(() => {
+        const o = stageEl.querySelector('.quiz .options');
+        if (!o) return;
+        const over = o.getBoundingClientRect().bottom - actionsEl.getBoundingClientRect().top + 10;
+        if (over > 0) window.scrollBy({ top: over, behavior: 'auto' });
+      });
+    }
     function renderRound() {
+      answersInView();
       renderTop();
       stageEl.style.setProperty('--glyph-size', glyphSize(round.units ? round.units.length : 1));
       if (round.kind === 'iqrow') { renderIqraPage(); renderActions(); return; }
@@ -721,11 +732,12 @@
       let below = null;
       const missed = state === 'done' && session.iqWrong[r].has(k);
       if (state === 'now' && round.revealed) {
-        below = h('span', { class: 'iq-chips', dir: 'ltr' }, round.units.map((u, i) => (u.k === k
-          ? h('button', { type: 'button', class: 'syl' + (u.wrong ? ' wrong' : ''), 'aria-label': u.text, 'aria-pressed': String(!!u.wrong), title: 'Tap if you read it wrong', onclick: () => toggleUnit(i) }, h('b', null, u.text))
+        // right to left like the Arabic, so each syllable sits under its own letter
+        below = h('span', { class: 'iq-chips', dir: 'rtl' }, round.units.map((u, i) => (u.k === k
+          ? h('button', { type: 'button', dir: 'ltr', class: 'syl' + (u.wrong ? ' wrong' : ''), 'aria-label': u.text, 'aria-pressed': String(!!u.wrong), title: 'Tap if you read it wrong', onclick: () => toggleUnit(i) }, h('b', null, u.text))
           : null)));
       } else if (state === 'done') {
-        below = h('span', { class: 'iq-tr' }, it.text);
+        below = h('span', { class: 'iq-tr', dir: 'rtl' }, String(it.text).split(' ').map((w, i) => [i ? ' ' : null, h('bdi', null, w)]));
       }
       return h('div', { class: 'iq-item' + (missed ? ' missed' : '') + (it.verse ? ' verse' : '') }, ar, below);
     }
@@ -910,7 +922,7 @@
       if (round.kind === 'wpick') {
         main = h('button', { class: 'btn primary lg', type: 'button', disabled: !round.picked, onclick: next }, 'Next', h('kbd', null, 'Space'));
         hint = round.picked
-          ? [h('span', null, round.picked.right ? 'Moving on…' : 'Take a look, then press Next.')]
+          ? [h('span', null, round.picked.right ? 'Moving on…' : Q.touch ? 'Take a look, then tap Next.' : 'Take a look, then press Next.')]
           : [h('span', null, 'Say it out loud first, then pick. ', h('span', { class: 'kb-only' }, 'Keys ', h('kbd', { class: 'key' }, '1'), '–', h('kbd', { class: 'key' }, String(round.options.length))))];
       } else if (round.kind === 'wtype') {
         main = round.result
@@ -921,7 +933,8 @@
       } else if (round.kind === 'quiz') {
         main = h('button', { class: 'btn primary lg', type: 'button', disabled: !round.picked, onclick: next }, 'Next', h('kbd', null, 'Space'));
         hint = round.picked
-          ? [h('span', null, round.wrong ? 'Take a look, then press Space for the next one.' : 'Moving on…')]
+          ? [h('span', null, round.wrong ? (Q.touch ? 'Take a look, then tap Next.' : 'Take a look, then press Space for the next one.') : 'Moving on…')]
+          : Q.touch ? [h('span', null, 'Tap the answer')]
           : [h('span', null, 'Press ', h('kbd', { class: 'key' }, '1'), '–', h('kbd', { class: 'key' }, String(round.options.length)), ' or click an answer')];
       } else if (round.kind === 'iqrow' && !round.revealed) {
         main = h('button', { class: 'btn primary lg', type: 'button', onclick: reveal }, 'Check the row', h('kbd', null, 'Space'));
@@ -940,8 +953,9 @@
         const secs = round.revealMs / 1000;
         main = h('button', { class: 'btn primary lg', type: 'button', onclick: next }, wrongN ? `Next · ${wrongN} wrong` : 'Next · all right', h('kbd', null, 'Space'));
         hint = [
-          h('span', { class: 'tag', title: 'Time from showing the row to pressing Reveal' }, `${secs.toFixed(1)} s` + (round.units.length > 1 ? ` · ${(secs / round.units.length).toFixed(1)} s each` : '')),
-          h('span', null, 'Click what you missed, or press ', h('kbd', { class: 'key' }, '1'), '–', h('kbd', { class: 'key' }, String(Math.min(9, round.units.length)))),
+          h('span', { class: 'tag', title: 'Time from showing the row to pressing Reveal' }, `read in ${secs.toFixed(1)} s` + (round.units.length > 1 ? ` · ${(secs / round.units.length).toFixed(1)} s a letter` : '')),
+          Q.touch ? h('span', null, 'Tap what you missed')
+            : h('span', null, 'Click what you missed, or press ', h('kbd', { class: 'key' }, '1'), '–', h('kbd', { class: 'key' }, String(Math.min(9, round.units.length)))),
         ];
       }
       actionsEl.replaceChildren(h('div', { class: 'hint' }, hint),
@@ -997,7 +1011,7 @@
         h('div', { class: 'summary-facts' },
           mine != null ? h('div', { class: 'stat' }, h('span', { class: 'v' }, mine.toFixed(1), h('small', null, 's')), h('span', { class: 'k' }, `${Q.MODE[session.mode].uses.includes('level') ? 'per sound' : 'per letter'}${avg != null && !Q.MODE[session.mode].uses.includes('level') ? ` · your average ${avg.toFixed(1)} s` : ''}`)) : null,
           session.bestStreak ? h('div', { class: 'stat' }, h('span', { class: 'v' }, session.bestStreak), h('span', { class: 'k' }, 'best run in a row')) : null,
-          h('div', { class: 'stat' }, h('span', { class: 'v' }, Q.fmtInt(store.today().n)), h('span', { class: 'k' }, `today · goal ${store.state.settings.goal}`))),
+          h('div', { class: 'stat' }, h('span', { class: 'v' }, Q.fmtInt(store.today().n)), h('span', { class: 'k' }, `letters read today · daily goal ${store.state.settings.goal}`))),
         Q.MODE[session.mode].uses.includes('level') ? null : movement(),
         session.missedWords.length
           ? h('div', { class: 'stack' }, h('div', { class: 'eyebrow' }, 'Words to look at again'),
@@ -1038,11 +1052,12 @@
       const pct = x => x == null ? 'new' : Math.round(x * 100) + '%';
       return h('div', { class: 'stack movement-box' },
         h('div', { class: 'eyebrow' }, 'How your letters moved'),
-        h('div', { class: 'movement' }, rows.map(x => h('div', { class: 'mv ' + (x.d > 0 ? 'up' : 'down') },
+        h('div', { class: 'movement' }, rows.map(x => h('div', { class: 'mv ' + (x.b == null ? 'first' : x.d > 0 ? 'up' : 'down') },
           h('span', { class: 'ar' }, Q.L[x.id].ch),
           h('span', { class: 'mv-name' }, Q.L[x.id].name),
-          h('span', { class: 'num' }, `${pct(x.b)} → ${pct(x.a)}`),
-          h('b', { class: 'num' }, (x.d > 0 ? '▲ ' : '▼ ') + Math.round(Math.abs(x.d) * 100))))),
+          // a letter met for the first time has nothing to rise from: say where it starts, no arrow
+          x.b == null ? h('span', { class: 'num' }, 'first tries') : h('span', { class: 'num' }, `${pct(x.b)} → ${pct(x.a)}`),
+          h('b', { class: 'num' }, x.b == null ? pct(x.a) : (x.d > 0 ? '▲ ' : '▼ ') + Math.round(Math.abs(x.d) * 100))))),
         h('p', { class: 'small muted' }, 'Strength of each letter, from your last 12 tries.'));
     }
 

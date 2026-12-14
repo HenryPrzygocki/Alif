@@ -13,8 +13,8 @@
       createdAt: Date.now(),
       settings: { goal: 150, font: 'hafs', theme: 'system', ramadan: '', iqraBook: 1, iqraPage: '', translit: 'en' },
       practice: {
-        mode: 'sounds', groups: Q.GROUPS.map(g => g.id), marks: ['a'], rowLen: 4, words: 2,
-        rounds: 12, focusWeak: true, lookalikes: true, showKeys: true, showSetup: false, focus: 'all',
+        mode: 'i-read', groups: Q.GROUPS.map(g => g.id), marks: ['a'], rowLen: 4, words: 2,
+        rounds: 12, focusWeak: true, lookalikes: true, showKeys: false, showSetup: false, focus: 'all',
         wLevel: 0, wLen: '3-4',   // words: Iqra level (0 = follow your Iqra book) and letters per word
       },
       letters: {},     // id -> { n, w, last, hist }
@@ -46,6 +46,9 @@
     const out = Object.assign(base, saved);
     out.settings = Object.assign(fresh().settings, saved.settings || {});
     out.practice = Object.assign(fresh().practice, saved.practice || {});
+    // keyboard keys in answers ("ʿAyn · g") read like sounds to a beginner: off once for everyone, on again in Settings
+    if (/^i-/.test(out.practice.mode) && out.settings.iqraBook === 0) out.practice.mode = 'sounds';   // no Iqra book: letters
+    if (!out.practice.keysOff1) { out.practice.showKeys = false; out.practice.keysOff1 = true; }
     const q = saved.quran || {};
     out.quran = Object.assign(freshQuran(), q);
     out.quran.prefs = Object.assign(freshQuran().prefs, q.prefs || {});

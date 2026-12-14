@@ -527,7 +527,9 @@ kbd.key {
 .conf .ar { font-size: 32px; line-height: 1.4; }
 .conf .arrow { color: var(--ink-3); }
 .mode-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.mode-table td.n, .mode-table td.when { white-space: nowrap; }
 .mode-table th, .mode-table td { padding: 8px 6px; border-bottom: 1px solid var(--line-2); text-align: left; }
+@media (max-width: 480px) { .mode-table { font-size: 13px; } .mode-table th, .mode-table td { padding: 8px 4px; } .mode-table th { letter-spacing: .03em; } }
 .mode-table th { font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; }
 .mode-table td.n { text-align: right; font-variant-numeric: tabular-nums; }
 .empty { color: var(--ink-3); font-size: 14px; padding: 8px 0; }
@@ -593,7 +595,15 @@ kbd.key {
   .countdown { grid-template-columns: minmax(0, 1fr); justify-items: start; }
   .ayah-num { width: 120px; height: 120px; }
   .iqra-track { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .options { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  /* a phone: the letter and all four answers above the action bar, without scrolling */
+  .options:has(.option .ar) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .quiz { gap: 12px; }
+  .quiz .prompt .glyph { font-size: 84px; line-height: 1.3; }
+  .option { padding: 8px 4px; }
+  .option .ar { font-size: 46px; line-height: 1.4; }
+  .option .nm { padding: 8px 0; }
+  .option .nm.translit { font-size: 24px; padding: 4px 0; }
   .frame { padding: 22px 14px; }
   .unit { min-width: 0; padding: 6px 4px; }
   .row-units { gap: 10px 8px; }

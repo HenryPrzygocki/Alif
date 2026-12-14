@@ -297,7 +297,7 @@
           type: 'button', 'aria-pressed': String(val === 'off' ? !p.trans : (p.trans && p.transLang === val)),
           onclick: () => { if (val === 'off') store().setQPref('trans', false); else { store().setQPref('trans', true); store().setQPref('transLang', val); } onChange('trans'); },
         }, text)))),
-      h('div', { class: 'field' }, h('span', { class: 'label', title: 'How the transliteration is spelled' }, 'Spelling'), Q.schemeSwitch(() => onChange('scheme'))),
+      h('div', { class: 'field' }, h('span', { class: 'label', title: 'How the transliteration is spelled' }, 'Transliteration'), Q.schemeSwitch(() => onChange('scheme'))),
       opts.audio === false ? null : reciter,
       opts.audio === false ? null : seg('Speed', 'speed', [[0.75, '0.75×'], [1, '1×']]),
       h('div', { class: 'stack', style: { gap: '4px' } },
@@ -358,7 +358,27 @@
   }
   /* search that forgives spelling: "yasin" finds Ya-Sin, "ikhlas" finds Al-Ikhlas */
   const norm = x => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\u0600-\u06ff]/g, '');
-  const matches = (m, f) => { const q = norm(f); return !q || [m.name, m.en, m.pt, m.ar].some(t => norm(t).includes(q)) || String(m.n) === f.trim(); };
+  const matches = (m, f) => { const q = norm(f); return !q || [m.name, m.en, m.pt, m.ar, ...(ALIASES[m.n] || [])].some(t => norm(t).includes(q)) || String(m.n) === f.trim(); };
+  // other names people use
+  const ALIASES = { 1: ['alhamd', 'fatiha'], 9: ['baraah'], 17: ['bani israil'], 36: ['yasin'], 40: ['mumin'], 67: ['tabarak'], 78: ['amma'], 94: ['inshirah', 'alam nashrah'], 111: ['lahab', 'tabbat'], 112: ['tawhid', 'qul huwa'] };
+  /* the same name spelled another way: "ikhlass", "falak", "yaseen", "kauthar", "rehman". Compare the consonants:
+     no article, th/dh/kh/gh/sh/q folded, vowels and doubled letters dropped */
+  const skel = x => norm(x).replace(/^(al|an|ar|as|ash|at|ad|az|adh)(?=[a-z]{3})/, '')
+    .replace(/th/g, 's').replace(/dh/g, 'z').replace(/kh/g, 'k').replace(/gh/g, 'g').replace(/sh/g, 's').replace(/q/g, 'k').replace(/ph/g, 'f')
+    .replace(/[aeiouwy]/g, '').replace(/(.)\1+/g, '$1');
+  const bare = x => norm(x).replace(/^(al|an|ar|as|ash|at|ad|az|adh)(?=[a-z]{3})/, '');
+  // best first: the name itself, then a name that contains it, then a meaning that does
+  const rank = (m, f) => { const q = bare(f); return bare(m.name) === q ? 0 : norm(m.name).includes(norm(f)) ? 1 : 2; };
+  function lev(a, b) {
+    const d = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+      let prev = d[0]; d[0] = i;
+      for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = t; }
+    }
+    return d[b.length];
+  }
+  const dist = (m, f) => Math.min(...[m.name, ...(ALIASES[m.n] || [])].map(t => lev(bare(t), bare(f))));
+  const near = (m, f) => { const q = skel(f); return q.length >= 2 && /[a-z]/.test(f) && [m.name, ...(ALIASES[m.n] || [])].some(t => skel(t).startsWith(q)); };
   function knownPicker(index, onDone) {
     const list = [1, ...Array.from({ length: 37 }, (_, i) => 114 - i), 67, 36, 55, 56, 18, 32, 76, 62, 63, 2].map(n => index.find(m => m.n === n)).filter(Boolean);
     const others = index.filter(m => isKnown(m.n) && !list.includes(m));
@@ -508,7 +528,7 @@
         let items = index.slice();
         if (sort === 'short') items.sort((a, b) => a.words - b.words);
         const f = filter.trim().toLowerCase();
-        if (f) items = items.filter(x => matches(x, f));
+        if (f) { const exact = items.filter(x => matches(x, f)); items = exact.length ? exact.sort((a, b) => rank(a, f) - rank(b, f)) : items.filter(x => near(x, f)).sort((a, b) => dist(a, f) - dist(b, f)); }
         const learned = items.filter(m => isKnown(m.n)).length;
         if (hideLearned) items = items.filter(m => !isKnown(m.n));
         hiddenNote.textContent = hideLearned && learned ? `${learned} memorized ${learned === 1 ? 'surah' : 'surahs'} hidden` : '';

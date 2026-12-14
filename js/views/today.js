@@ -47,9 +47,13 @@
     const shelf = h('div', { class: 'slot' });
     const upNext = h('div', { class: 'slot' });
 
+    // your Iqra page, when you are going through the books: right under the surah, not at the bottom
+    const iq = iqraLink();
+    const iqraCard = iq ? h('section', { class: 'card review-cta slim iqra-cta' }, iq.text,
+      h('a', { class: 'btn sm', href: '#practice', onclick: iq.go }, 'Read the page')) : null;
     const tools = h('section', { class: 'card tools-row' },
       readLink(),
-      iqraLink() || h('a', { href: '#practice' }, h('b', null, 'Learn to read Arabic'), h('span', { class: 'small muted' }, 'Letters, then words, the Iqra way')),
+      iq ? null : h('a', { href: '#practice' }, h('b', null, 'Learn to read Arabic'), h('span', { class: 'small muted' }, 'Letters, then words, the Iqra way')),
       Q.store.remindOn() ? h('a', { href: '#review' }, h('b', null, 'Revise'), h('span', { class: 'small muted' }, 'Recite surahs you know')) : null,
       h('a', { href: '#progress' }, h('b', null, 'Your progress'), h('span', { class: 'small muted' }, 'Surahs, verses and streak')));
 
@@ -59,7 +63,7 @@
       h('b', null, `${due.length} ${due.length === 1 ? 'surah' : 'surahs'} to revise`),
       h('a', { class: 'btn sm', href: '#review' }, 'Revise')) : null;
 
-    root.append(h('div', { class: 'page learn-page' }, head, revise, hero, shelf, upNext, tools));
+    root.append(h('div', { class: 'page learn-page' }, head, revise, hero, iqraCard, shelf, upNext, tools));
 
     const lib = () => Q.surahLib;
     const sumOf = m => Q.store.qSummary(m.n, m.verses);
@@ -178,7 +182,10 @@
     const p = parseInt(st.settings.iqraPage, 10) || 0;
     if (!b || !Q.iqra || (!p && !((st.iqra || {}).log || []).length)) return null;
     const ls = Q.iqra.lesson(b, p || 1);
-    return h('a', { href: '#practice', onclick: () => { Q.store.setPractice('mode', 'i-read'); } },
-      h('b', null, `Iqra ${ls.book} · page ${ls.page}`), h('span', { class: 'small muted' }, `${ls.title}. Pick up where your teacher left you`));
+    return {
+      go: () => { Q.store.setPractice('mode', 'i-read'); },
+      text: h('div', { class: 'stack', style: { gap: '2px' } },
+        h('b', null, `Iqra ${ls.book} · page ${ls.page}`), h('span', { class: 'small muted' }, `${ls.title}. Where your teacher left you`)),
+    };
   }
 })(window.Q = window.Q || {});
