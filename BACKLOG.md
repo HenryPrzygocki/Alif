@@ -11,12 +11,19 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | (c) using it the owner's way, on the owner's screens | 2026-12-14 22:49 UTC |
 | (d) when something fails | 2026-12-14 23:10 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-14 23:21 UTC |
-| (f) what can go | 2026-12-14 14:33 UTC |
+| (f) what can go | 2026-12-14 23:29 UTC |
 | (g) new things worth most | 2026-12-14 14:42 UTC |
 
 ## Open
 
-(none)
+1. **Literata loads an optical-size axis nothing uses (~46 KB per first visit).** The font link asks for `Literata:opsz,wght@7..72,500;7..72,600` (85.8 KB); `Literata:wght@500;600` is 39.3 KB and looks the same.
+   Done when: both font links ask for `Literata:wght@500;600`, ~39 KB of Literata loads, and Learn, a surah page and Setup look the same.
+
+2. **Dead code and one parser written twice:** `qRemove` and `qNextDue` (store.js) are never called; quran.js builds and parses the qurancdn verse timings twice (fetchTimings fallback and fetchChapter).
+   Done when: the two names are gone, one parser serves both, and Dossary and Husary still play with word highlighting.
+
+3. **JetBrains Mono (31 KB) only for 11–12 px index numbers and key labels.** The `ui-monospace` fallback (Apple's own on iPhone) would show instead; a small change of look.
+   Done when: the font is out of both links, no request for it, and the Alphabet and Keyboard pages show no layout shift at 320 and 390 px.
 
 ## Needs the owner
 
