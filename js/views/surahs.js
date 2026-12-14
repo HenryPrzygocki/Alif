@@ -150,6 +150,10 @@
   function pageStarts(doc) {
     return new Map((doc.pages || []).filter(([v]) => v > 1).map(([v, pg]) => [v, pg]));
   }
+  /* the 15 places of prostration, marked ۩ in the mushaf: say what the sign asks */
+  const sajdahNote = verse => (verse.ar || '').includes('۩')
+    ? h('p', { class: 'sajdah-note' }, h('span', { class: 'ar', 'aria-hidden': 'true' }, '۩'), ' Sajdah: after reciting or hearing this verse, one prostrates once (sujūd at-tilāwah).')
+    : null;
   /* the mushaf page a verse is on */
   function pageOf(doc, v) {
     let pg = 0;
@@ -818,6 +822,7 @@
           h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': 'Close', onclick: () => { vcard.hidden = true; } }, '✕')),
         h('p', { class: 'vcard-tr' }, Q.quran.translit(doc, v).join(' ')),
         h('p', { class: 'vcard-trans' }, Q.quran.translation(verse)),
+        sajdahNote(verse),
         whole() ? null : h('div', { class: 'row' },
           h('button', { class: 'btn sm primary', type: 'button', onclick: () => { vcard.hidden = true; playFrom(v); } }, '▶ Play from here'),
           h('button', { class: 'btn sm', type: 'button', onclick: () => { vcard.hidden = true; playFrom(v, v); } }, '▶ Just this verse')));
@@ -847,7 +852,8 @@
           verseBadge(verse.n, { onclick: () => whole() ? Q.toast(whole().label + ' is recorded as whole surahs only. Press play.') : playFrom(verse.n), title: 'Play from verse ' + verse.n }),
           h('div', { class: 'qverse-main' },
             wordLine(doc, verse.n, { onWord: i => { stopRun(); focus.show(verse.n, i); } }),
-            prefs().trans ? h('p', { class: 'qtrans' }, Q.quran.translation(verse)) : null)));
+            prefs().trans ? h('p', { class: 'qtrans' }, Q.quran.translation(verse)) : null,
+            sajdahNote(verse))));
       });
       list.append(surahNav());
       mark(pos, false);
