@@ -1461,3 +1461,4 @@ dialog.sheet::backdrop { background: rgba(10, 25, 20, .45); }
 .perf-miss .missed { display: flex; flex-wrap: wrap; gap: 6px; }
 .perf-miss .miss-chip { padding: 0 8px 4px; min-width: 0; }
 .perf-miss .miss-chip.word .ar { font-size: 22px; line-height: 1.7; }
+.offline-line { margin-top: 6px; } .offline-line .btn.sm { padding-left: 0; }
