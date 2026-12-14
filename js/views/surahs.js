@@ -380,7 +380,7 @@
     return n >= 1 && n <= 604 ? n : 0;
   }
   /* a verse asked for: "2:255", "2 255", "2.255", or a verse known by name */
-  const NAMED_VERSES = [[/^(ayat\s*(al|ul)?\s*)?kursi$|^ayatulkursi$/, 2, 255, 'Āyat al-Kursī']];
+  const NAMED_VERSES = [[/^(ayat\s*)?((al|ul)\s*)?kursi$|^ayatulkursi$/, 2, 255, 'Āyat al-Kursī']];
   function verseQuery(f) {
     const q = String(f).trim().toLowerCase().replace(/[-'’ʾ]/g, '');
     for (const [re, n, v, name] of NAMED_VERSES) if (re.test(q)) return { n, v, name };
@@ -568,7 +568,10 @@
       const renderRows = () => {
         let items = index.slice();
         if (sort === 'short') items.sort((a, b) => a.words - b.words);
-        const f = filter.trim().toLowerCase();
+        // "surah mulk", "sura 18", "sūrat al-kahf": the word surah itself is not part of the name
+        const said = filter.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        const named = /^(?:surah|surat|sura|soorah|surata?)\b\.?\s*/.test(said);
+        const f = named ? said.replace(/^(?:surah|surat|sura|soorah|surata?)\b\.?\s*/, '') : filter.trim().toLowerCase();
         if (f) { const exact = items.filter(x => matches(x, f)); items = exact.length ? exact.sort((a, b) => rank(a, f) - rank(b, f)) : items.filter(x => near(x, f)).sort((a, b) => dist(a, f) - dist(b, f)); }
         const learned = items.filter(m => isKnown(m.n)).length;
         if (hideLearned) items = items.filter(m => !isKnown(m.n));
@@ -611,7 +614,7 @@
             h('span', { class: 'srow-name' }, h('b', null, 'Juz ' + jq), h('span', { class: 'small muted' }, `begins at ${jm.name}${v > 1 ? ' ' + jm.n + ':' + v : ''}`)),
             h('span'), h('span'), h('span')));
         }
-        const pg = pageQuery(filter);
+        const pg = named ? 0 : pageQuery(filter);   // "surah 18" is the surah, not page 18
         const pm = pg && index.find(m => m.p && m.p[0] <= pg && pg <= m.p[1]);
         if (pm) {
           const row = h('a', { class: 'srow page-row', href: '#surah-' + pm.n, onclick: async e => {

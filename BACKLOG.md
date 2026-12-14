@@ -16,10 +16,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-1. **Quran search: "surah mulk", "surah 18", "sura 18" find nothing; "al kursi" opens Quraysh.**
-   Done when: those give Al-Mulk, Al-Kahf, Al-Kahf and Al-Baqarah 2:255; "surah 36" gives Ya-Sin; the earlier search cases are unchanged.
-
-2. **Portuguese spelling: "x" is taken as kh (خ), not sh (ش).** pt خَلَقَ "xalaqa" accepted, شَيۡءٍ "xai'in" rejected; in Brazilian Portuguese x is the sh sound (Setup teaches ش as "cha").
+1. **Portuguese spelling: "x" is taken as kh (خ), not sh (ش).** pt خَلَقَ "xalaqa" accepted, شَيۡءٍ "xai'in" rejected; in Brazilian Portuguese x is the sh sound (Setup teaches ش as "cha").
    Done when: in pt, x is accepted for ش and not for خ (the Keyboard page keeps its Lexilogos x = خ); tools/check.js passes.
 
 ## Needs the owner
@@ -51,3 +48,4 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 - 2026-12-14 · Keep this surah offline: one button in a surah's options stores its recitation (verse clips, the whole-surah recording, the Bismillah, and their timings) in the Cache API and plays it from blob URLs; Remove frees it (a Bismillah another kept surah uses stays). Checked in Chromium: Al-Ikhlas kept in 2 s (0.4 MB); offline after a reload, Read plays Bismillah and verses and Memorize plays, from the kept copy; a surah not kept says the audio is unavailable. WebKit: kept verses play from blob URLs (its test offline mode blocks blob: URLs, which Safari itself does not).
 - 2026-12-14 · Pages deploys: pushes go out once per batch (9 deploys from 13:46 to 16:37, all success), and the owner cancelled the run stuck in queued since 2026-12-13 (49155497900: completed, cancelled). Checked: nothing queued or running; the live site serves the latest version.
 - 2026-12-14 · Words practice no longer has the opening letters حمٓ, الٓمٓ, الٓرۡ (read "ḥm", "ālm", "ālr"); a word needs a short vowel to be a practice word (tools/build_words.py and data/words.json, 4,993 → 4,990); Iqra 6 still teaches them by name. عٓسٓقٓ now cites 42:2. tools/check.js gained a check that fails naming all three if they come back.
+- 2026-12-14 · Quran search ignores a leading surah / sura / sūrat: "surah mulk" → Al-Mulk, "surah 18" / "sura 18" → Al-Kahf (not page 18), "surah 36" → Ya-Sin; "al kursi" and "alkursi" → 2:255. Checked with 23 queries, the earlier ones unchanged.
