@@ -16,8 +16,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-1. **Setup's Daily goal text leaves out that each verse learned or revised counts 5.**
-   Done when: the sentence names letters (1), verses (5) and minutes of recitation (15).
+(none)
 
 ## Needs the owner
 
@@ -61,3 +60,4 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 - 2026-12-14 · On a phone, "Save backup" goes through the share sheet (Save to Files, WhatsApp…) and records the date only when sharing succeeds; cancelled, it stays "No backup yet". Laptops download as before. Checked with the share sheet cancelled, completed, and on a laptop.
 - 2026-12-14 · Setup lists the recitations kept on this phone (surah, reciter, MB, Remove, total), and a full phone says so with the size ("Not enough room on this phone for this surah (5.1 MB)", with a way to Setup) instead of "try again later". Checked: 4 kept, one removed, total updated; with a 3 MB quota, keeping Al-Mulk gives that message.
 - 2026-12-14 · Shadda counts where it is taught: from Iqra book 5 and word level 5, a doubled letter typed once is wrong ("Read the shadda: it reads jannatu…"); long vowels and accents stay optional. The hint and README say exactly that. Checked: books 5–6, 236 (en) and 240 (pt) items with a doubled letter typed once all rejected, and all typed as shown, with or without accents, accepted; tools/check.js gained the case (2,044 level-5 words) and fails naming them if the rule is removed.
+- 2026-12-14 · Setup's Daily goal text names all three: a letter read 1, a verse learned or revised 5, a minute of recitation 15 (as dayScore counts).
