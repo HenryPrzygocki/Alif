@@ -63,21 +63,31 @@ Repository **Settings → Pages → Build and deployment → Deploy from a branc
 
 ```
 index.html          shell + script tags
+sw.js               offline: network first, the last copy when there is no connection
 css/app.css         all styles (colour tokens at the top, light + dark)
 fonts/              Quran fonts (self-hosted)
 js/core.js          helpers: element builder, dates, storage, random
-js/data.js          ← the content: letters, groups, vowels, marks, Iqra books, modes, fonts
+js/data.js          ← the content: letters, groups, vowels, marks, modes, fonts
+js/iqra.js          the Iqra books, page by page: each page's lesson, rows and checks
+js/words.js         practice words: reading each word, checking a typed reading
+js/voice.js         hearing single letters (switched off, see below)
 js/store.js         saved progress + derived stats (mastery, streaks, weak letters)
 js/ramadan.js       next Ramadan from the Umm al-Qura calendar (overridable)
 js/translit.js      Latin → Arabic typing engine
 js/quran-translit.js  Uthmani text → transliteration that follows recitation (waṣl, sun letters, idgham, iqlab, stops)
 js/quran.js         surah data loading + recitation audio (repeat, pauses, word timings)
-data/quran/         surah text, word meanings, EN/PT translations (built by tools/build_quran.py)
+js/surah-info.js    what each surah is about, and when it is commonly recited
 js/views/*.js       one file per page
 js/app.js           navigation, theme, font
+data/quran/         surah text, word meanings, EN/PT translations, mushaf pages (tools/build_quran.py, tools/add_pages.py)
+data/tajweed/       tajweed colours per word (tools/build_tajweed.py)
+data/timings/       verse timings in the breath between verses, for reciters cut from whole surahs (tools/snap_timings.py)
+data/words.json     practice words (tools/build_words.py)
+data/iqra.json      words for the Iqra pages of books 3-6 (tools/build_iqra.py)
+tools/check.js      checks the data and readings (run before releasing)
 ```
 
-Plain JavaScript, no framework. New drills mostly mean new data in `js/data.js` plus a generator in `js/views/practice.js`.
+Plain JavaScript, no framework. New letter drills mostly mean new data in `js/data.js` plus a generator in `js/views/practice.js`; Iqra pages are defined in `js/iqra.js` (`add(book, from, to, …)`) with their words in `data/iqra.json`.
 
 ## Letter audio (switched off)
 
