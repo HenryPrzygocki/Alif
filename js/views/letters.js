@@ -24,8 +24,15 @@
               lvl ? h('span', { class: 'lvl', style: { background: LEVEL_COLORS[lvl] }, title: Q.store.LEVELS[lvl] }) : null,
               h('span', { class: 'ar' }, l.ch),
               h('span', { class: 'nm' }, l.name),
-              h('span', { class: 'k' }, l.key));
+              h('span', { class: 'k', title: 'With fatḥa' }, sound(l)));   // its sound; the keyboard key read like one (ʿAyn "g")
           })))));
+    }
+
+    /* the letter with fatḥa, the way Iqra book 1 shows it, in the spelling you chose (bá, ṣo, ḍho) */
+    function sound(l) {
+      if (l.id === 'alif') return '';
+      if (l.id === 'hamza') return 'ʾa';
+      return Q.words ? Q.words.read(l.ch + '\u064E').text : l.tr || '';
     }
 
     function select(id) {
