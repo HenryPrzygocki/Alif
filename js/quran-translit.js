@@ -150,7 +150,9 @@
       if (b === 'ن' && has(MEEM_HIGH) && !v) tok.c = 'meem';   // noon iqlab
       if (dag) { tok.v = 'a'; tok.long = true; }
       // the name Allah (ٱللَّه, لِلَّه): the mushaf leaves its long ā unwritten
-      if (b === 'ل' && shad && v === 'a' && U[i + 1] && U[i + 1].b === 'ه' && U[i - 1] && U[i - 1].b === 'ل') { tok.long = true; tok.allah = true; }
+      // the hāʾ ends the word (or ٱللَّهُمَّ goes on with mīm): ٱللَّهَبِ (the flame) and ٱللَّهۡوِ (amusement) are not the name
+      const hu = U[i + 1], after = U.slice(i + 2).map(x => x.b).join('');
+      if (b === 'ل' && shad && v === 'a' && hu && hu.b === 'ه' && !hu.m.includes(SUKUN) && (after === '' || after === 'م') && U[i - 1] && U[i - 1].b === 'ل') { tok.long = true; tok.allah = true; }
       // ءَاتَىٰنِۦَ: the small yāʾ carries its own fatḥa (ātāniya), it is not a long ī
       if (has(SMALL_YAA) && has(K) && m.indexOf(F) > m.indexOf(SMALL_YAA)) { tok.v = 'i'; T.push(tok); T.push({ c: 'yaa', v: 'a', u: i }); continue; }
       if (has(SMALL_WAW) || has(SMALL_YAA)) { tok.long = true; tok.silah = true; }
