@@ -76,6 +76,24 @@
       Q.toast('Progress erased', { label: 'Undo', fn: () => { Q.store.importJSON(before); Q.go('setup'); Q.toast('Back as it was'); } });
     } }, 'Reset all progress');
 
+    /* recitations kept for offline use: what they take, and Remove */
+    function keptList() {
+      const box = h('div', { class: 'stack kept-list', style: { gap: '6px' } });
+      const draw = async () => {
+        const items = Q.offline ? Q.offline.list() : [];
+        if (!items.length) { box.replaceChildren(); return; }
+        const index = await Q.quran.loadIndex().catch(() => []);
+        const name = n => (index.find(m => m.n === n) || { name: 'Surah ' + n }).name;
+        const total = items.reduce((a, x) => a + x.bytes, 0);
+        box.replaceChildren(
+          h('h3', { class: 'small', style: { margin: '8px 0 0' } }, `Recitations kept on this phone · ${Q.mbText(total)} MB`),
+          ...items.map(x => h('div', { class: 'row kept-row' },
+            h('span', { class: 'small' }, `${name(x.n)} · ${(Q.RECITER[x.rid] || {}).label || x.rid} · ${Q.mbText(x.bytes)} MB`),
+            h('button', { class: 'btn ghost sm', type: 'button', onclick: async () => { await Q.offline.dropOne(x.n, x.rid); Q.toast('Removed from this phone'); draw(); } }, 'Remove'))));
+      };
+      draw();
+      return box;
+    }
     const exportBtn = h('button', { class: 'btn', type: 'button', onclick: async () => {
       const name = `alif-backup-${Q.dayKey()}.json`;
       const blob = new Blob([Q.store.exportJSON()], { type: 'application/json' });
@@ -128,6 +146,7 @@
           'Your progress lives only in this browser on this device. Download a backup now and then, and use it to move your progress to another device or browser. Recordings (yours and your teacher’s) stay on this device; they are not in the backup.'),
         h('div', { class: 'row' }, exportBtn, h('button', { class: 'btn', type: 'button', onclick: () => fileIn.click() }, 'Restore from backup'), fileIn, resetBtn),
         lastBackup,
+        keptList(),
         h('p', { class: 'small muted' }, (() => { const v = Q.store.qTotals().learned, d = Object.keys(st.days).length, n = Q.store.totals().n; return `Saved here: ${v} ${v === 1 ? 'verse' : 'verses'} learned, ${d} ${d === 1 ? 'day' : 'days'} of practice, ${Q.fmtInt(n)} letters read.`; })())),
       h('p', { class: 'small muted' }, 'Version ' + (Q.VERSION ? Q.VERSION.replace(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2}).*/, '$1-$2-$3 $4:$5 UTC') : 'local'),
         matchMedia('(hover: none)').matches ? '. If something looks out of date, close the tab and open the site again.' : '. If something looks out of date, press Ctrl+Shift+R (Cmd+Shift+R on a Mac) to reload everything.')));

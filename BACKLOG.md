@@ -16,8 +16,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-1. **Kept surahs can't be seen or managed, and a full phone is reported as a network error.** Only the current reciter and surah show the control; copies for others stay with no list or Remove. With a 3 MB quota, keeping Al-Mulk says "Try again later".
-   Done when: Setup lists what is on this phone (surah, reciter, MB, Remove, total); a full phone says there is no room and how much it needs.
+(none)
 
 ## Needs the owner
 
@@ -59,3 +58,4 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 - 2026-12-14 · Offline with a reciter that is not kept, a surah kept with another reciter plays that copy and says so ("No connection: Al-Ḥuṣarī, kept on this phone"); the Keep offline control mentions it. Checked: Al-Fātiḥah kept with Al-Ḥuṣarī, al-ʿAfāsī chosen, offline Memorize verse 2 plays from the kept copy; a surah not kept still says the audio is unavailable.
 - 2026-12-14 · Iqra pages keep counting past 300 readings: a per-page summary (times read, once fluent) is kept apart from the capped log, built from the log for existing progress, and goes into backups. Checked: 98 pages from an old save; 70 more readings past the cap add 10 new pages → 108, also after backup and restore; old saves of 8 versions still load.
 - 2026-12-14 · On a phone, "Save backup" goes through the share sheet (Save to Files, WhatsApp…) and records the date only when sharing succeeds; cancelled, it stays "No backup yet". Laptops download as before. Checked with the share sheet cancelled, completed, and on a laptop.
+- 2026-12-14 · Setup lists the recitations kept on this phone (surah, reciter, MB, Remove, total), and a full phone says so with the size ("Not enough room on this phone for this surah (5.1 MB)", with a way to Setup) instead of "try again later". Checked: 4 kept, one removed, total updated; with a 3 MB quota, keeping Al-Mulk gives that message.

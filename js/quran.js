@@ -630,6 +630,8 @@
       if (pl.whole) bytes += await head(pl.whole[0]);
       return { bytes: Math.round(bytes), estimated: scale > 1 };
     },
+    /* everything kept on this phone: [{ rid, n, bytes, at }], newest first */
+    list() { return Object.entries(kept()).map(([k, e]) => { const [rid, n] = k.split(':'); return { rid, n: Number(n), bytes: e.bytes || 0, at: e.at || 0 }; }).sort((a, b) => b.at - a.at); },
     /* a download on its way: { got, total } in bytes, and who is watching it */
     job(n, reciterId) { return jobs[reciterId + ':' + n] || null; },
     keep(n, reciterId, onProgress) {
@@ -667,7 +669,7 @@
 
   /* the Keep offline control, the same on Learn and on the surah page: kept (✓, with Remove), downloading
      (MB so far of the total, also when you come back to the page), or the button with the size it will take */
-  const mbText = b => (b / 1048576 < 10 ? (b / 1048576).toFixed(1) : String(Math.round(b / 1048576)));
+  const mbText = Q.mbText = b => (b / 1048576 < 10 ? (b / 1048576).toFixed(1) : String(Math.round(b / 1048576)));
   Q.offlineControl = function (n, reciterId, opts = {}) {
     const h = Q.h;
     const box = h('span', { class: 'offline-control' });
@@ -675,9 +677,15 @@
     const follow = () => {
       const btn = h('button', { class: opts.btnClass || 'btn sm', type: 'button', disabled: true }, busy(0, 0));
       box.replaceChildren(btn);
-      Q.offline.keep(n, reciterId, (got, total) => { if (btn.isConnected) btn.textContent = busy(got, total); })
+      let size = 0;
+      Q.offline.keep(n, reciterId, (got, total) => { size = total || size; if (btn.isConnected) btn.textContent = busy(got, total); })
         .then(bytes => { if (opts.onKept) opts.onKept(bytes); draw(); })
-        .catch(() => { Q.toast(navigator.onLine ? 'Could not download the recitation. Try again later.' : 'You are offline: connect to download it.'); draw(); });
+        .catch(err => {
+          const full = err && (err.name === 'QuotaExceededError' || /quota/i.test(err.message || ''));
+          Q.toast(full ? `Not enough room on this phone for this surah${size ? ' (' + mbText(size) + ' MB)' : ''}. Remove surahs you kept in Setup, or free some space.`
+            : navigator.onLine ? 'Could not download the recitation. Try again later.' : 'You are offline: connect to download it.', full ? { label: 'Setup', fn: () => Q.go('setup') } : undefined);
+          draw();
+        });
     };
     function draw() {
       const k = Q.offline.isKept(n, reciterId);
