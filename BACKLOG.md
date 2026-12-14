@@ -12,11 +12,15 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | (d) when something fails | 2026-12-14 23:10 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-14 23:21 UTC |
 | (f) what can go | 2026-12-14 23:29 UTC |
-| (g) new things worth most | 2026-12-14 14:42 UTC |
+| (g) new things worth most | 2026-12-14 23:37 UTC |
 
 ## Open
 
-(none)
+1. **Record an Iqra page and send the recording to the teacher.** The recorder (`Q.recorder` in surahs.js) is used only in Memorize; on an Iqra page only text can be sent. Reuse it on the Iqra page and share the audio file with the "Iqra 3, page 10: 2 to fix — …" text through the share sheet (WhatsApp), text alone where files cannot be shared.
+   Done when: an Iqra page offers "● Record yourself"; after recording, "Send to my teacher" passes an audio file to the share sheet (checked with a stub); letter Hear audio stays off.
+
+2. **Practise the words missed on Iqra pages.** Up to 12 missed words per page are saved (performance card) but no practice uses them. A "To fix (N)" choice in Words practice with exactly those words; a word leaves after two right answers in a row.
+   Done when: after a page with 3 marked mistakes, Words offers "To fix (3)" with those 3 words; two right answers on one make it "To fix (2)"; nothing missed, no chip.
 
 ## Needs the owner
 
