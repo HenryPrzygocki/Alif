@@ -6,7 +6,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 | Angle | Last used |
 |---|---|
-| (a) asked for, got only in part | – |
+| (a) asked for, got only in part | 2026-12-14 |
 | (b) wrong results | 2026-12-14 |
 | (c) using it the owner's way, on the owner's screens | – |
 | (d) when something fails | – |
@@ -16,11 +16,19 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-(none)
+1. **Type mode is too wide on every iPhone (Words → Type, Iqra book → Type).** The page scrolls sideways; "Options" is cut to "Op", "Show me" to "Show". WebKit `scrollWidth` 449 at 375, 390 and 430 px (all other modes and pages fit). The text box keeps its default 20-character width inside the centred `.stage` grid.
+   Done when: Type modes measure page width = screen width at 375, 390 and 430 px, with the Check button, Options and Show me fully visible.
+
+2. **Pushes in bursts cancel Pages deploys, and GitHub emails each cancelled run.** Of the last 81 runs: 72 success, 7 cancelled ("a higher priority waiting request exists"), 1 failed (deploy timeout during a burst), 1 stuck queued since 2026-12-13 19:48. Fix in how work is published: commit each item on its own, push once per batch, and let a run finish before the next push.
+   Done when: runs after the next working session are all success, none left queued.
+
+3. **README "Ideas for next modules" lists tajwīd colours and offline / installable**, both already built and described above it.
+   Done when: the ideas list holds only things not built.
 
 ## Needs the owner
 
-(nothing yet)
+- **Cancel the stuck deploy run 49155497900** (queued since 2026-12-13 19:48) in the repository's Actions tab. The session was not allowed to cancel it.
+- **Optional:** in GitHub → Settings → Notifications → Actions, choose "failed workflows only", so a cancelled run (replaced by a newer push) sends no email.
 
 ## Done
 
