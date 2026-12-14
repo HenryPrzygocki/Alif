@@ -16,8 +16,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-1. **JetBrains Mono (31 KB) only for 11–12 px index numbers and key labels.** The `ui-monospace` fallback (Apple's own on iPhone) would show instead; a small change of look.
-   Done when: the font is out of both links, no request for it, and the Alphabet and Keyboard pages show no layout shift at 320 and 390 px.
+(none)
 
 ## Needs the owner
 
@@ -64,3 +63,4 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 - 2026-12-14 · Setup's Daily goal text names all three: a letter read 1, a verse learned or revised 5, a minute of recitation 15 (as dayScore counts).
 - 2026-12-14 · Literata without its unused optical-size axis: Literata downloads on Learn, a surah and Setup 157 KB → 72 KB. Checked: heading sizes equal within a pixel; side-by-side screenshots indistinguishable.
 - 2026-12-14 · Dead code removed (qRemove, qNextDue) and one parser (qdcChapter) for Quran.com's whole-surah timings instead of two. Checked: Dossary and Husary highlight every word of 112:1–2, verse by verse and back to back; gap test, Keep offline (Al-Mulk 5.1 MB, verse 12 cut) and regression pass.
+- 2026-12-14 · JetBrains Mono no longer loaded (31 KB): the small index numbers and key labels use the phone's own monospace font (ui-monospace). Checked: no request for it; page sizes on Practice, All letters, Keyboard, Quran and Progress identical at 320 and 390 px.
