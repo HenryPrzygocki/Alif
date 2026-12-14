@@ -6,13 +6,13 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 | Angle | Last used |
 |---|---|
-| (a) asked for, got only in part | 2026-12-14 |
-| (b) wrong results | 2026-12-14 |
-| (c) using it the owner's way, on the owner's screens | 2026-12-14 |
-| (d) when something fails | 2026-12-14 |
-| (e) are the texts, numbers and tests true | 2026-12-14 |
-| (f) what can go | 2026-12-14 |
-| (g) new things worth most | 2026-12-14 |
+| (a) asked for, got only in part | 2026-12-14 13:43 UTC |
+| (b) wrong results | 2026-12-14 13:15 UTC |
+| (c) using it the owner's way, on the owner's screens | 2026-12-14 13:54 UTC |
+| (d) when something fails | 2026-12-14 14:07 UTC |
+| (e) are the texts, numbers and tests true | 2026-12-14 14:28 UTC |
+| (f) what can go | 2026-12-14 14:33 UTC |
+| (g) new things worth most | 2026-12-14 14:42 UTC |
 
 ## Open
 
