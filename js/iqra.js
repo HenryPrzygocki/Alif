@@ -461,7 +461,7 @@
     if (item.phrase || item.name) {
       // the Portuguese spelling writes a heavy a as o / ó (maṣíró): compare it as the a it is, so "masiro",
       // "maṣíró" and the English "maṣīrā" all match; an English "oo" still means ū
-      const sk = s => Q.words.norm(String(s || '').replace(/[óô]/g, 'á').replace(/[ÓÔ]/g, 'Á'))
+      const sk = s => Q.words.norm(String(s || '').replace(/[óô]/g, 'á').replace(/[ÓÔ]/g, 'Á').replace(/x/gi, m => (Q.SCHEME === 'pt' ? 'ch' : m)))
         .replace(/ee/g, 'ii').replace(/oo/g, 'uu').replace(/o/g, 'a').replace(/(.)\1+/g, '$1');
       const t = sk(typed);
       if (!t) return { ok: false, empty: true };

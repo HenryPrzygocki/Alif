@@ -16,8 +16,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-1. **Portuguese spelling: "x" is taken as kh (خ), not sh (ش).** pt خَلَقَ "xalaqa" accepted, شَيۡءٍ "xai'in" rejected; in Brazilian Portuguese x is the sh sound (Setup teaches ش as "cha").
-   Done when: in pt, x is accepted for ش and not for خ (the Keyboard page keeps its Lexilogos x = خ); tools/check.js passes.
+(none)
 
 ## Needs the owner
 
@@ -49,3 +48,4 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 - 2026-12-14 · Pages deploys: pushes go out once per batch (9 deploys from 13:46 to 16:37, all success), and the owner cancelled the run stuck in queued since 2026-12-13 (49155497900: completed, cancelled). Checked: nothing queued or running; the live site serves the latest version.
 - 2026-12-14 · Words practice no longer has the opening letters حمٓ, الٓمٓ, الٓرۡ (read "ḥm", "ālm", "ālr"); a word needs a short vowel to be a practice word (tools/build_words.py and data/words.json, 4,993 → 4,990); Iqra 6 still teaches them by name. عٓسٓقٓ now cites 42:2. tools/check.js gained a check that fails naming all three if they come back.
 - 2026-12-14 · Quran search ignores a leading surah / sura / sūrat: "surah mulk" → Al-Mulk, "surah 18" / "sura 18" → Al-Kahf (not page 18), "surah 36" → Ya-Sin; "al kursi" and "alkursi" → 2:255. Checked with 23 queries, the earlier ones unchanged.
+- 2026-12-14 · Portuguese spelling: x is sh (ش), not kh (خ), in Words → Type and Iqra → Type; the English spelling and the Keyboard page are unchanged. Checked: pt شَيۡءٍ "xai'in" right, خَلَقَ "xalaqa" wrong; en as before; an Iqra 6 phrase typed with x for ch accepted; tools/check.js and the Iqra phrase check pass.

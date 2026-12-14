@@ -91,6 +91,9 @@
   };
   // the spelling you are expected to use, when spelling matters (the rest are accepted, with a note)
   const CONS_STRICT = { jeem: ['j', 'dj'], Haa: ['h'], khaa: ['kh', 'rh', 'x'], Saad: ['s'], Taa: ['t'], ghayn: ['gh'], qaaf: ['q'], kaaf: ['k'], faa: ['f'], taM: ['t'] };
+  // in Portuguese x is the sound of ش (xícara, peixe), so there x means sh, not kh (Setup teaches ش as "cha")
+  const CONS_PT = Object.assign({}, CONS, { khaa: CONS.khaa.filter(x => x !== 'x'), sheen: [...CONS.sheen, 'x'] });
+  const CONS_STRICT_PT = Object.assign({}, CONS_STRICT, { khaa: CONS_STRICT.khaa.filter(x => x !== 'x') });
   const HEAVY = new Set(['khaa', 'Saad', 'Daad', 'Taa', 'Zaa', 'ghayn', 'qaaf', 'raa']);
   const alt = arr => arr.length === 1 ? arr[0] : '(?:' + arr.join('|') + ')';
 
@@ -99,7 +102,8 @@
     const S = typeof strict === 'object' ? strict : { cons: strict, len: strict, dbl: strict };
     let re = '';
     if (t.c) {
-      const c = alt((S.cons && CONS_STRICT[t.c]) || CONS[t.c] || ['']);
+      const pt = Q.SCHEME === 'pt';
+      const c = alt((S.cons && (pt ? CONS_STRICT_PT : CONS_STRICT)[t.c]) || (pt ? CONS_PT : CONS)[t.c] || ['']);
       if (t.sun && !S.cons) re += 'l?';
       re += t.dbl ? (S.dbl ? c + c : c + c + '?') : c;
     }
