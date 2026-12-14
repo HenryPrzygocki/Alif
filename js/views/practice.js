@@ -488,6 +488,13 @@
             Q.iqra.pageFor(session.iqLesson).then(pg => {
               if (session !== mine) return;
               session.iq = pg; session.total = pg.rows.length; session.row = 0; session.iqWrong = pg.rows.map(() => new Set());
+              // a phone may reload the tab while you were in another app: carry on at the row you reached
+              const at = Q.storage.get('huruf.iqAt', null);
+              if (at && at.b === pg.lesson.book && at.p === pg.lesson.page && Date.now() - at.t < 12 * 3600e3 && at.row > 0 && at.row < pg.rows.length) {
+                session.row = at.row;
+                (at.wrong || []).forEach((ks, r) => { if (session.iqWrong[r]) ks.forEach(k => session.iqWrong[r].add(k)); });
+                for (let r = 0; r < at.row; r++) session.done.push(session.iqWrong[r].size ? 'miss' : 'done');   // the dots at the top
+              }
               newRound();
             }).catch(() => { if (session === mine) renderEmpty('load'); });
             return;
@@ -555,7 +562,11 @@
       });
       const wrong = round.units.filter(u => u.wrong);
       round.units.forEach(u => { if (u.letter) session.seen.add(u.letter); });
-      if (round.kind === 'iqrow') { round.units.forEach(u => { if (u.wrong) session.iqWrong[round.r].add(u.k); }); session.row++; }
+      if (round.kind === 'iqrow') {
+        round.units.forEach(u => { if (u.wrong) session.iqWrong[round.r].add(u.k); }); session.row++;
+        const ls = session.iq.lesson;
+        Q.storage.set('huruf.iqAt', { b: ls.book, p: ls.page, row: session.row, wrong: session.iqWrong.map(x => [...x]), t: Date.now() });
+      }
       session.n += round.units.length; session.w += wrong.length; session.ms += Math.min(activeMs, 90000);
       if (round.revealMs < 60000) { session.rMs += round.revealMs; session.rUnits += round.units.length; }
       wrong.forEach(u => { if (u.letter) session.missed.set(u.letter, (session.missed.get(u.letter) || 0) + 1); });
@@ -990,7 +1001,7 @@
       const ls = session.iq.lesson;
       const all = session.iq.rows.flat();
       const missed = session.iq.rows.flatMap((items, r) => items.filter((it, k) => session.iqWrong[r].has(k)));
-      if (!session.logged) { iqLog({ b: ls.book, p: ls.page, n: all.length, w: missed.length }); session.logged = true; }
+      if (!session.logged) { iqLog({ b: ls.book, p: ls.page, n: all.length, w: missed.length }); session.logged = true; Q.storage.set('huruf.iqAt', null); }
       const fluent = missed.length === 0, close = missed.length <= 2;
       const lastPage = ls.page >= ls.pages;
       const nextLabel = lastPage ? (ls.book < 6 ? `Start book ${ls.book + 1}` : 'Read the Quran') : 'Next page';
