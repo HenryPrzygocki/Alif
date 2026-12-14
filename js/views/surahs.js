@@ -138,6 +138,19 @@
     return line;
   }
 
+  /* where a surah sits in the 604-page Madinah mushaf: "page 604" or "pages 2–49" */
+  function pagesLabel(doc) {
+    const p = doc.pages;
+    if (!p || !p.length) return '';
+    const a = p[0][1], b = p[p.length - 1][1];
+    return a === b ? `page ${a}` : `pages ${a}–${b}`;
+  }
+  /* verse number -> the mushaf page it starts, for verses that begin a page (not the surah's first) */
+  function pageStarts(doc) {
+    return new Map((doc.pages || []).filter(([v]) => v > 1).map(([v, pg]) => [v, pg]));
+  }
+  const pageMark = pg => h('div', { class: 'page-mark', role: 'separator', 'aria-label': 'Page ' + pg }, h('span', null, 'Page ' + pg));
+
   /* bring a verse into view: centred, or from its first line when it is taller than the screen */
   function showVerse(el, smooth) {
     el.scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'auto' });
@@ -152,7 +165,7 @@
     const evs = ['wheel', 'touchstart', 'keydown', 'pointerdown'];
     const stop = () => { done = true; ro.disconnect(); evs.forEach(e => removeEventListener(e, stop, true)); };
     const ro = new ResizeObserver(() => { if (!done && el.isConnected) showVerse(el, false); });   // before the frame is painted
-    ro.observe(el.parentNode);
+    ro.observe(el.closest('.qverses') || el.parentNode);
     evs.forEach(e => addEventListener(e, stop, { capture: true, passive: true }));
     // the first jump aims at estimated heights: aim again once the verses around it are laid out
     requestAnimationFrame(() => requestAnimationFrame(() => { if (!done && el.isConnected) showVerse(el, false); }));
@@ -593,7 +606,7 @@
           h('div', { class: 'surah-title' },
             h('div', null,
               h('h1', null, doc.name, h('span', { class: 'ar title-ar' }, doc.ar)),
-              h('p', { class: 'muted' }, `${Q.quran.name(doc)} · ${count} verses`),
+              h('p', { class: 'muted' }, [Q.quran.name(doc), `${count} verses`, pagesLabel(doc)].filter(Boolean).join(' · ')),
               info.about ? h('p', { class: 'surah-about' }, info.about, info.why ? h('span', { class: 'sugg-why' }, ' · ' + info.why) : null) : null),
             state));
       }
@@ -721,12 +734,21 @@
         page.append(h('div', { class: 'mushaf-basmala qverse', 'data-verse': '0', lang: 'ar', dir: 'rtl' },
           h('span', { class: 'qline' }, Q.BASMALA.split(' ').map((w, i) => [i ? ' ' : null, h('span', { class: 'qw', 'data-i': i }, arWord(doc, 0, i, w))]))));
       }
-      page.append(h('div', { class: 'mushaf-text', lang: 'ar', dir: 'rtl' }, doc.verses.map(verse => [
-        h('span', { class: 'qverse mv', 'data-verse': verse.n, onclick: () => tapVerse(verse.n) },
-          h('span', { class: 'qline' }, verse.words.map((w, i) => [i ? ' ' : null, h('span', { class: 'qw', 'data-i': i }, arWord(doc, verse.n, i, w))])),
-          ' ', h('span', { class: 'ayah', 'aria-label': 'verse ' + verse.n }, AR_DIGITS(verse.n))),
-        ' ',
-      ])));
+      // one block per page of the printed mushaf, so the page breaks match the one in your hands
+      const starts = pageStarts(doc);
+      let block = null;
+      doc.verses.forEach(verse => {
+        if (!block || starts.has(verse.n)) {
+          if (block) page.append(pageMark(starts.get(verse.n)));
+          block = h('div', { class: 'mushaf-text', lang: 'ar', dir: 'rtl' });
+          page.append(block);
+        }
+        block.append(
+          h('span', { class: 'qverse mv', 'data-verse': verse.n, onclick: () => tapVerse(verse.n) },
+            h('span', { class: 'qline' }, verse.words.map((w, i) => [i ? ' ' : null, h('span', { class: 'qw', 'data-i': i }, arWord(doc, verse.n, i, w))])),
+            ' ', h('span', { class: 'ayah', 'aria-label': 'verse ' + verse.n }, AR_DIGITS(verse.n))),
+          ' ');
+      });
       list.replaceChildren(page, surahNav());
       mark(pos, false);
     }
@@ -764,7 +786,9 @@
           h('div', { class: 'qline mode-' + prefs().text, dir: 'rtl' },
             Q.BASMALA.split(' ').map((w, i) => h('span', { class: 'qw static', 'data-i': i }, h('span', { class: 'qw-ar ar' }, arWord(doc, 0, i, w)), prefs().text !== 'arabic' ? h('span', { class: 'qw-tr' }, tr[i]) : null)))));
       }
+      const starts = pageStarts(doc);
       doc.verses.forEach(verse => {
+        if (starts.has(verse.n)) list.append(pageMark(starts.get(verse.n)));
         list.append(h('div', { class: 'qverse', 'data-verse': verse.n },
           verseBadge(verse.n, { onclick: () => whole() ? Q.toast(whole().label + ' is recorded as whole surahs only. Press play.') : playFrom(verse.n), title: 'Play from verse ' + verse.n }),
           h('div', { class: 'qverse-main' },

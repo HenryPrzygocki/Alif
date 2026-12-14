@@ -674,7 +674,10 @@ hr.soft { border: 0; border-top: 1px dashed var(--line); margin: 6px 0; width: 1
 .qverse { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 14px; align-items: start; padding: 12px 12px; border-radius: var(--r); border: 1px solid transparent; }
 /* long surahs: lay out only the verses near the screen. Only where the browser keeps your place while
    verses above settle to their real height (scroll anchoring); older Safari has none, and would jump */
-@supports (overflow-anchor: auto) { .qverses > .qverse { content-visibility: auto; contain-intrinsic-size: auto 150px; } }
+@supports (overflow-anchor: auto) {
+  .qverses > .qverse { content-visibility: auto; contain-intrinsic-block-size: auto 150px; }
+  .mushaf-text { content-visibility: auto; contain-intrinsic-block-size: auto 700px; }
+}
 .qverse.current { background: var(--sheet); border-color: var(--line); box-shadow: inset 3px 0 0 var(--gold); }
 .qverse.basmala { grid-template-columns: minmax(0, 1fr); justify-items: center; }
 .qverse.basmala .qline { justify-content: center; }
@@ -1185,6 +1188,11 @@ dialog.sheet::backdrop { background: rgba(10, 25, 20, .45); }
   font-family: var(--f-quran); font-size: calc(var(--mushaf-base) * var(--ar-k, 1)); line-height: 2.25;
   text-align: justify; text-align-last: center; color: var(--ink); word-spacing: .02em;
 }
+/* where a page of the printed mushaf begins */
+.page-mark { display: flex; align-items: center; gap: 10px; color: var(--ink-3); font-size: 12px; letter-spacing: .04em; margin: 6px 0; }
+.page-mark::before, .page-mark::after { content: ''; flex: 1; border-top: 1px dashed var(--line-2); }
+.mushaf .page-mark { margin: 10px 0; direction: ltr; }
+.mushaf-text:not(:last-of-type) { text-align-last: start; }   /* a page ends mid-line: it carries on over the break */
 .mushaf .qverse { cursor: pointer; border-radius: 6px; transition: background .25s; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .mushaf .qverse:hover { background: var(--accent-soft); }
 .mushaf .qverse.current { background: var(--gold-soft); }
