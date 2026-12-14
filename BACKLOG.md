@@ -16,22 +16,19 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-1. **A second open tab silently erases progress.** Each tab saves its whole copy over what another tab saved; no `storage` listener. Case: tab B open; in tab A mark 112 "I already know this one", close A; one tap in old tab B, close B → 112 is no longer marked. On iPhone Safari every link from WhatsApp or Notes opens another tab.
-   Done when: the two-tab case keeps 112 marked.
-
-2. **Nothing protects progress if the phone loses its stored data, and nothing reminds to back up.** No `navigator.storage.persist()`, no last-backup date. Safari clears a site's data after 7 days without a visit (home-screen apps are exempt); a new phone starts empty.
+1. **Nothing protects progress if the phone loses its stored data, and nothing reminds to back up.** No `navigator.storage.persist()`, no last-backup date. Safari clears a site's data after 7 days without a visit (home-screen apps are exempt); a new phone starts empty.
    Done when: Setup shows "Last backup: <date>" (or never); Learn shows a one-line reminder when something is learned and no backup for 30 days; `persist()` is asked once where supported.
 
-3. **A restart throws you back to row 1 of an Iqra page.** Iqra 3 p10 at "Row 3 of 6", reload → 1 / 6. iPhones reload tabs left in the background. Memorize keeps its place; Iqra does not.
+2. **A restart throws you back to row 1 of an Iqra page.** Iqra 3 p10 at "Row 3 of 6", reload → 1 / 6. iPhones reload tabs left in the background. Memorize keeps its place; Iqra does not.
    Done when: after a reload the page is at row 3, with the rows already marked still marked.
 
-4. **The Quran search doesn't understand verse references; "kursi" opens Quraysh.** "2:255" → no match.
+3. **The Quran search doesn't understand verse references; "kursi" opens Quraysh.** "2:255" → no match.
    Done when: "2:255", "2 255" and "kursi" offer "Al-Baqarah 2:255", opening at verse 255; "2:300" says the verse doesn't exist.
 
-5. **Words and Iqra pages don't retry by themselves when the connection comes back** (the surah page does). Offline: "Could not load the words" / "Could not open the page" stay after going online until Try again.
+4. **Words and Iqra pages don't retry by themselves when the connection comes back** (the surah page does). Offline: "Could not load the words" / "Could not open the page" stay after going online until Try again.
    Done when: going back online shows the rows with no tap.
 
-6. **Pushes in bursts cancel Pages deploys, and GitHub emails each cancelled run.** Of the last 81 runs: 72 success, 7 cancelled ("a higher priority waiting request exists"), 1 failed (deploy timeout during a burst), 1 stuck queued since 2026-12-13 19:48. Fix in how work is published: commit each item on its own, push once per batch, and let a run finish before the next push.
+5. **Pushes in bursts cancel Pages deploys, and GitHub emails each cancelled run.** Of the last 81 runs: 72 success, 7 cancelled ("a higher priority waiting request exists"), 1 failed (deploy timeout during a burst), 1 stuck queued since 2026-12-13 19:48. Fix in how work is published: commit each item on its own, push once per batch, and let a run finish before the next push.
    Done when: runs after the next working session are all success, none left queued.
    In practice since 2026-12-14 13:46 (one push for two items, deployed with success); check again at the next session.
 
@@ -52,3 +49,4 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 - 2026-12-14 · Looking at other Iqra pages no longer moves your page: Practice shows the page you browse to, with "Your page: Iqra 3, page 10 · Back to it · Make this my page"; Setup and Learn keep the saved page until you choose. Checked: › › then Learn and Setup still say page 10; Make this my page saves 12; no sideways scroll.
 - 2026-12-14 · Iqra books 3–6: a tapped mistake shows the tip for that letter, then "This page: " and the page's rule, in the same reading order as at the top of the page. Checked on 3:10: zī → Zaay tip + rule; ti → Taa tip + rule.
 - 2026-12-14 · Alphabet → All letters shows each letter's sound with fatḥa (ba, ṣa / ṣo, ʿa) in the chosen spelling, not its keyboard key. Checked in EN and PT for all 29; the labelled Key pill in the letter's detail stays.
+- 2026-12-14 · A second tab no longer erases progress: a tab takes what another tab saved (storage event, and when it comes back into view), and on closing writes only its own changes, never an old copy over newer ones. Checked with the review's two-tab case (112 stays marked); saved data from 8 old versions and old backups still load.

@@ -65,6 +65,10 @@
 
   let S = merge(fresh(), Q.storage.get(KEY, {}) || {});
   let saveTimer = null;
+  // another tab may save too (on a phone, each link opened from a chat is a new tab): keep in step with it
+  const raw = () => { try { return localStorage.getItem(KEY); } catch (e) { return null; } };
+  let lastRaw = raw();     // what was stored when this tab last read or wrote it
+  let dirty = false;       // changes here not yet written
   let warned = false;
   const listeners = new Set();
 
@@ -72,8 +76,9 @@
     get state() { return S; },
     save(now) {
       clearTimeout(saveTimer);
+      dirty = true;
       const put = () => {
-        if (Q.storage.set(KEY, S)) { warned = false; return; }
+        if (Q.storage.set(KEY, S)) { warned = false; dirty = false; lastRaw = raw(); return; }
         // nothing could make room (private browsing, or storage switched off): say so once
         if (!warned && Q.toast) { warned = true; Q.toast('Could not save your progress on this device. Download a backup in Setup.'); }
       };
@@ -410,7 +415,19 @@
     reset() { S = fresh(); store.save(true); },
   };
 
-  // never lose the last few seconds of work when the tab closes
-  window.addEventListener('pagehide', () => Q.storage.set(KEY, S));
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') Q.storage.set(KEY, S); });
+  /* progress saved by another tab: take it, unless this tab has changes of its own still to write */
+  function reload() {
+    const now = raw();
+    if (dirty || now === lastRaw || now == null) return;
+    try { S = merge(fresh(), JSON.parse(now) || {}); } catch (e) { return; }
+    lastRaw = now;
+    listeners.forEach(fn => { try { fn(); } catch (e) { console.error(e); } });
+  }
+  window.addEventListener('storage', e => { if (e.key === KEY) reload(); });
+  // never lose the last few seconds of work when the tab closes, but never write an old copy over
+  // what another tab saved since: only this tab's own changes, or when nothing else has written
+  const flush = () => { if (dirty || raw() === lastRaw) { if (Q.storage.set(KEY, S)) { dirty = false; lastRaw = raw(); } } };
+  window.addEventListener('pagehide', flush);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); else reload(); });
+  window.addEventListener('pageshow', reload);
 })(window.Q = window.Q || {});
