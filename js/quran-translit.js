@@ -131,8 +131,9 @@
       const c = CONS[b];
       if (!c) continue;
       const unmarked = !v && !suk && !shad && !dag;
-      // a letter written with no sukūn before a different doubled letter is not read: it merges (عَبَدتُّمۡ → ʿabattum)
-      if (unmarked && b !== 'ل' && b !== 'ن' && U[i + 1] && U[i + 1].m.includes(SHADDA) && CONS[U[i + 1].b] && CONS[U[i + 1].b] !== c && !has(MEEM_HIGH)) continue;
+      // a letter written with no sukūn before a doubled letter is not read: it merges into it (عَبَدتُّمۡ → ʿabattum),
+      // also before the same letter (يُدۡرِككُّمُ → yudrikkumu, not yudrikkkumu)
+      if (unmarked && b !== 'ل' && b !== 'ن' && U[i + 1] && U[i + 1].m.includes(SHADDA) && CONS[U[i + 1].b] && !has(MEEM_HIGH)) continue;
       // lam of the article (or of Allah / alladhī) merging into a doubled letter: silent
       if (b === 'ل' && unmarked && U[i + 1] && U[i + 1].m.includes(SHADDA)) {
         sunNext = !!(U[i - 1] && U[i - 1].b === 'ٱ') || liBefore(i);
