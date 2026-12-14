@@ -140,16 +140,22 @@
 
   /* where a surah sits in the 604-page Madinah mushaf: "page 604" or "pages 2–49" */
   function pagesLabel(doc) {
-    const p = doc.pages;
+    const p = doc.pages, m = Q.quran.meta(doc.n) || {};
     if (!p || !p.length) return '';
     const a = p[0][1], b = p[p.length - 1][1];
-    return a === b ? `page ${a}` : `pages ${a}–${b}`;
+    const jz = m.jz || [], j1 = m.j, j2 = jz.length ? jz[jz.length - 1][1] : m.j;
+    return (a === b ? `page ${a}` : `pages ${a}–${b}`) + (j1 ? (j1 === j2 ? ` · juz ${j1}` : ` · juz ${j1}–${j2}`) : '');
   }
   /* verse number -> the mushaf page it starts, for verses that begin a page (not the surah's first) */
   function pageStarts(doc) {
     return new Map((doc.pages || []).filter(([v]) => v > 1).map(([v, pg]) => [v, pg]));
   }
-  const pageMark = pg => h('div', { class: 'page-mark', role: 'separator', 'aria-label': 'Page ' + pg }, h('span', null, 'Page ' + pg));
+  /* verse number -> the juz that begins there */
+  const juzStarts = doc => new Map(((Q.quran.meta(doc.n) || {}).jz || []).filter(([v]) => v > 1));
+  const pageMark = (pg, juz) => {
+    const t = (juz ? `Juz ${juz} · ` : '') + 'Page ' + pg;
+    return h('div', { class: 'page-mark' + (juz ? ' juz' : ''), role: 'separator', 'aria-label': t }, h('span', null, t));
+  };
 
   /* bring a verse into view: centred, or from its first line when it is taller than the screen */
   function showVerse(el, smooth) {
@@ -319,6 +325,14 @@
     const n = m && Number(m[1]);
     return n >= 1 && n <= 604 ? n : 0;
   }
+  /* a juz asked for: "juz 30", "juz' 30", "para 30", "parte 30"; "juz amma" is 30 */
+  function juzQuery(f) {
+    const q = String(f).trim().toLowerCase();
+    if (/^(juz|para)[\s'’]*amm?a$/.test(q)) return 30;
+    const m = q.match(/^(?:juz|jus|para|parte|ajza)[\s'’.]*(\d{1,2})$/);
+    const n = m && Number(m[1]);
+    return n >= 1 && n <= 30 ? n : 0;
+  }
   /* search that forgives spelling: "yasin" finds Ya-Sin, "ikhlas" finds Al-Ikhlas */
   const norm = x => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\u0600-\u06ff]/g, '');
   const matches = (m, f) => { const q = norm(f); return !q || [m.name, m.en, m.pt, m.ar].some(t => norm(t).includes(q)) || String(m.n) === f.trim(); };
@@ -487,6 +501,18 @@
             h('span', { class: 'ar sname' }, meta.ar));
         }));
         // "page 50" (or just 50): the page of the printed mushaf, opened at its first verse
+        // "juz 30" (or para 30): where that juz begins
+        const jq = juzQuery(filter);
+        const jm = jq && index.find(m => (m.jz || []).some(([, j]) => j === jq));
+        if (jm) {
+          const v = jm.jz.find(([, j]) => j === jq)[0];
+          rows.prepend(h('a', { class: 'srow page-row', href: '#surah-' + jm.n, onclick: e => {
+            e.preventDefault(); store().qSetLast({ n: jm.n, tab: 'listen' }); Q.readAt = { n: jm.n, v }; Q.go('surah-' + jm.n);
+          } },
+            h('span', { class: 'snum' }, '▤'),
+            h('span', { class: 'srow-name' }, h('b', null, 'Juz ' + jq), h('span', { class: 'small muted' }, `begins at ${jm.name}${v > 1 ? ' ' + jm.n + ':' + v : ''}`)),
+            h('span'), h('span'), h('span')));
+        }
         const pg = pageQuery(filter);
         const pm = pg && index.find(m => m.p && m.p[0] <= pg && pg <= m.p[1]);
         if (pm) {
@@ -502,7 +528,7 @@
             h('span'), h('span'), h('span'));
           if (/^\d+$/.test(filter.trim())) rows.append(row); else rows.prepend(row);   // a bare number is a surah first
         }
-        if (!items.length && !pm) rows.append(h('p', { class: 'empty' }, 'No surah matches “' + filter + '”.'));
+        if (!items.length && !pm && !jm) rows.append(h('p', { class: 'empty' }, 'No surah matches “' + filter + '”.'));
       };
       const search = h('input', { id: 'surah-search', class: 'input', type: 'search', placeholder: 'Find a surah, or a page: “page 50”', value: filter, oninput: e => { filter = e.target.value; renderRows(); } });
       const sortSeg = h('div', { class: 'seg' }, [['mushaf', 'Mushaf order'], ['short', 'Shortest first']].map(([val, label]) =>
@@ -757,11 +783,11 @@
           h('span', { class: 'qline' }, Q.BASMALA.split(' ').map((w, i) => [i ? ' ' : null, h('span', { class: 'qw', 'data-i': i }, arWord(doc, 0, i, w))]))));
       }
       // one block per page of the printed mushaf, so the page breaks match the one in your hands
-      const starts = pageStarts(doc);
+      const starts = pageStarts(doc), juzAt = juzStarts(doc);
       let block = null;
       doc.verses.forEach(verse => {
         if (!block || starts.has(verse.n)) {
-          if (block) page.append(pageMark(starts.get(verse.n)));
+          if (block) page.append(pageMark(starts.get(verse.n), juzAt.get(verse.n)));
           block = h('div', { class: 'mushaf-text', lang: 'ar', dir: 'rtl' });
           page.append(block);
         }
@@ -808,9 +834,9 @@
           h('div', { class: 'qline mode-' + prefs().text, dir: 'rtl' },
             Q.BASMALA.split(' ').map((w, i) => h('span', { class: 'qw static', 'data-i': i }, h('span', { class: 'qw-ar ar' }, arWord(doc, 0, i, w)), prefs().text !== 'arabic' ? h('span', { class: 'qw-tr' }, tr[i]) : null)))));
       }
-      const starts = pageStarts(doc);
+      const starts = pageStarts(doc), juzAt = juzStarts(doc);
       doc.verses.forEach(verse => {
-        if (starts.has(verse.n)) list.append(pageMark(starts.get(verse.n)));
+        if (starts.has(verse.n)) list.append(pageMark(starts.get(verse.n), juzAt.get(verse.n)));
         list.append(h('div', { class: 'qverse', 'data-verse': verse.n },
           verseBadge(verse.n, { onclick: () => whole() ? Q.toast(whole().label + ' is recorded as whole surahs only. Press play.') : playFrom(verse.n), title: 'Play from verse ' + verse.n }),
           h('div', { class: 'qverse-main' },

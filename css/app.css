@@ -1191,6 +1191,8 @@ dialog.sheet::backdrop { background: rgba(10, 25, 20, .45); }
 /* where a page of the printed mushaf begins */
 .page-mark { display: flex; align-items: center; gap: 10px; color: var(--ink-3); font-size: 12px; letter-spacing: .04em; margin: 6px 0; }
 .page-mark::before, .page-mark::after { content: ''; flex: 1; border-top: 1px dashed var(--line-2); }
+.page-mark.juz { color: var(--gold); font-weight: 600; }
+.page-mark.juz::before, .page-mark.juz::after { border-top: 1px solid var(--gold); opacity: .5; }
 .mushaf .page-mark { margin: 10px 0; direction: ltr; }
 .mushaf-text:not(:last-of-type) { text-align-last: start; }   /* a page ends mid-line: it carries on over the break */
 .mushaf .qverse { cursor: pointer; border-radius: 6px; transition: background .25s; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
