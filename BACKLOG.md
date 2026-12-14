@@ -16,10 +16,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-1. **Words and Iqra pages don't retry by themselves when the connection comes back** (the surah page does). Offline: "Could not load the words" / "Could not open the page" stay after going online until Try again.
-   Done when: going back online shows the rows with no tap.
-
-2. **Pushes in bursts cancel Pages deploys, and GitHub emails each cancelled run.** Of the last 81 runs: 72 success, 7 cancelled ("a higher priority waiting request exists"), 1 failed (deploy timeout during a burst), 1 stuck queued since 2026-12-13 19:48. Fix in how work is published: commit each item on its own, push once per batch, and let a run finish before the next push.
+1. **Pushes in bursts cancel Pages deploys, and GitHub emails each cancelled run.** Of the last 81 runs: 72 success, 7 cancelled ("a higher priority waiting request exists"), 1 failed (deploy timeout during a burst), 1 stuck queued since 2026-12-13 19:48. Fix in how work is published: commit each item on its own, push once per batch, and let a run finish before the next push.
    Done when: runs after the next working session are all success, none left queued.
    In practice since 2026-12-14 13:46 (one push for two items, deployed with success); check again at the next session.
 
@@ -44,3 +41,4 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 - 2026-12-14 · Backups: Setup shows "Last backup: <date>" or "No backup yet."; Learn ends with a one-line reminder (Not now · Back up) once something is learned and there has been no backup for a week of use, or for 30 days; the browser is asked once to keep the site's storage. Checked: fresh and practice-only users see nothing; learned + 20 days → reminder; after Download backup the date shows and the reminder goes; 40-day-old backup → reminder; Not now holds over a reload.
 - 2026-12-14 · An Iqra page survives a reload: it comes back at the row you reached (within 12 hours), with the rows read and their marked mistakes. Checked: book 3 p10, two rows with one mistake, reload → 3 / 6 with the mistake marked; a finished page and Read it again start at row 1.
 - 2026-12-14 · Quran search finds verses: "2:255", "2 255", "2.255" and "kursi" / "ayatul kursi" offer "Al-Baqarah 2:255" and open at that verse; "2:300" says Al-Baqarah has 286 verses. Checked, including 36 58 → 36:58.
+- 2026-12-14 · Words and Iqra pages that could not load try again by themselves when the connection comes back (as the surah page does). Checked: offline Iqra 3 shows "Could not open the page"; back online, the rows appear within 3 s with no tap.

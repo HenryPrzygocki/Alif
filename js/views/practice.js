@@ -1118,7 +1118,19 @@
       stageEl.replaceChildren(h('p', { class: 'empty' }, text || 'Loading words from the Quran…'));
       actionsEl.replaceChildren();
     }
+    /* a page or the word list could not load: try again by itself when the connection comes back */
+    let onlineRetry = null;
+    function retryWhenOnline() {
+      if (onlineRetry) window.removeEventListener('online', onlineRetry);
+      const mine = session;
+      onlineRetry = () => {
+        window.removeEventListener('online', onlineRetry); onlineRetry = null;
+        if (session === mine && root.isConnected && !round) startSession();
+      };
+      window.addEventListener('online', onlineRetry);
+    }
     function renderEmpty(why) {
+      if (why === 'load') retryWhenOnline();
       stageTop.replaceChildren(h('span', { class: 'eyebrow' }, mode().label), h('div', { class: 'row' }, optionsButton()));
       const f = focusIds();
       if (isIqra()) {
