@@ -16,13 +16,10 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-1. **The Quran search doesn't understand verse references; "kursi" opens Quraysh.** "2:255" → no match.
-   Done when: "2:255", "2 255" and "kursi" offer "Al-Baqarah 2:255", opening at verse 255; "2:300" says the verse doesn't exist.
-
-2. **Words and Iqra pages don't retry by themselves when the connection comes back** (the surah page does). Offline: "Could not load the words" / "Could not open the page" stay after going online until Try again.
+1. **Words and Iqra pages don't retry by themselves when the connection comes back** (the surah page does). Offline: "Could not load the words" / "Could not open the page" stay after going online until Try again.
    Done when: going back online shows the rows with no tap.
 
-3. **Pushes in bursts cancel Pages deploys, and GitHub emails each cancelled run.** Of the last 81 runs: 72 success, 7 cancelled ("a higher priority waiting request exists"), 1 failed (deploy timeout during a burst), 1 stuck queued since 2026-12-13 19:48. Fix in how work is published: commit each item on its own, push once per batch, and let a run finish before the next push.
+2. **Pushes in bursts cancel Pages deploys, and GitHub emails each cancelled run.** Of the last 81 runs: 72 success, 7 cancelled ("a higher priority waiting request exists"), 1 failed (deploy timeout during a burst), 1 stuck queued since 2026-12-13 19:48. Fix in how work is published: commit each item on its own, push once per batch, and let a run finish before the next push.
    Done when: runs after the next working session are all success, none left queued.
    In practice since 2026-12-14 13:46 (one push for two items, deployed with success); check again at the next session.
 
@@ -46,3 +43,4 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 - 2026-12-14 · A second tab no longer erases progress: a tab takes what another tab saved (storage event, and when it comes back into view), and on closing writes only its own changes, never an old copy over newer ones. Checked with the review's two-tab case (112 stays marked); saved data from 8 old versions and old backups still load.
 - 2026-12-14 · Backups: Setup shows "Last backup: <date>" or "No backup yet."; Learn ends with a one-line reminder (Not now · Back up) once something is learned and there has been no backup for a week of use, or for 30 days; the browser is asked once to keep the site's storage. Checked: fresh and practice-only users see nothing; learned + 20 days → reminder; after Download backup the date shows and the reminder goes; 40-day-old backup → reminder; Not now holds over a reload.
 - 2026-12-14 · An Iqra page survives a reload: it comes back at the row you reached (within 12 hours), with the rows read and their marked mistakes. Checked: book 3 p10, two rows with one mistake, reload → 3 / 6 with the mistake marked; a finished page and Read it again start at row 1.
+- 2026-12-14 · Quran search finds verses: "2:255", "2 255", "2.255" and "kursi" / "ayatul kursi" offer "Al-Baqarah 2:255" and open at that verse; "2:300" says Al-Baqarah has 286 verses. Checked, including 36 58 → 36:58.

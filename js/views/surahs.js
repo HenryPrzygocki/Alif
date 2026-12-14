@@ -348,6 +348,16 @@
     const n = m && Number(m[1]);
     return n >= 1 && n <= 604 ? n : 0;
   }
+  /* a verse asked for: "2:255", "2 255", "2.255", or a verse known by name */
+  const NAMED_VERSES = [[/^(ayat\s*(al|ul)?\s*)?kursi$|^ayatulkursi$/, 2, 255, 'Āyat al-Kursī']];
+  function verseQuery(f) {
+    const q = String(f).trim().toLowerCase().replace(/[-'’ʾ]/g, '');
+    for (const [re, n, v, name] of NAMED_VERSES) if (re.test(q)) return { n, v, name };
+    const m = q.match(/^(\d{1,3})\s*[:.\s]\s*(\d{1,3})$/);
+    if (!m) return null;
+    const n = Number(m[1]), v = Number(m[2]);
+    return n >= 1 && n <= 114 && v >= 1 ? { n, v } : null;
+  }
   /* a juz asked for: "juz 30", "juz' 30", "para 30", "parte 30"; "juz amma" is 30 */
   function juzQuery(f) {
     const q = String(f).trim().toLowerCase();
@@ -544,6 +554,20 @@
             h('span', { class: 'ar sname' }, meta.ar));
         }));
         // "page 50" (or just 50): the page of the printed mushaf, opened at its first verse
+        // "2:255", "2 255" or "kursi": that verse, opened where it is
+        const vq = verseQuery(filter);
+        const vm = vq && index.find(m => m.n === vq.n);
+        if (vm) {
+          const ok = vq.v <= vm.verses;
+          rows.prepend(h('a', { class: 'srow page-row', href: '#surah-' + vm.n, onclick: e => {
+            e.preventDefault(); if (!ok) return;
+            store().qSetLast({ n: vm.n, tab: 'listen' }); Q.readAt = { n: vm.n, v: vq.v }; Q.go('surah-' + vm.n);
+          } },
+            h('span', { class: 'snum' }, '▤'),
+            h('span', { class: 'srow-name' }, h('b', null, `${vm.name} ${vm.n}:${vq.v}`),
+              h('span', { class: 'small muted' }, ok ? (vq.name || 'Open at this verse') : `${vm.name} has ${vm.verses} verses`)),
+            h('span'), h('span'), h('span')));
+        }
         // "juz 30" (or para 30): where that juz begins
         const jq = juzQuery(filter);
         const jm = jq && index.find(m => (m.jz || []).some(([, j]) => j === jq));
@@ -571,7 +595,7 @@
             h('span'), h('span'), h('span'));
           if (/^\d+$/.test(filter.trim())) rows.append(row); else rows.prepend(row);   // a bare number is a surah first
         }
-        if (!items.length && !pm && !jm) rows.append(h('p', { class: 'empty' }, 'No surah matches “' + filter + '”.'));
+        if (!items.length && !pm && !jm && !vm) rows.append(h('p', { class: 'empty' }, 'No surah matches “' + filter + '”.'));
       };
       const search = h('input', { id: 'surah-search', class: 'input', type: 'search', placeholder: 'Find a surah, or a page: “page 50”', value: filter, oninput: e => { filter = e.target.value; renderRows(); } });
       const sortSeg = h('div', { class: 'seg' }, [['mushaf', 'Mushaf order'], ['short', 'Shortest first']].map(([val, label]) =>
