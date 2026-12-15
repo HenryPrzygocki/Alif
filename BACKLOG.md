@@ -7,7 +7,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | Angle | Last used |
 |---|---|
 | (a) asked for, got only in part | 2026-12-15 03:48 UTC |
-| (b) wrong results | 2026-12-15 03:32 UTC |
+| (b) wrong results | 2026-12-15 06:16 UTC |
 | (c) using it the owner's way, on the owner's screens | 2026-12-15 04:15 UTC |
 | (d) when something fails | 2026-12-15 04:25 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-15 04:44 UTC |
@@ -16,7 +16,12 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-(nothing; next review: angle a)
+1. **The look-alike note names a weaker match and can leave out the identical verse** (build_similar.py keeps the first 3 by surah order: 59:1 lists 2:284, 4:131, 42:4 but not the identical 61:1; 95:6 shows 26:227 (26% shared) not 84:25 (89%); in 450 of 744 verses the marked match is not the closest).
+   Done when: matches sorted by words shared; 59:1 → 61:1 first, 2:173 → 16:115, 95:6 → 84:25; tools/check.js asserts 59:1 ↔ 61:1; an identical verse says "Word for word the same as As-Saff 1".
+2. **"Recited today" for a surah only marked as known** (qMemorizeSurah stores last: now, n: 0; Revise shows "recited today", and the surah drops down the revise order).
+   Done when: marking Al-Ikhlas shows "Memorized" with no "recited …"; after one Revise run "recited today"; old saves with marked and n 0 show no date.
+3. **Long verses with no pause mark are memorized whole** (121 verses of 20+ words get no parts, e.g. 2:164 with 43 words, 36:47, 62:2; 47 keep a part of 25+ words).
+   Done when: a part over about 16 words is split again near its middle; 2:164 and 62:2 show parts of at most 16 words; 2:255 and 112:1 unchanged.
 
 ## Needs the owner
 
