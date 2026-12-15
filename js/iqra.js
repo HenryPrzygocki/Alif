@@ -377,7 +377,11 @@
     return () => { t += 0x6D2B79F5; let r = Math.imul(t ^ (t >>> 15), 1 | t); r ^= r + Math.imul(r ^ (r >>> 7), 61 | r); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; };
   }
   async function pageFor(lesson) {
-    await Promise.all([load().catch(() => null), Q.words.load().catch(() => null)]);   // nothing left to wait for while seeded
+    // load what the page draws from before the seeded draw starts (nothing left to wait for while seeded): book 1's
+    // letters, pairs and names need no data, book 2's joined and long pages only the word list
+    const k = lesson.kind;
+    const need = k === 'letters' || k === 'pairs' || k === 'names' ? [] : k === 'join' || k === 'long' ? [Q.words.load()] : [load(), Q.words.load()];
+    await Promise.all(need.map(x => x.catch(() => null)));
     const real = Math.random;
     Math.random = seeded(lesson.book * 1000 + lesson.page);
     try { return await pageRows(lesson); } finally { Math.random = real; }
