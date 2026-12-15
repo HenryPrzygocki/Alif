@@ -276,6 +276,8 @@
     },
     qDone(n) { return S.quran.done[n] || null; },
     remindOn() { return S.quran.prefs.remind === true; },
+    /* when a verse was last recited: a verse only marked as known ("I already know this one") never was */
+    qRecitedAt(r) { return !r || (r.marked && !r.n) ? 0 : r.last || 0; },
     /* surahs with verses due for revision, with how many and when you last recited them */
     qReviseList(onDay = Q.dayKey()) {
       if (!store.remindOn()) return [];
@@ -284,7 +286,7 @@
         const n = Number(k.split(':')[0]);
         const g = by[n] || (by[n] = { n, due: 0, last: 0 });
         if (r.due <= onDay) g.due++;
-        g.last = Math.max(g.last, r.last || 0);
+        g.last = Math.max(g.last, store.qRecitedAt(r));
       }
       return Object.values(by).filter(g => g.due > 0).sort((a, b) => a.last - b.last);
     },

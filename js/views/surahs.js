@@ -1867,7 +1867,7 @@
         .filter(x => x.sum.mem > 0)
         .sort((a, b) => (b.due ? 1 : 0) - (a.due ? 1 : 0) || a.meta.n - b.meta.n);
       const lastTime = n => {
-        const t = Math.max(0, ...Object.entries(store().state.quran.v).filter(([k]) => k.startsWith(n + ':')).map(([, r]) => r.last || 0));
+        const t = Math.max(0, ...Object.entries(store().state.quran.v).filter(([k]) => k.startsWith(n + ':')).map(([, r]) => store().qRecitedAt(r)));
         if (!t) return '';
         const d = Q.daysBetween(new Date(t), new Date());
         return d <= 0 ? 'recited today' : d === 1 ? 'recited yesterday' : `recited ${d} days ago`;
