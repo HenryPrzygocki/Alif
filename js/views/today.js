@@ -108,12 +108,20 @@
         h('div', { class: 'hero-title' }, h('h2', null, m.name), h('span', { class: 'ar sname' }, m.ar)),
         h('p', { class: 'muted' }, `${Q.quran.metaName(m)} · ${m.verses} verses`, info.about ? ' · ' + info.about : ''),
         m.verses <= 60 ? dots : h('div', { class: 'qbar' }, h('i', { class: 'mem', style: { width: (x.mem / x.count * 100) + '%' } }), h('i', { class: 'lrn', style: { width: (x.learning / x.count * 100) + '%' } })),
-        h('p', { class: 'small' }, x.mem ? `${x.mem} of ${x.count} verses memorized` : 'Not started yet'),
+        h('p', { class: 'small' }, x.mem ? `${x.mem} of ${x.count} verses memorized` : 'Not started yet', paceText(m) ? h('span', { class: 'muted' }, ' · ' + paceText(m)) : null),
         h('div', { class: 'row' },
           h('a', { class: 'btn primary lg', href: '#surah-' + m.n, onclick: open(m.n, 'learn') }, x.mem || x.learning ? `Continue · verse ${v}` : 'Start memorizing'),
           learnedSpan(m) ? h('a', { class: 'btn', href: '#surah-' + m.n, onclick: () => { open(m.n, 'listen')(); Q.autoPlayRange = learnedSpan(m); } }, `Listen to ${learnedSpan(m)[0] === learnedSpan(m)[1] ? 'verse ' + learnedSpan(m)[0] : 'verses ' + learnedSpan(m).join('–')}`)
             : h('a', { class: 'btn', href: '#surah-' + m.n, onclick: open(m.n, 'listen') }, 'Listen to it')),
         offlineLine(m)];
+    }
+    /* "about 3 verses a week · done around 3 Jan": once you have learned verses on two days or more */
+    function paceText(m) {
+      const p = Q.store.qPace(m.n, m.verses);
+      if (!p) return '';
+      const w = Math.round(p.perWeek);
+      const rate = w >= 1 ? `about ${w} ${w === 1 ? 'verse' : 'verses'} a week` : `about one verse every ${Math.round(7 / p.perWeek)} days`;
+      return `${rate} · at this pace, done around ${Q.fmtDate(p.finish, { day: 'numeric', month: 'short' })}`;
     }
     /* the surah you are memorizing, on the phone for when there is no signal: one tap, or a tick once it is */
     function offlineLine(m) {

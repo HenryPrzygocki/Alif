@@ -276,6 +276,17 @@
     },
     qDone(n) { return S.quran.done[n] || null; },
     remindOn() { return S.quran.prefs.remind === true; },
+    /* your pace on a surah: verses learned here (not ticked in one tap) on 2 or more days -> { perWeek, finish: Date } */
+    qPace(n, count) {
+      const learned = [];
+      for (let v = 1; v <= count; v++) { const r = S.quran.v[n + ':' + v]; if (r && r.mem && !r.marked) learned.push(r.mem); }
+      const days = new Set(learned.map(t => Q.dayKey(new Date(t))));
+      const left = store.qSummary(n, count).fresh + store.qSummary(n, count).learning;
+      if (days.size < 2 || !left) return null;
+      const span = Math.max(7, Q.daysBetween(new Date(Math.min(...learned)), new Date()) + 1);   // a week at least, so two busy days are not a pace
+      const perDay = learned.length / span;
+      return { perWeek: perDay * 7, finish: Q.addDays(new Date(), Math.ceil(left / perDay)) };
+    },
     /* when a verse was last recited: a verse only marked as known ("I already know this one") never was */
     qRecitedAt(r) { return !r || (r.marked && !r.n) ? 0 : r.last || 0; },
     /* surahs with verses due for revision, with how many and when you last recited them */
