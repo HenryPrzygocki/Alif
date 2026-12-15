@@ -1320,7 +1320,7 @@
     }
 
     /* a long verse in parts, split at its pause marks, the way a teacher splits Ayat al-Kursi:
-       [[first word, last word], …]; pieces under 4 words join the next. null for a verse under 20 words */
+       [[first word, last word], …]; pieces under 4 words join the next, pieces over 16 are halved. null for a verse under 20 words */
     function partsOf(v) {
       const words = doc.verses[v - 1].words;
       if (words.length < 20) return null;
@@ -1331,7 +1331,11 @@
       parts.forEach(pt => { const last = merged[merged.length - 1]; if (last && last[1] - last[0] + 1 < 4) last[1] = pt[1]; else merged.push(pt.slice()); });
       const end = merged[merged.length - 1];
       if (merged.length > 1 && end[1] - end[0] + 1 < 4) { merged.pop(); merged[merged.length - 1][1] = end[1]; }
-      return merged.length > 1 ? merged : null;
+      // a stretch with no pause mark that is still too long to hold: halve it until each piece is 16 words at most
+      const fine = [];
+      const halve = ([a, b]) => { if (b - a + 1 <= 16) { fine.push([a, b]); return; } const mid = a + Math.floor((b - a + 1) / 2) - 1; halve([a, mid]); halve([mid + 1, b]); };
+      merged.forEach(halve);
+      return fine.length > 1 ? fine : null;
     }
     const timedParts = {};   // verse -> parts, once the reciter's word timings are known to be there
     function partsRow(v) {
@@ -1342,7 +1346,7 @@
         h('div', { class: 'seg' }, [['whole', 'Whole'], ...parts.map((pt, i) => [i, String(i + 1)])].map(([val, label]) =>
           h('button', { type: 'button', 'aria-pressed': String(val === 'whole' ? st.part == null : st.part === val), title: val === 'whole' ? 'The whole verse' : `Part ${val + 1}: words ${parts[val][0] + 1}–${parts[val][1] + 1}`,
             onclick: () => { stopRun(); st.part = val === 'whole' ? null : val; st.heard = 0; drawListen(); } }, label))),
-        h('span', { class: 'small muted' }, 'A long verse: learn it part by part, split at its pause marks.'));
+        h('span', { class: 'small muted' }, 'A long verse: learn it part by part.'));
       if (timedParts[v]) draw1();
       else Q.audio.wordTimed(n, v, prefs().reciter).then(ok => { if (ok) { timedParts[v] = parts; if (box.isConnected) draw1(); } });
       return box;

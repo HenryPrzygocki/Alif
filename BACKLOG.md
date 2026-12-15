@@ -16,8 +16,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-1. **Long verses with no pause mark are memorized whole** (121 verses of 20+ words get no parts, e.g. 2:164 with 43 words, 36:47, 62:2; 47 keep a part of 25+ words).
-   Done when: a part over about 16 words is split again near its middle; 2:164 and 62:2 show parts of at most 16 words; 2:255 and 112:1 unchanged.
+(nothing; next review: angle a)
 
 ## Needs the owner
 
@@ -25,6 +24,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Done
 
+- 2026-12-15 · Memorize splits a long verse's stretches over 16 words in half (again if needed), so verses with few or no pause marks come in holdable parts. Checked over the whole Quran: verses of 20+ words with no parts 121 → 0, parts over 16 words 47 verses → 0, none under 4; 2:255 unchanged, 2:164 → 10/11/11/11 words, 62:2 → 10/11; on screen Al-Jumuʿah 2 shows parts 1, 2 and part 2 plays words 10–20 only.
 - 2026-12-15 · A surah only marked as known ("I already know this one") no longer shows "recited today" in Revise, and counts as never recited in the revise order. Checked: marking Al-Ikhlas shows "Memorized"; after one Revise run "Memorized · recited today"; an old save (marked, n 0, last now) shows "Memorized".
 - 2026-12-15 · Look-alike verses are ranked by words shared (closest first), and an identical verse says "Word for word the same as …". Checked: 59:1 → 61:1, 2:173 → 16:115, 95:6 → 84:25, 39:52 ↔ 30:37; As-Saff 1 shows "Word for word the same as Al-Hashr 1; also like Al-Jumu'ah 1, Al-Hadid 1"; tools/check.js asserts 59:1 → 61:1 and 95:6 → 84:25.
 - 2026-12-15 · The look-alike note shows the other verse around the shared words, the words that differ marked, long shared stretches shortened to …. Checked in Memorize and Revise: 18:2 → Al-Isra 9 marks هِيَ أَقۡوَمُ and كَبِيرٗا; 36:10 → Al-Baqarah 6 marks كَفَرُواْ سَوَآءٌ; 81:27, 98:1 likewise; 18:1 shows nothing; light and dark.
