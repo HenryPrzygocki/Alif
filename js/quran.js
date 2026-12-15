@@ -29,7 +29,7 @@
     { id: 'muaiqly', group: 'teacher', label: 'Māhir al-Muʿayqlī', sub: 'imam of the Grand Mosque, Makkah · easy to follow, good to copy', everyayah: 'MaherAlMuaiqly128kbps' },
     { id: 'dukhain', group: 'teacher', label: 'Haytham ad-Dukhayn', sub: 'easy to follow, good to copy', mq: [273, 'haitham-dukhain/r1'], snapped: true },
     { id: 'badr-turki', group: 'teacher', label: 'Badr at-Turkī', sub: 'easy to follow, deep voice · whole surahs', verse: 'muaiqly', chapter: ['https://cdn.mp3quran.net/audio/badr-turki/r1/{n}.mp3', 'https://download.quranicaudio.com/quran/badr_al_turki/mp3/{n}.mp3'] },
-    { id: 'afasy', group: 'teacher', label: 'Mishārī al-ʿAfāsī', sub: 'easy to follow, good to copy', everyayah: 'Alafasy_128kbps', qcom: 7, mq: [123, 'mishary-alafasy/r1'], qdcChapter: true, trimToWords: true },
+    { id: 'afasy', group: 'teacher', label: 'Mishārī al-ʿAfāsī', sub: 'easy to follow, good to copy', everyayah: 'Alafasy_128kbps', qcom: 7, mq: [123, 'mishary-alafasy/r1'], qdcChapter: true, trimToWords: true, edges: true },
     { id: 'luhaidan', group: 'teacher', label: 'Muḥammad al-Luḥaydān', sub: 'a style of his own, harder to copy · whole surahs', verse: 'muaiqly', chapter: ['https://cdn.mp3quran.net/audio/muhammad-luhaidan/r1/{n}.mp3', 'https://download.quranicaudio.com/quran/muhammad_alhaidan/{n}.mp3'] },
     { id: 'baleela', group: 'teacher', label: 'Bandar Balīlah', sub: 'imam of the Grand Mosque, Makkah · a style of his own', mq: [217, 'bandar-baleela/r1'], snapped: true },
     { id: 'abkar', group: 'teacher', label: 'Idrīs Abkar', sub: 'murattal', mq: [12, 'idrees-abkar/r1'], snapped: true },
@@ -663,6 +663,7 @@
       if (ch) urls.add(ch.url);
       // a reciter whose verses are trimmed to their words keeps those precise word times too, for playing offline
       const fine = Q.RECITER[rid] && Q.RECITER[rid].trimToWords ? await timings(n, rid).catch(() => null) : null;
+      if (fine) edgesOf(Q.RECITER[rid]);   // and the corrected edges, so the app's own copy of that file is there offline
       for (let v = 1; v <= doc.verses.length; v++) {
         if (ch && ch.v[v]) { verses[v] = { src: ch.url, start: ch.v[v].start, end: ch.v[v].end, seg: ch.v[v].seg }; if (fine && fine[v] && fine[v].seg) verses[v].fseg = fine[v].seg; continue; }
         const c = (await verseClips(n, v, rid))[0];
@@ -810,18 +811,29 @@
   /* a verse clip from 30 ms before its first word to 120 ms after its last (word times in ms of the file). After his
      last word each of his verse files keeps half a second of low sound, the edge of the next verse, so the margin is
      short. A clip with no word times borrows them from the verse's own file (EveryAyah's copy is the same cut). */
-  function tightClip(c, all, fileSeg) {
+  /* where Quran.com's word times end a verse early or start it late (55:40 stops inside its last word), the voice's
+     real edges, measured once from the verse files by tools/afasy_edges.py: {surah: {verse: [start_ms|null, end_ms|null]}} */
+  const edgesWait = {};
+  function edgesOf(r) {
+    if (!r.edges) return Promise.resolve(null);
+    return edgesWait[r.id] || (edgesWait[r.id] = fetch(Q.asset(`data/timings/${r.id}-edges.json`))
+      .then(res => res.ok ? res.json() : null).then(d => d || {}, () => { delete edgesWait[r.id]; return null; }));
+  }
+  function tightClip(c, all, fileSeg, edge) {
     const own = !c.start && c.end == null;
+    const off = own ? 0 : (c.start || 0) * 1000;   // where the verse's own file starts in this clip's recording, ms
     let seg = c.seg || (own && ((all.find(x => x.seg && !x.start && x.end == null) || {}).seg || fileSeg));
     // cut from the whole surah: its word times there are coarse (each verse's last word runs on to the next verse),
     // but the whole recording is the verse files joined end to end, so the verse's own file starts where this cut
     // does, and that file's precise times, shifted by the cut's start, fit it
     if (!own) {
       if (!fileSeg || !fileSeg.length) return c;   // the coarse times alone would cut in the wrong place
-      const off = (c.start || 0) * 1000; seg = fileSeg.map(x => ({ w: x.w, start: x.start + off, end: x.end + off }));
+      seg = fileSeg.map(x => ({ w: x.w, start: x.start + off, end: x.end + off }));
     }
     if (!seg || !seg.length) return c;
-    const first = Math.min(...seg.map(x => x.start)), last = Math.max(...seg.map(x => x.end));
+    let first = Math.min(...seg.map(x => x.start)), last = Math.max(...seg.map(x => x.end));
+    if (edge && edge[0] != null) first = Math.min(first, edge[0] + off);
+    if (edge && edge[1] != null) last = Math.max(last, edge[1] + off);
     if (!(last > first)) return c;
     const start = Math.max(c.start || 0, (first - 30) / 1000), end = Math.min(c.end != null ? c.end : Infinity, (last + 120) / 1000);
     return end > start ? Object.assign({}, c, { start, end, seg }) : c;
@@ -867,7 +879,8 @@
       // on its own (not running straight into the next verse), it goes from just before its first word to just after its last.
       if (Q.RECITER[rid] && Q.RECITER[rid].trimToWords && !opts.part && !(opts.flow && opts.next && opts.next[1] !== v)) {
         const t = await timings(n, rid).catch(() => null), fileSeg = (t && t[v] && t[v].seg) || (clips.find(c => c.fseg) || {}).fseg;
-        clips = clips.map(c => tightClip(c, clips, fileSeg));
+        const ed = await edgesOf(Q.RECITER[rid]), edge = ed && ed[n] && ed[n][v];
+        clips = clips.map(c => tightClip(c, clips, fileSeg, edge));
         // its own file first: if the end is checked late (a locked phone checks a few times a second), all that
         // can slip through is that file's own last breath, never the next verse of the whole recording
         if (whole && clips.length > 1 && clips[1].seg && clips[1].end != null) { clips.push(clips.shift()); whole = false; }

@@ -83,6 +83,8 @@ data/quran/         surah text, word meanings, the English translation, mushaf p
 data/quran/pt/      the Portuguese translation, one list per surah, fetched only when Português is chosen
 data/tajweed/       tajweed colours per word (tools/build_tajweed.py)
 data/timings/       verse timings in the breath between verses, for reciters cut from whole surahs (tools/snap_timings.py)
+                    and afasy-edges.json: where ʿAfāsī's voice really starts and ends in the 250 verses whose
+                    Quran.com word times cut a word off, so a verse played alone is whole (tools/afasy_edges.py)
 data/words.json     practice words (tools/build_words.py)
 data/similar.json   look-alike verses in other surahs, shown in Revise (tools/build_similar.py)
 data/iqra.json      words for the Iqra pages of books 3-6 (tools/build_iqra.py)
