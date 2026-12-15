@@ -10,13 +10,13 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | (b) wrong results | 2026-12-15 15:47 UTC |
 | (c) using it the owner's way, on the owner's screens | 2026-12-15 16:35 UTC |
 | (d) when something fails | 2026-12-15 16:41 UTC |
-| (e) are the texts, numbers and tests true | 2026-12-15 13:54 UTC |
+| (e) are the texts, numbers and tests true | 2026-12-15 16:49 UTC |
 | (f) what can go | 2026-12-15 15:14 UTC |
 | (g) new things worth most | 2026-12-15 15:30 UTC |
 
 ## Open
 
-Nothing open. Review 52, angle (d), 2026-12-15: one item, done (below). Review 51, angle (c), 2026-12-15, found nothing to list: Learn, Quran, Al-Mulk, a verse link, Setup and Progress at iPhone 13 size (no sideways scroll, no errors, buttons 32 px or more), a new user's "Start memorizing", and ʿAfāsī single verses in Memorize (67:5 stops at 19.24 s just after his last word, 67:2 at 13.11 s).
+Nothing open. Review 53, angle (e), 2026-12-15, found nothing to list (check.js, the 29 reciters, the 250 corrected verses and their size, text sizes, revision intervals and both Keep offline buttons match what README and BACKLOG say). Review 52, angle (d), 2026-12-15: one item, done (below). Review 51, angle (c), 2026-12-15, found nothing to list: Learn, Quran, Al-Mulk, a verse link, Setup and Progress at iPhone 13 size (no sideways scroll, no errors, buttons 32 px or more), a new user's "Start memorizing", and ʿAfāsī single verses in Memorize (67:5 stops at 19.24 s just after his last word, 67:2 at 13.11 s).
 
 ## Needs the owner
 
