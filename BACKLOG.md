@@ -10,13 +10,17 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | (b) wrong results | 2026-12-15 11:18 UTC |
 | (c) using it the owner's way, on the owner's screens | 2026-12-15 11:39 UTC |
 | (d) when something fails | 2026-12-15 11:45 UTC |
-| (e) are the texts, numbers and tests true | 2026-12-15 10:14 UTC |
+| (e) are the texts, numbers and tests true | 2026-12-15 12:14 UTC |
 | (f) what can go | 2026-12-15 10:34 UTC |
 | (g) new things worth most | 2026-12-15 10:58 UTC |
 
 ## Open
 
-(nothing)
+From review 39, angle (e), 2026-12-15:
+
+2. **README names four controls that are not on screen**: "crossed off the list", "Hide learned surahs" (it is "Hide memorized"), "A− / A+" (ع − + and abc − +), "Not memorized? Remove it" (it is "Not memorized?"). Done when each name in the README is found in the code.
+3. **A check.js line claims a test it does not run**: "…and a long one typed short (3799 cases)" tests only short typed long. Done when the reverse loop runs with its own count and fails if the length check is made lenient.
+4. **Setup's "Saved here" counts verses ticked in one tap as "learned", and every day in the save as a practice day** (even under a minute). Done when it says "verses you know" and counts only days that count toward the streak.
 
 ## Needs the owner
 
@@ -25,6 +29,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Done
 
+- 2026-12-15 · Revise's "Listen to all my surahs", "Keep my surahs offline" and the player's "My surahs" take only surahs you know by heart (every verse, or marked), as Learn and Progress count them; one you are half-way through stays in the Recite list for its learned verses. Checked: Al-Ikhlas known and Al-Baqarah 1–3 learned → "Keep my surahs offline · about 0.2 MB" (was 92 MB) and no Listen to all (one surah); three known surahs still play 67 → 112 → 114 → 67; keeping and offline Revise still work.
 - 2026-12-15 · Review 38 (angle d): on a connection that hangs, the 3.5 s wait came once per wave of files (page, then scripts, then the surah's text), so Learn took 7 s and a kept surah 10.6 s. Now, once one request has waited out its 3.5 s, the next ones for 45 s take the stored copy (the very same file version) after 0.15 s; any answer from the network ends this. Checked with every request hanging (review38/t6.js): Learn in 3.8 s (was 7.1), Al-Ikhlas kept in 0.6 s (was 10.6); normal runs, offline playback and check.js pass.
 - 2026-12-15 · Review 37 (angle c) found nothing to list: at iPhone 13 size, a first visit, Start memorizing (Listen and repeat ×3, three From memory rounds), Continue, Listen to verse 1, Keep offline from Learn and memorizing offline after a reload, and Al-Mulk's Read page all worked with no page errors. Not covered: Revise, Progress, Setup, the Alphabet and Iqra screens, the laptop layout.
 - 2026-12-15 · Learn uses the surah pages' Uthmanic Hafs font for its greeting and surah names (none ends in ي), so a first visit to Learn and then a surah fetches one Hafs font, not two (85 KB less); the Alphabet pages and Progress (the letter grid) keep the letters copy. Checked at iPhone 13 size: Learn, then Al-Fātiḥah fetch only uthmanic-hafs.woff2; Letters then adds uthmanic-hafs-letters.woff2 and uses it; Learn looks the same.

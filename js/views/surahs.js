@@ -1898,9 +1898,11 @@
     return { redraw: () => { if (i < queue.length) draw(); } };
   }
 
-  /* the surahs you have memorized verses of, in order: for "When it ends: my surahs" */
+  /* the surahs you know by heart (every verse, or marked), in order: for "When it ends: my surahs";
+     one you are still learning is not among them (its learned verses are on Learn's "Listen to verses 1–3") */
   function mySurahs() {
-    return [...new Set(Object.entries(store().state.quran.v).filter(([, r]) => r.mem || r.s >= 3).map(([k]) => Number(k.split(':')[0])))].sort((a, b) => a - b);
+    const st = store().state.quran;
+    return [...new Set(Object.keys(st.v).map(k => Number(k.split(':')[0])).concat(Object.keys(st.done).map(Number)))].filter(isKnown).sort((a, b) => a - b);
   }
 
   /* ---------------- review ---------------- */
@@ -1958,15 +1960,16 @@
           h('h2', null, 'Nothing to revise yet'),
           h('p', { class: 'muted' }, 'Surahs you memorize show up here, so you can recite them again now and then.'),
           h('a', { class: 'btn primary', href: '#surahs' }, 'Go to surahs'))));
-      if (mine.length > 1) body.append(h('div', { class: 'card stack listen-all' },
-        h('p', { class: 'small muted' }, `Hear the ${mine.length} surahs you know one after another, round and round, the way a teacher has you listen to your portion.`),
+      const byHeart = mine.filter(x => isKnown(x.meta.n));   // not a surah you are half-way through
+      if (byHeart.length > 1) body.append(h('div', { class: 'card stack listen-all' },
+        h('p', { class: 'small muted' }, `Hear the ${byHeart.length} surahs you know one after another, round and round, the way a teacher has you listen to your portion.`),
         h('div', null, h('button', { class: 'btn', type: 'button', onclick: () => {
           const first = mySurahs()[0];
           if (!first) return;
           store().setQPref('loop', 'mine');
           Q.autoPlay = first; store().qSetLast({ n: first, tab: 'listen' }); Q.go('surah-' + first);
         } }, '▶ Listen to all my surahs'))));
-      const keepCard = keepMine(mine.map(x => x.meta));
+      const keepCard = keepMine(byHeart.map(x => x.meta));
       if (keepCard) body.append(keepCard);
       root.replaceChildren(h('div', { class: 'page quran-page' },
         h('div', { class: 'page-head' }, h('div', null,
