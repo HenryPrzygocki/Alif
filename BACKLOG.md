@@ -8,7 +8,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 |---|---|
 | (a) asked for, got only in part | 2026-12-15 06:28 UTC |
 | (b) wrong results | 2026-12-15 06:16 UTC |
-| (c) using it the owner's way, on the owner's screens | 2026-12-15 04:15 UTC |
+| (c) using it the owner's way, on the owner's screens | 2026-12-15 06:40 UTC |
 | (d) when something fails | 2026-12-15 04:25 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-15 04:44 UTC |
 | (f) what can go | 2026-12-15 04:52 UTC |
@@ -16,7 +16,10 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-(nothing; next review: angle c)
+1. **On a phone, the verse being memorized does not fit above the button bar** (Al-Mulk at 390×664 in Listen: 8 of 30 verses end above the bar; about 75 px go on a row holding only the verse-number circle, already in "VERSE 16 OF 30"; From memory on 67:19 shows 6 of 15 words).
+   Done when: at 390×664 at least 15 of 30 Al-Mulk verses fit in Listen, and 67:19 in From memory shows clearly more than 6 words above the bar.
+2. **"Keep offline" on the Learn card does not keep the surah page's own files** (fresh profile, kept from Learn, offline: uthmanic-hafs.woff2, translit-marks-500.woff2 and data/similar.json fail; the Arabic is drawn broken).
+   Done when: keeping from Learn, then offline, no request for the site's own files fails and Uthmanic Hafs is loaded.
 
 ## Needs the owner
 
