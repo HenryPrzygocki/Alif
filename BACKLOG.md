@@ -16,10 +16,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-1. **The Home Screen hint is near the bottom of Learn** (about 3 screens down).
-   Done when: in iPhone Safari with something learned, it appears right under the surah card; Not now still hides it.
-
-2. **In Join, only the first verse's cue is in view** (cues at y=231, 655, 1078 on a 664 px screen; big blank tiles).
+1. **In Join, only the first verse's cue is in view** (cues at y=231, 655, 1078 on a 664 px screen; big blank tiles).
    Done when: joining Al-Mulk 4–6 at 390×664, all three cue words are above the action bar.
 
 ## Needs the owner
@@ -78,3 +75,4 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 - 2026-12-15 · No field under 16 px on phones, so tapping the Quran search, the Iqra book/page pickers, the word level or Setup's fields no longer zooms the iPhone page. Checked in WebKit at iPhone size: 10 visible fields on Quran, Practice (Iqra and Words), Setup and a surah's options, none under 16 px; no sideways scroll.
 - 2026-12-15 · Learn's backup reminder saves the backup itself ("Back up" opens the share sheet on a phone, the same as Setup's button), and goes away once it is saved. Checked: shared → reminder gone, date set; cancelled → reminder stays, no date; Setup's button unchanged (cancel, share, laptop download).
 - 2026-12-15 · Words to fix are one tap away: the Iqra page summary offers "Practise the words to fix (N)" and Learn's Iqra card says "N words to fix →", both opening Words on just those. Checked from both: Words → Read with the 2 missed words, tagged To fix.
+- 2026-12-15 · The Home Screen tip sits right under the surah card on Learn (in view on the first screen). Checked in WebKit at iPhone size: tip at 590 px on a 664 px screen; Not now still hides it.

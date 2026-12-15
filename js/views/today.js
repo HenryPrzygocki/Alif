@@ -54,7 +54,8 @@
         h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { Q.storage.set('alif.homeHintSnooze', Date.now() + 30 * 864e5); homeHint.remove(); } }, 'Not now'));
     }
 
-    root.append(h('div', { class: 'page learn-page' }, head, revise, hero, iqraCard, shelf, upNext, tools, homeHint, backup));
+    // the Home Screen tip right under the surah card: it is the one that keeps everything from being cleared
+    root.append(h('div', { class: 'page learn-page' }, head, revise, hero, homeHint, iqraCard, shelf, upNext, tools, backup));
 
     const lib = () => Q.surahLib;
     const sumOf = m => Q.store.qSummary(m.n, m.verses);
