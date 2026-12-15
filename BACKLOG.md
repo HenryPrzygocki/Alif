@@ -12,11 +12,11 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | (d) when something fails | 2026-12-15 16:41 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-15 16:49 UTC |
 | (f) what can go | 2026-12-15 16:50 UTC |
-| (g) new things worth most | 2026-12-15 15:30 UTC |
+| (g) new things worth most | 2026-12-15 16:53 UTC |
 
 ## Open
 
-Nothing open. Review 54, angle (f), 2026-12-15, found nothing to list (no function, CSS class, font, image or data file unused; no duplicate helpers; the site makes 25 local requests with no 404s). Review 53, angle (e), 2026-12-15, found nothing to list (check.js, the 29 reciters, the 250 corrected verses and their size, text sizes, revision intervals and both Keep offline buttons match what README and BACKLOG say). Review 52, angle (d), 2026-12-15: one item, done (below). Review 51, angle (c), 2026-12-15, found nothing to list: Learn, Quran, Al-Mulk, a verse link, Setup and Progress at iPhone 13 size (no sideways scroll, no errors, buttons 32 px or more), a new user's "Start memorizing", and ʿAfāsī single verses in Memorize (67:5 stops at 19.24 s just after his last word, 67:2 at 13.11 s).
+Nothing open. Review 55, angle (g), 2026-12-15, found nothing new under two hours that Alif lacks (repeat counts, speed, hiding with cues, record and compare, per-verse revision are all there); automatic mistake detection by speech recognition is far bigger and unlikely to work in iPhone Safari. Review 54, angle (f), 2026-12-15, found nothing to list (no function, CSS class, font, image or data file unused; no duplicate helpers; the site makes 25 local requests with no 404s). Review 53, angle (e), 2026-12-15, found nothing to list (check.js, the 29 reciters, the 250 corrected verses and their size, text sizes, revision intervals and both Keep offline buttons match what README and BACKLOG say). Review 52, angle (d), 2026-12-15: one item, done (below). Review 51, angle (c), 2026-12-15, found nothing to list: Learn, Quran, Al-Mulk, a verse link, Setup and Progress at iPhone 13 size (no sideways scroll, no errors, buttons 32 px or more), a new user's "Start memorizing", and ʿAfāsī single verses in Memorize (67:5 stops at 19.24 s just after his last word, 67:2 at 13.11 s).
 
 ## Needs the owner
 
