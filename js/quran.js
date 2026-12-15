@@ -681,6 +681,24 @@
       if (R && R.chapter && Q.verseReciter(reciterId) !== reciterId) await Q.offline.dropOne(n, reciterId);
       return Q.offline.dropOne(n, Q.verseReciter(reciterId));
     },
+    /* files a download that did not finish left behind (no kept surah uses them): { urls, bytes } */
+    async strays() {
+      if (!window.caches || Object.keys(jobs).length) return { urls: [], bytes: 0 };   // one downloading now: its files are not strays
+      const cache = await caches.open(AUDIO_CACHE);
+      const all = Object.keys(kept());
+      const recs = await Promise.all(all.map(k => { const [r, m] = k.split(':'); return warm(Number(m), r); }));
+      const inUse = new Set(recs.filter(Boolean).flatMap(x => x.urls).concat(all.map(k => { const [r, m] = k.split(':'); return recUrl(Number(m), r); })));
+      const urls = (await cache.keys()).map(r => r.url).filter(u => !inUse.has(u));
+      let bytes = 0;
+      for (const u of urls) { try { bytes += (await (await cache.match(u)).blob()).size; } catch (e) { /* gone */ } }
+      return { urls, bytes };
+    },
+    async dropStrays() {
+      const { urls } = await Q.offline.strays();
+      const cache = await caches.open(AUDIO_CACHE);
+      for (const u of urls) { await cache.delete(u); if (blobs.has(u)) { URL.revokeObjectURL(blobs.get(u)); blobs.delete(u); } }
+      return urls.length;
+    },
     async dropOne(n, rid) {
       const key = rid + ':' + n;
       const rec = await warm(n, rid);

@@ -16,9 +16,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-1. **A failed or cut-off download leaves files that nothing shows or removes** (Al-Mulk cut after 4 s: 17 files, 2.5 MB in the audio cache, Setup lists nothing).
-   Done when: after a cut-off download Setup shows the unfinished download and Remove leaves 0 stray files; kept surahs keep theirs.
-2. **On a connection that hangs, the app opens to a blank screen** (sw.js waits for the network with no limit: 60 s blank with the server stalling; 59 ms with no connection at all).
+1. **On a connection that hangs, the app opens to a blank screen** (sw.js waits for the network with no limit: 60 s blank with the server stalling; 59 ms with no connection at all).
    Done when: with the server stalling, Learn shows within about 5 s from the cached copy; a normal online load still gets the newest files.
 
 ## Needs the owner
@@ -27,6 +25,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Done
 
+- 2026-12-15 · Setup lists the files an unfinished download left ("Unfinished download · 2.4 MB (Keep offline again carries on from it)") with Remove, and counts them in the total. Checked: Al-Ikhlas kept (3 files), then Al-Mulk cut off after 4 s (20 files): Setup shows both rows; Remove leaves the 3 files of Al-Ikhlas and nothing else.
 - 2026-12-15 · A download that stalls gives up: a file sending nothing for 20 s fails the keep with "Could not download the recitation. Try again later." and the button comes back; each size check gives up after 5 s. Checked with one Al-Mulk verse file never answering: toast and button after 22 s (26 s when the stalled file is also a size sample; was stuck past 90 s); the next tap carried on from the 4–5 files stored and finished in 6 s.
 - 2026-12-15 · Keeping a surah also stores the surah page's own files (the Hafs and transliteration-mark fonts, the surah text, the look-alike list), so a surah kept from the Learn card opens offline drawn properly even if its page was never opened. Checked in a fresh profile: keep from Learn, offline, Continue: no request for the site's own files fails, Uthmanic Hafs and Translit Marks loaded. Not covered: Google Fonts subsets never fetched online (another site's files).
 - 2026-12-15 · On phones the Memorize and Revise stage drops the verse-number circle's row (the number is in "VERSE 16 OF 30") and sets the big Arabic a little tighter (line height 1.55, marks not clipped). Checked at 390×664 on Al-Mulk: in Listen 15 of 30 verses end above the button bar (was 8); From memory on 67:19 shows 8 of 15 words (was 6); Join still fits.

@@ -81,15 +81,20 @@
       const box = h('div', { class: 'stack kept-list', style: { gap: '6px' } });
       const draw = async () => {
         const items = Q.offline ? Q.offline.list() : [];
-        if (!items.length) { box.replaceChildren(); return; }
+        // a download that did not finish: its files take room but belong to no kept surah
+        const stray = Q.offline ? await Q.offline.strays().catch(() => ({ urls: [], bytes: 0 })) : { urls: [], bytes: 0 };
+        if (!items.length && !stray.urls.length) { box.replaceChildren(); return; }
         const index = await Q.quran.loadIndex().catch(() => []);
         const name = n => (index.find(m => m.n === n) || { name: 'Surah ' + n }).name;
-        const total = items.reduce((a, x) => a + x.bytes, 0);
+        const total = items.reduce((a, x) => a + x.bytes, 0) + stray.bytes;
         box.replaceChildren(
           h('h3', { class: 'small', style: { margin: '8px 0 0' } }, `Recitations kept on this phone · ${Q.mbText(total)} MB`),
           ...items.map(x => h('div', { class: 'row kept-row' },
             h('span', { class: 'small' }, `${name(x.n)} · ${(Q.RECITER[x.rid] || {}).label || x.rid} · ${Q.mbText(x.bytes)} MB`),
-            h('button', { class: 'btn ghost sm', type: 'button', onclick: async () => { await Q.offline.dropOne(x.n, x.rid); Q.toast('Removed from this phone'); draw(); } }, 'Remove'))));
+            h('button', { class: 'btn ghost sm', type: 'button', onclick: async () => { await Q.offline.dropOne(x.n, x.rid); Q.toast('Removed from this phone'); draw(); } }, 'Remove'))),
+          stray.urls.length ? h('div', { class: 'row kept-row' },
+            h('span', { class: 'small' }, `Unfinished download · ${Q.mbText(stray.bytes)} MB (Keep offline again carries on from it)`),
+            h('button', { class: 'btn ghost sm', type: 'button', onclick: async () => { await Q.offline.dropStrays(); Q.toast('Removed from this phone'); draw(); } }, 'Remove')) : null);
       };
       draw();
       return box;
