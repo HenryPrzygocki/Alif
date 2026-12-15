@@ -153,7 +153,7 @@
             h('p', { class: 'small muted' }, 'Days until Ramadan, at the top of the page and in the menu.')),
           dailyReminder(),
           h('div', { class: 'field' }, h('span', { class: 'label' }, 'Revision reminders'), remind,
-            h('p', { class: 'small muted' }, 'Off by default: nothing tells you to revise. On: suggests surahs to recite again after a few days, then a week, then a month.')),
+            h('p', { class: 'small muted' }, 'Off by default: nothing tells you to revise. On: suggests surahs to recite again the next day, then after 3 days, a week, 2 weeks, a month and 2 months.')),
           field('First day of fasting (optional)', 'set-ramadan', ram,
             customLive
               ? `You set this date. By the calendar, the first fast is ${Q.fmtDate(auto.fast, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}; clear the field to use that.`
@@ -171,7 +171,7 @@
       h('section', { class: 'card stack' },
         h('h2', null, 'Your data'),
         h('p', { class: 'small', style: { color: 'var(--ink-2)', maxWidth: '70ch' } },
-          'Your progress lives only in this browser on this device. Download a backup now and then, and use it to move your progress to another device or browser. Recordings (yours and your teacher’s) stay on this device; they are not in the backup.'),
+          'Your progress lives only in this browser on this device. Download a backup now and then, and use it to move your progress to another device or browser. Your own recordings and the recitations kept offline stay on this device; they are not in the backup.'),
         h('div', { class: 'row' }, exportBtn, h('button', { class: 'btn', type: 'button', onclick: () => fileIn.click() }, 'Restore from backup'), fileIn, resetBtn),
         lastBackup,
         keptList(),

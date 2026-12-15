@@ -19,7 +19,6 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 From review 32, angle (e), 2026-12-15:
 
 2. **Nothing in the app makes a verse link**, though links are "for a teacher to send": the format is only in the README. Done when choosing 1–5 on Al-Mulk offers a share/copy of …/Alif/#surah-67-1-5, and opening it shows "1–5 · from the link".
-4. **Two Setup texts are untrue:** revision "after a few days, then a week, then a month" (really the next day, 3 days, a week, 2 weeks, a month, 2 months); "Recordings (yours and your teacher's)" though teacher recording is switched off. Done when both match the README.
 
 ## Needs the owner
 
@@ -27,6 +26,7 @@ From review 32, angle (e), 2026-12-15:
 
 ## Done
 
+- 2026-12-15 · Two Setup texts made true: revision reminders now say "the next day, then after 3 days, a week, 2 weeks, a month and 2 months" (store.js INTERVALS; was "a few days, then a week, then a month"); Your data no longer mentions teacher recordings (switched off) and says the recitations kept offline also stay on the device, outside the backup. Checked on the Setup page at phone size.
 - 2026-12-15 · A mistyped link (#surah-115, #surah-0) says "There is no surah 115 · The Quran has 114 surahs. The link may have a typing mistake." with a button to All surahs, instead of blaming the connection; a bad link with a verse (#surah-115-2) no longer becomes the "last place" on Learn. Checked in Chromium at phone size: 115, 0 and 115-2 show the message, the button opens the list, #surah-112 and #surah-67-3 open as before.
 - 2026-12-15 · A damaged save can no longer break Progress or Setup (where Restore and Reset are): a single entry of the wrong shape inside the tallies (a day of null, a session of null, an Iqra page of null…) is dropped instead of read. Checked: the review's 14 bad shapes open Learn, Progress, Setup, Practice, Quran and Al-Mulk with no error (day null and session null broke Progress and Setup before); the earlier 10 shapes still open Learn; check.js and the regression run pass.
 - 2026-12-15 · Review 32 (angle e): the Open note no longer names a next angle; the table alone decides.
