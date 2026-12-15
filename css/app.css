@@ -1471,3 +1471,10 @@ dialog.sheet::backdrop { background: rgba(10, 25, 20, .45); }
 @media (hover: none), (max-width: 760px) {
   input, select, textarea, .input, select.input, .mode-level select.input, .iq-picker select.input { font-size: 16px; }
 }
+/* Join: hidden words as thin bars, so each verse's first word (the cue) is in view while reciting */
+.join-blocks .qw.hidden.blank { min-width: 26px; height: 12px; padding: 0; border-radius: 4px; }
+.join-blocks .qw.hidden.blank .qw-ar, .join-blocks .qw.hidden.blank .qw-tr { display: none; }
+.join-blocks .qline { row-gap: 8px; align-items: center; }
+.join-blocks .qverse.big { padding-block: 8px; }
+.join-blocks .qverse, .join-blocks .qverse.big { grid-template-columns: 28px minmax(0, 1fr); gap: 8px; padding-inline: 4px; }
+.join-blocks .vbadge { transform: scale(.75); transform-origin: top left; }

@@ -1438,7 +1438,8 @@
       const from = all ? 1 : Math.max(1, v - 2);
       const blocks = [];
       for (let x = from; x <= v; x++) blocks.push(verseBlock(x, i => (checked || peek.has(x + ':' + i)) ? 'show' : (i === 0 ? 'cue' : 'blank'), 'lg'));
-      stage.replaceChildren(h('div', { class: 'eyebrow' }, from === v - 1 ? `Verses ${from} and ${v}, joined` : `Verses ${from} to ${v}, joined`), ...blocks);
+      // the hidden words as short bars, so the first word of each verse (the cue) stays in view while you recite
+      stage.replaceChildren(h('div', { class: 'eyebrow' }, from === v - 1 ? `Verses ${from} and ${v}, joined` : `Verses ${from} to ${v}, joined`), h('div', { class: 'join-blocks' }, ...blocks));
       const joinSeg = v > 3 ? h('div', { class: 'field inline' }, h('span', { class: 'label' }, 'Join with'),
         h('div', { class: 'seg' }, [['prev', 'the 2 verses before'], ['all', 'every verse so far']].map(([id, label]) => h('button', {
           type: 'button', 'aria-pressed': String((prefs().join === 'all' ? 'all' : 'prev') === id), onclick: () => { store().setQPref('join', id); checked = false; peek = new Set(); draw(); },
