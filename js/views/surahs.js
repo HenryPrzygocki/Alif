@@ -978,7 +978,7 @@
     const range = () => (prefs().readRange === 'link' && linkRange[n]) || (prefs().readRange === 'learned' && learnedRange()) || [1, count];
     // Play (not a tapped verse) starts inside the range: your place, or the range's first verse
     const startPos = () => { const [a, b] = range(); return pos < a || pos > b ? a : pos; };
-    const hearMeaning = () => prefs().hearMeaning === 'en';
+    const hearMeaning = () => (prefs().hearMeaning === 'en' || prefs().hearMeaning === 'pt' ? prefs().hearMeaning : null);
     async function playFrom(start, end) {
       let [ra, rb] = range();
       // a verse outside the range you tapped: play on from there, through the surah
@@ -1016,7 +1016,7 @@
               const meaningNext = lastOne && hearMeaning();
               const flow = together() && !!nextV;
               const playing = Q.audio.verse(n, v, prefs().reciter, (w, p) => highlightWord(list, v, w, p), { flow, continuous: together(), next: nextV && !meaningNext ? [n, nextV] : null });
-              if (meaningNext) Q.audio.loadMeaning(n, v);
+              if (meaningNext) Q.audio.loadMeaning(n, v, meaningNext);
               setTimeout(drawFollow, 50);
               await playing;
               drawFollow();
@@ -1031,7 +1031,7 @@
               if (meaningNext && navigator.onLine !== false) {
                 // in English, then on to the next verse; no connection or a missing file: skipped quietly
                 status.textContent = `Verse ${v} of ${count} · meaning`;
-                try { await Q.audio.meaning(n, v, { next: nextV ? [n, nextV] : null, reciter: prefs().reciter }); } catch (e) { if (e && e.name === 'NotAllowedError') throw e; }
+                try { await Q.audio.meaning(n, v, { next: nextV ? [n, nextV] : null, reciter: prefs().reciter, lang: meaningNext }); } catch (e) { if (e && e.name === 'NotAllowedError') throw e; }
                 if (tok.stopped) return;
               }
             }
@@ -1136,7 +1136,7 @@
           ...(learnedRange() ? [['learned', `${learnedRange()[0]}–${learnedRange()[1]} · what I’ve learned`]] : [])]) : null,
         opt('Each verse', 'repeat', [[1, '1×'], [2, '2×'], [3, '3×'], [5, '5×']]),
         opt('Pause for you to repeat', 'gap', [[false, 'Off'], [true, 'On']]),
-        opt('Meaning after each verse', 'hearMeaning', [[false, 'Off'], ['en', 'English']]),
+        opt('Meaning after each verse', 'hearMeaning', [[false, 'Off'], ...(Q.quran.lang() === 'pt' ? [['pt', 'Português'], ['en', 'English']] : [['en', 'English'], ['pt', 'Português']])]),
         opt('When it ends', 'loop', [[false, 'Stop'], [true, 'Start again'], ['next', 'Next surah'], ...(mySurahs().length > 1 || prefs().loop === 'mine' ? [['mine', 'My surahs']] : [])]),
         n !== 1 ? opt('Bismillah first', 'basmala', [[true, 'Yes'], [false, 'No']]) : null,
         h('div', { class: 'field' }, h('span', { class: 'label' }, 'Link'),

@@ -893,12 +893,15 @@
       return true;
     },
     /* fetch the whole-surah timings ahead, so pressing play starts at once */
-    /* the verse's meaning read in English (the Saheeh International translation the page shows, read by
-       Ibrahim Walk, from EveryAyah): streamed, never kept, so it costs no space on the phone */
-    meaningUrl(n, v) { return `https://everyayah.com/data/English/Sahih_Intnl_Ibrahim_Walk_192kbps/${pad(n)}${pad(v)}.mp3`; },
-    loadMeaning(n, v) { preload([{ src: Q.audio.meaningUrl(n, v), free: true }]); },
+    /* the verse's meaning read aloud, in the translation the page shows: English (Saheeh International, read by
+       Ibrahim Walk, from EveryAyah) or Portuguese (Helmi Nasr, from QuranEnc). Streamed, never kept: no space used */
+    meaningUrl(n, v, lang = 'en') {
+      return lang === 'pt' ? `https://d.quranenc.com/data/audio/portuguese_nasr/${pad(n)}${pad(v)}.mp3`
+        : `https://everyayah.com/data/English/Sahih_Intnl_Ibrahim_Walk_192kbps/${pad(n)}${pad(v)}.mp3`;
+    },
+    loadMeaning(n, v, lang) { preload([{ src: Q.audio.meaningUrl(n, v, lang), free: true }]); },
     meaning(n, v, opts = {}) {
-      const p = play([{ src: Q.audio.meaningUrl(n, v), free: true }]);
+      const p = play([{ src: Q.audio.meaningUrl(n, v, opts.lang), free: true }]);
       if (opts.next) Q.audio.ahead(opts.next[0], opts.next[1], opts.reciter);
       return p;
     },
