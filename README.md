@@ -114,6 +114,6 @@ What comes next, and what each review found, is kept in [BACKLOG.md](BACKLOG.md)
 - Practice words and the "words you know" lists are built from the same Quran text by `tools/build_words.py` and `tools/build_vocab.py`
 
 - **KFGQPC Uthmanic Script Hafs** font by the King Fahd Glorious Quran Printing Complex, and the **IndoPak Nastaleeq** font, both as distributed by [Quran.com](https://github.com/quran/quran.com-frontend-next). For letter practice, `fonts/uthmanic-hafs-letters.woff2` is the same font with the two dots drawn under a final or lone ي (the mushaf leaves them off); made with `tools/make_letters_font.py`. The surah pages use the original
-- Amiri Quran, Scheherazade New, Noto Naskh Arabic, Literata, Instrument Sans and JetBrains Mono via Google Fonts. `fonts/translit-marks-*.woff2` holds Literata's ʿ and ʾ with tighter spacing (SIL Open Font License), made with `tools/tighten_marks.py`
+- Amiri Quran, Scheherazade New, Noto Naskh Arabic, Literata and Instrument Sans via Google Fonts (the phone's own monospace font for numbers in code style). `fonts/translit-marks-*.woff2` holds Literata's ʿ and ʾ with tighter spacing (SIL Open Font License), made with `tools/tighten_marks.py`
 - Typing layout follows [Lexilogos](https://www.lexilogos.com/keyboard/arabic_quranic.htm)
 - Lesson order follows *Iqra: Cara Cepat Belajar Membaca Al-Qur'an* by KH. As'ad Humam

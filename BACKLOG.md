@@ -11,12 +11,12 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | (c) using it the owner's way, on the owner's screens | 2026-12-15 04:15 UTC |
 | (d) when something fails | 2026-12-15 04:25 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-15 04:44 UTC |
-| (f) what can go | 2026-12-14 23:29 UTC |
+| (f) what can go | 2026-12-15 04:52 UTC |
 | (g) new things worth most | 2026-12-14 23:37 UTC |
 
 ## Open
 
-(nothing; next review: angle f)
+(nothing; next review: angle g)
 
 ## Needs the owner
 
@@ -24,6 +24,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Done
 
+- 2026-12-15 · Review (f) found no dead modules, data or duplicated logic; two loose ends removed: an unused variable in Q.sound, and JetBrains Mono, named in README and CSS but never loaded (now the system monospace, nothing more to download). Checked: grep isA and JetBrains print nothing; tools/check.js passes.
 - 2026-12-15 · The "Keep offline · about X MB" size for verse-by-verse reciters samples 8 verses spread over the surah and scales by each verse's text length; the progress drops "of X" once an estimate is passed. Checked for Muaiqly against the real downloads: surahs 2, 18, 36, 55, 67, 78 at 1.04–1.18× (were 0.34–0.93×; Al-Baqarah said 31.5 MB for 91.8 MB); whole-surah reciters still exact.
 - 2026-12-15 · Keeping a surah offline asks the browser to keep the site's storage (and a load with a kept surah asks too, not only once something is learned). Checked in a fresh Chromium profile: no request before; keeping 112 calls persisted then persist; after a reload with it granted, only persisted.
 - 2026-12-15 · A hanging audio host is remembered for 10 minutes and tried last, so it costs one wait, not one per verse and repeat. Checked with mirrors.quranicaudio.com never answering: Al-Mulk verse 1 at 10.1 s, verses 2–4 at 0.5 s (were about 9.8 s each); repeat ×3 on 112:1, "2 of 3" at the end of the pause (23.0 s, was 32.1 s); nothing blocked: 0.5 s and 13.4 s as before.

@@ -187,7 +187,6 @@
     const l = Q.L[letterId];
     if (Q.SCHEME === 'pt') {
       const p = Q.PT[letterId];
-      const isA = vowelId === 'a' || vowelId === 'an';
       const c = p.ci || p.c;
       const v = { a: p.o ? 'o' : 'a', an: p.o ? 'on' : 'an', i: 'i', in: 'in', u: 'u', un: 'un' }[vowelId];
       return c + v;
