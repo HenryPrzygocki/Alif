@@ -12,11 +12,14 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | (d) when something fails | 2026-12-15 04:25 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-15 04:44 UTC |
 | (f) what can go | 2026-12-15 04:52 UTC |
-| (g) new things worth most | 2026-12-14 23:37 UTC |
+| (g) new things worth most | 2026-12-15 04:55 UTC |
 
 ## Open
 
-(nothing; next review: angle g)
+1. **Show the verses that keep slipping** (Revise saves a lapse count per verse, js/store.js `r.miss++`, but no screen shows it; hifz teachers put weak verses first). A "Shaky verses" card on Revise and Progress, worst first; one tap practises just those.
+   Done when: with 67:5 missed twice and 67:8 once, Revise lists 67:5 then 67:8, the tap plays only those two, and old saves still load.
+2. **Warn about look-alike verses (mutashābihāt)** (62 of 794 verses in Juz ʿAmma, 1, 18, 36, 67 share 5+ words with another surah: 18:2 ↔ 17:9, 36:10 ↔ 2:6, 67:1 ↔ 5:120, 81:27 ↔ 12:104 …). A build tool writing data/similar.json; Memorize and Revise show "Also in 17:9" with the differing words marked.
+   Done when: 18:2 shows the 17:9 note with the differences marked, a verse with no match shows nothing, and tools/check.js checks 18:2 ↔ 17:9.
 
 ## Needs the owner
 
