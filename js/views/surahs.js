@@ -1939,11 +1939,48 @@
           h('h2', null, 'Nothing to revise yet'),
           h('p', { class: 'muted' }, 'Surahs you memorize show up here, so you can recite them again now and then.'),
           h('a', { class: 'btn primary', href: '#surahs' }, 'Go to surahs'))));
+      const keepCard = keepMine(mine.map(x => x.meta));
+      if (keepCard) body.append(keepCard);
       root.replaceChildren(h('div', { class: 'page quran-page' },
         h('div', { class: 'page-head' }, h('div', null,
           h('h1', null, 'Revise'),
           h('p', null, 'Recite a surah you know from memory, then check each verse. ' + (store().remindOn() ? 'Ones you have not recited for a while are marked.' : '')))),
         body));
+    }
+    /* the surahs you know, kept on this phone in one tap, so Revise works with no signal */
+    function keepMine(metas) {
+      if (!window.caches || !metas.length) return null;
+      const rid = prefs().reciter, who = (Q.RECITER[rid] || {}).label || '';
+      const todo = metas.filter(m => !Q.offline.isKept(m.n, rid));
+      if (!todo.length) return h('p', { class: 'small muted keep-mine' }, `✓ All ${metas.length === 1 ? 'of it is' : metas.length + ' surahs are'} kept on this phone (${who}), to revise with no signal.`);
+      if (!navigator.onLine) return null;
+      const label = 'Keep my surahs offline';
+      const btn = h('button', { class: 'btn', type: 'button', onclick: async () => {
+        btn.disabled = true;
+        let total = 0;
+        for (let i = 0; i < todo.length; i++) {
+          const m = todo[i], step = todo.length > 1 ? ` (${i + 1} of ${todo.length})` : '';
+          btn.textContent = `Downloading ${m.name}${step}…`;
+          try {
+            total += await Q.offline.keep(m.n, rid, (got, of) => { if (btn.isConnected) btn.textContent = `Downloading ${m.name}${step} · ${Q.mbText(got)}${of && got <= of ? ' of ' + Q.mbText(of) : ''} MB…`; });
+          } catch (err) {
+            const full = err && (err.name === 'QuotaExceededError' || /quota/i.test(err.message || ''));
+            Q.toast(full ? 'Not enough room on this phone. Remove surahs you kept in Setup, or free some space.'
+              : navigator.onLine ? `Could not download ${m.name}. Try again later.` : 'You are offline: connect to download it.');
+            break;
+          }
+        }
+        if (total) Q.toast(`Kept on this phone · ${Q.mbText(total)} MB`);
+        if (alive && location.hash === '#review') Q.go('review');
+      } }, label);
+      const others = metas.length - todo.length;
+      Promise.all(todo.map(m => Q.offline.size(m.n, rid).catch(() => ({ bytes: 0 })))).then(sz => {
+        const b = sz.reduce((a, x) => a + (x.bytes || 0), 0);
+        if (b && btn.isConnected && !btn.disabled) btn.textContent = `${label} · about ${Q.mbText(b)} MB`;
+      });
+      return h('div', { class: 'card stack keep-mine' },
+        h('p', { class: 'small muted' }, `To revise with no signal, keep the recitation (${who}) of ${todo.length === 1 ? todo[0].name : `the ${todo.length} surahs you know`} on this phone${others ? `; ${others} already kept` : ''}.`),
+        h('div', null, btn));
     }
     let session = null;
     return () => { alive = false; if (run) run.cancel(); if (recallCleanup) recallCleanup(); Q.audio.stop(); };

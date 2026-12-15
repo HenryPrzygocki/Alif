@@ -12,11 +12,14 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | (d) when something fails | 2026-12-15 07:53 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-15 10:14 UTC |
 | (f) what can go | 2026-12-15 10:34 UTC |
-| (g) new things worth most | 2026-12-15 07:28 UTC |
+| (g) new things worth most | 2026-12-15 10:58 UTC |
 
 ## Open
 
-(nothing)
+From review 34, angle (g), 2026-12-15:
+
+2. **Mark the word you slipped on in Revise and Test, not only the verse** (as Tarteel and Itqan Ayah's mistake history, and the app's own Iqra "Words to fix"): after Reveal, a tapped word is marked (and still plays), shown underlined in Read and Memorize and named on "Verses that keep slipping"; Got it twice clears it. Done when Al-Mulk 3 with one word tapped and Missed it shows that word underlined in Read and named on the Revise card; an old save still loads.
+3. **"Play my surahs": listen through everything memorized**: "When it ends" offers Stop, Start again or Next surah (n + 1) only. Done when a "My surahs" choice and a "Listen to all" button on Revise play 67, then 112, then 114, then 67 again, and Stop ends it.
 
 ## Needs the owner
 
@@ -24,6 +27,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Done
 
+- 2026-12-15 · Revise offers "Keep my surahs offline · about X MB": it keeps, one after another, the recitation of every surah you know that is not kept yet (with your reciter), and then says "✓ All 3 surahs are kept on this phone (Al-Ḥuṣarī), to revise with no signal". Checked at iPhone 13 size: Al-Ikhlas, Al-Falaq and An-Nas marked known → "about 0.9 MB"; after the tap, Setup lists the three (0.9 MB); offline, Revise of Al-Ikhlas → Reveal and listen plays from the kept copy with no "Could not play" (it did before).
 - 2026-12-15 · One microphone recorder: the pronunciation check uses Q.voice.recorder (as the keepsake recording does) instead of its own getUserMedia and MediaRecorder, and both timers share one m:ss helper. Checked in Chromium with a fake microphone: the pronunciation check records (9 px dot, 0:02), stops, "▶ Mine" plays the recording, Record again works; Record your recitation counts and saves as before.
 - 2026-12-15 · The save and backups no longer carry data nothing reads: the per-mode-and-letter tally (ml) is no longer written and is dropped once from old saves; finished sessions are kept to the last 20 (Progress lists 8; was 400); the unused store.confusions() is gone. Checked: an old save with 400 sessions and 400 ml entries opens Progress with its 8 recent sessions and is written back at 2,169 characters (was 32,629); saves from 8 old versions load with no errors; the 10 bad saves still open; the regression run passes.
 - 2026-12-15 · The memorize guide's Revise line says the real steps ("the next day, then after 3 days, a week, 2 weeks, a month and 2 months", as Setup and store.js INTERVALS); the unused guideSeen flag is no longer saved, and dropped once from old saves. Checked: with reminders on, Al-Ikhlas → Memorize shows the new line, the guide folded; a save with guideSeen loses it; grep finds guideSeen only in that clean-up.
