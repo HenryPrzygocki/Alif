@@ -587,6 +587,11 @@
       bytes += got[1];
     }
     Q.keepStorage();   // kept for offline: ask the browser to keep it
+    // and the files the surah page needs that this browser may not have fetched yet (kept from Learn, page never opened)
+    if (navigator.serviceWorker && navigator.serviceWorker.ready) navigator.serviceWorker.ready.then(reg => {
+      const files = ['fonts/uthmanic-hafs.woff2', 'fonts/translit-marks-500.woff2', 'fonts/translit-marks-600.woff2', Q.asset('data/similar.json'), Q.asset(`data/quran/${n}.json`)];
+      if (reg.active) reg.active.postMessage({ cache: files.map(u => new URL(u, location.href).href) });
+    }).catch(() => {});
     return bytes;
   }
 

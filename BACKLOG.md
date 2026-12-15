@@ -16,8 +16,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-1. **"Keep offline" on the Learn card does not keep the surah page's own files** (fresh profile, kept from Learn, offline: uthmanic-hafs.woff2, translit-marks-500.woff2 and data/similar.json fail; the Arabic is drawn broken).
-   Done when: keeping from Learn, then offline, no request for the site's own files fails and Uthmanic Hafs is loaded.
+(nothing; next review: angle d)
 
 ## Needs the owner
 
@@ -25,6 +24,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Done
 
+- 2026-12-15 · Keeping a surah also stores the surah page's own files (the Hafs and transliteration-mark fonts, the surah text, the look-alike list), so a surah kept from the Learn card opens offline drawn properly even if its page was never opened. Checked in a fresh profile: keep from Learn, offline, Continue: no request for the site's own files fails, Uthmanic Hafs and Translit Marks loaded. Not covered: Google Fonts subsets never fetched online (another site's files).
 - 2026-12-15 · On phones the Memorize and Revise stage drops the verse-number circle's row (the number is in "VERSE 16 OF 30") and sets the big Arabic a little tighter (line height 1.55, marks not clipped). Checked at 390×664 on Al-Mulk: in Listen 15 of 30 verses end above the button bar (was 8); From memory on 67:19 shows 8 of 15 words (was 6); Join still fits.
 - 2026-12-15 · Offline, a tapped word in a kept surah plays, cut from the kept recording by its word timings (no single-word files kept, for space); a reciter without word timings says "Single words need a connection; the verses are kept on this phone." Checked offline after removing the timings from localStorage: Al-Ḥuṣarī, Al-Fātiḥah 2 word 1 plays from the kept copy and stops at 6.67 s, before the next word; Al-Muʿayqlī gives the new message.
 - 2026-12-15 · Memorize splits a long verse's stretches over 16 words in half (again if needed), so verses with few or no pause marks come in holdable parts. Checked over the whole Quran: verses of 20+ words with no parts 121 → 0, parts over 16 words 47 verses → 0, none under 4; 2:255 unchanged, 2:164 → 10/11/11/11 words, 62:2 → 10/11; on screen Al-Jumuʿah 2 shows parts 1, 2 and part 2 plays words 10–20 only.
