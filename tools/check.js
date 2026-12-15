@@ -70,6 +70,12 @@ function check(name, problems) {
     return /ll[āáó]h/.test(w) && `${sc} ${key} "${w}"`;
   })));
 
+  // words whose hamzat al-waṣl is read with i though the next vowel is ḍamma: ٱسۡمُ is ismu, ٱبۡنُ ibnu
+  check('readings: ٱسۡمُ is "ismu", alone and before ٱللَّهِ', ['en', 'pt'].flatMap(sc => {
+    const alone = Q.words.read('ٱسۡمُ', sc).text, phrase = Q.verseTranslit(['ٱسۡمُ', 'ٱللَّهِ'], sc)[0];   // alone: as a practice word
+    return [!/^ismu$/.test(alone) && `${sc} alone "${alone}"`, !/^ismu$/.test(phrase) && `${sc} before Allah "${phrase}"`];
+  }));
+
   // every practice word, typed exactly as it is shown, is right
   const list = await Q.words.load();
   const rejected = [];

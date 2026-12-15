@@ -16,7 +16,7 @@
   const SMALL_HIGH_YAA = '\u06E7', SMALL_HIGH_NOON = '\u06E8', MADDA = '\u0653';
   const SMALL_SEEN = '\u06DC', IMALA = '\u065C', EASED = '\u06EC';
   // words whose hamzat al-waṣl starts with i although the third letter has ḍamma (the ū is the plural ending)
-  const HELPER_I = new Set(['امشوا', 'اقضوا', 'امضوا', 'ابنوا', 'ابن', 'ابنت', 'امرؤ', 'امرا']);
+  const HELPER_I = new Set(['امشوا', 'اقضوا', 'امضوا', 'ابنوا', 'ابن', 'ابنت', 'امرؤ', 'امرا', 'اسم']);   // ism: ٱسۡمُ is ismu
 
   const isMark = ch => /[ً-ٰٟۖ-ۭ]/.test(ch);
 

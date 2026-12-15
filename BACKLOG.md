@@ -16,10 +16,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-1. **ٱسۡمُ is read "usmu" and "ismu" is marked wrong** (ism missing from the nouns whose hamzat al-waṣl is read with i). Words level 6 and Iqra 5:22 show "usmu".
-   Done when: ٱسۡمُ reads "ismu" (en, pt), "ismu" accepted, "usmu" rejected; tools/check.js has the case.
-
-2. **Quran search misses some spellings:** anbiya, ankaboot, aal imran, ashams (no match); anfaal (Al-Anfal missing); saff (As-Saf missing); dahr (Al-Insan's other name). A leading an/as is stripped from the query as if it were the article.
+1. **Quran search misses some spellings:** anbiya, ankaboot, aal imran, ashams (no match); anfaal (Al-Anfal missing); saff (As-Saf missing); dahr (Al-Insan's other name). A leading an/as is stripped from the query as if it were the article.
    Done when: each puts the right surah first (saff: As-Saf with As-Saffat), the earlier queries unchanged.
 
 ## Needs the owner
@@ -71,3 +68,4 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 - 2026-12-15 · An Iqra page can be recorded while you read it ("● Record yourself reading", up to 5 minutes, carries on row to row, stops when the page is done) and "Send to my teacher" shares the recording with the text (share sheet), the text alone where files cannot be shared. Checked with a fake microphone: recording through all 6 rows of 3:10, summary offers Listen / Record again, the share received iqra-3-10.webm with the text; letter Hear audio still off.
 - 2026-12-15 · Words practice has "To fix (N)": the single words missed on Iqra pages (kept with progress, also from earlier pages), practised until each is right twice in a row; then "All the Iqra words fixed". Checked: 3 marked on 3:10 → To fix (3), the round asks only those, two right each empties it; an old save gives To fix (1) (phrases left out); nothing missed, no chip; 8 old saves still load.
 - 2026-12-15 · Learn's "Listen to verses …" and the surah page's "what I've learned" use one function (the unbroken run from the first learned verse). Checked: 67:1, 2 and 5 learned → Learn offers 1–2 and playback stops at verse 2.
+- 2026-12-15 · ٱسۡمُ reads "ismu" (ism joins ibn, imra' among the nouns whose hamzat al-waṣl is read with i): Words level 6 and Iqra 5:22 ("ismu llāh"); "ismu" accepted, "usmu" rejected; no verse reading changed; tools/check.js has the case and fails without the fix.
