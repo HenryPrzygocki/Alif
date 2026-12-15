@@ -101,6 +101,7 @@ Then ▶ Hear buttons appear on the Letters page, after revealing a practice row
 
 ## Ideas for next modules
 
+What comes next, and what each review found, is kept in [BACKLOG.md](BACKLOG.md).
 
 ## Credits
 
