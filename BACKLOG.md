@@ -8,7 +8,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 |---|---|
 | (a) asked for, got only in part | 2026-12-15 16:24 UTC |
 | (b) wrong results | 2026-12-15 15:47 UTC |
-| (c) using it the owner's way, on the owner's screens | 2026-12-15 13:33 UTC |
+| (c) using it the owner's way, on the owner's screens | 2026-12-15 16:35 UTC |
 | (d) when something fails | 2026-12-15 13:39 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-15 13:54 UTC |
 | (f) what can go | 2026-12-15 15:14 UTC |
@@ -16,7 +16,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-Nothing open.
+Nothing open. Review 51, angle (c), 2026-12-15, found nothing to list: Learn, Quran, Al-Mulk, a verse link, Setup and Progress at iPhone 13 size (no sideways scroll, no errors, buttons 32 px or more), a new user's "Start memorizing", and ʿAfāsī single verses in Memorize (67:5 stops at 19.24 s just after his last word, 67:2 at 13.11 s).
 
 ## Needs the owner
 
