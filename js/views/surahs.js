@@ -1364,7 +1364,7 @@
       if (part) block.querySelectorAll('.qw[data-i]').forEach(el => { const i = Number(el.dataset.i); if (i < part[0] || i > part[1]) el.classList.add('off-part'); });
       stage.replaceChildren(
         h('div', { class: 'eyebrow' }, `Verse ${v} of ${count}` + (part ? ` · part ${st.part + 1} of ${parts.length}` : '')),
-        block,
+        block, similarNote(doc.n + ':' + v),
         phone ? null : turn, phone ? null : counter);
       const kids = !!reciter().repeats;
       const done = st.heard >= N;

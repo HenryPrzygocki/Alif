@@ -16,8 +16,8 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-1. **Look-alike verses: mark the words that differ, and show the note in Memorize too** (Revise shows "Looks like Al-Isra 9" today, without the differences).
-   Done when: 18:2 in Memorize and Revise shows the note with the differing words marked.
+1. **Look-alike verses: mark the words that differ** (Memorize and Revise say "Looks like Al-Isra 9" today, without showing where the two verses part).
+   Done when: 18:2 shows the note with the differing words marked.
 
 ## Needs the owner
 
@@ -25,6 +25,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Done
 
+- 2026-12-15 · Memorize (Listen) shows the same look-alike note under the verse. Checked: Al-Kahf 2 says "Looks like Al-Isra 9", Al-Kahf 1 shows nothing (no empty space).
 - 2026-12-15 · Revise names look-alike verses (mutashābihāt) once a verse is revealed: "Looks like Al-Isra 9: take care not to slip into it." data/similar.json (35 KB, 1,511 verses sharing 5+ words with another surah, stock phrases found in 7+ verses left out) is built by tools/build_similar.py. Checked: 18:2 shows Al-Isra 9, 18:1 and 112:1 show nothing; tools/check.js checks 18:2 ↔ 17:9, 36:10 ↔ 2:6 and none for 112:1.
 - 2026-12-15 · Revise shows "Verses that keep slipping": verses missed in Revise and not steady again, most missed first, with one button to recite just those. Checked: 67:5 missed twice and 67:8 once list as "Al-Mulk 5 (missed 2×) · Al-Mulk 8", the run is "1 of 2" starting at 67:5, a verse steady again (stage 4) is left out, an old save without lapse counts shows no card and no errors. Not done: the same card on Progress.
 - 2026-12-15 · Review (f) found no dead modules, data or duplicated logic; two loose ends removed: an unused variable in Q.sound, and JetBrains Mono, named in README and CSS but never loaded (now the system monospace, nothing more to download). Checked: grep isA and JetBrains print nothing; tools/check.js passes.
