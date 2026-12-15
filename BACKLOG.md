@@ -7,7 +7,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | Angle | Last used |
 |---|---|
 | (a) asked for, got only in part | 2026-12-15 07:48 UTC |
-| (b) wrong results | 2026-12-15 07:45 UTC |
+| (b) wrong results | 2026-12-15 11:18 UTC |
 | (c) using it the owner's way, on the owner's screens | 2026-12-15 07:49 UTC |
 | (d) when something fails | 2026-12-15 07:53 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-15 10:14 UTC |
@@ -24,6 +24,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Done
 
+- 2026-12-15 · Review 35 (angle b) found one wrong result, fixed: on Iqra pages that teach vowel length (book 2 from page 14, books 3 and 4), Type accepted a short vowel typed long (قِبَلَ as "qibaala"; 210–225 of 249 short-only words), though the page says "Short stays short" and Pick counts it wrong; and the hint for such a slip pointed one syllable too far. Checked: "qibaala" is now a length slip at "ba", "kala" for كَالَ still one at "kā"; 770 generated items on every length page, en and pt: no right reading refused, no short typed long accepted; a new tools/check.js line (3,799 cases) fails on the old code and passes now.
 - 2026-12-15 · "Listen to all my surahs" on Revise, and "My surahs" under the player's "When it ends": the surahs you know play one after another, in order, round to the first again (hands-free, with the lock-screen controls; with Keep my surahs offline, with no signal). Checked at iPhone 13 size with Al-Mulk, Al-Ikhlas and An-Nas known: 67 → 112 → 114 → 67 → 112 → 114; Stop ends it on the surah playing; the option is offered once two surahs are known.
 - 2026-12-15 · In Revise and Test, after Reveal, a tapped word is marked as one you slipped on (and still plays; tap again to unmark): it is underlined (dotted red) in Read and Memorize and named on "Verses that keep slipping" ("Al-Mulk 3: سَمَٰوَٰتٖ"); two Got it in a row clear it. Checked at iPhone 13 size on Al-Mulk 3: the word is marked and saved, the card names it, Read at #surah-67-3 underlines it, two Got it clear it; a save with a slip of the wrong shape opens Revise and drops it; 8 old versions, the 10 bad saves and the regression run pass.
 - 2026-12-15 · Fixed my own slip from the one-recorder change (live for about 15 minutes): leaving a surah's Memorize tab threw "stream is not defined" (the pronunciation check's clean-up still named the old stream). Checked: saves from 8 old versions load with no errors (7 failed); leaving while recording and switching tabs give no error; record, stop and "▶ Mine" still work.

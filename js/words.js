@@ -155,12 +155,14 @@
         }
         return { ok: false, doubled: true, at: Math.min(at, r.chunks.length - 1), reading: r };
       }
-      if (opts.length && T.some(x => x.long) && !new RegExp('^' + build({ cons: false, len: true, dbl: false }) + '$').test(t)) {
-        // which group of sounds has the wrong length
+      if (opts.length && !new RegExp('^' + build({ cons: false, len: true, dbl: false }) + '$').test(t)) {
+        // which group of sounds has the wrong length: the first one that cannot be right with the rest read loosely
+        // (a prefix test alone would pass "qiba" in "qibaala" and point past the slip)
+        const lenRe = { cons: false, len: true, dbl: false };
         let at = 0;
         for (let k = 1; k <= r.chunks.length; k++) {
           const upto = Math.max(...r.chunks[k - 1].toks) + 1;
-          if (new RegExp('^' + build({ cons: false, len: true, dbl: false }, upto)).test(t)) at = k; else break;
+          if (new RegExp('^' + build(lenRe, upto) + T.slice(upto).map(tok => tokRe(tok, false, false)).join('') + '$').test(t)) at = k; else break;
         }
         return { ok: false, length: true, at: Math.min(at, r.chunks.length - 1), reading: r };
       }

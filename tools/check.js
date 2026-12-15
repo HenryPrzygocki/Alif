@@ -99,6 +99,23 @@ function check(name, problems) {
   }
   check(`practice words typed as shown are right (${list.length} words, en and pt)`, rejected);
   check(`practice words, level 5 on: a doubled letter typed once is wrong (${doubledWords} cases, en and pt)`, passedSingle);
+  // Iqra pages that teach vowel length (book 2 from page 14, books 3 and 4): a short vowel typed long is as wrong
+  // as a long one typed short; the reading as shown is right
+  const lenWrong = [];
+  let lenCases = 0;
+  for (const sc of ['en', 'pt']) {
+    Q.SCHEME = sc;
+    for (const w of list.filter(x => !Q.words.read(x.ar, sc).tokens.some(t => t.long))) {
+      const t = plain(Q.words.read(w.ar, sc).text), longer = t.replace(/a(?!a)/, 'aa');
+      if (longer === t) continue;
+      lenCases++;
+      if (!Q.words.check(w.ar, t, { length: true }).ok) lenWrong.push(`${sc} ${w.ar} "${t}" refused`);
+      if (Q.words.check(w.ar, longer, { length: true }).ok) lenWrong.push(`${sc} ${w.ar} "${longer}" accepted`);
+    }
+  }
+  if (Q.words.check('قِبَلَ', 'qibaala', { length: true }).ok) lenWrong.push('قِبَلَ "qibaala" accepted');
+  if (Q.words.check('كَالَ', 'kala', { length: true }).ok) lenWrong.push('كَالَ "kala" accepted');
+  check(`length pages: a short vowel typed long is wrong, and a long one typed short (${lenCases} cases, en and pt)`, lenWrong);
   // the letters that open some surahs (حمٓ, الٓمٓ, الٓرۡ) have no short vowel and are read by name ("ḥā-mīm"),
   // so a word reading gets them wrong ("ḥm", "ālm"): none in the practice words
   check('practice words: none of the opening letters (every word has a short vowel)', list
