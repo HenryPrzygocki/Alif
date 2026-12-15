@@ -16,9 +16,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-1. **On a phone, the verse being memorized does not fit above the button bar** (Al-Mulk at 390×664 in Listen: 8 of 30 verses end above the bar; about 75 px go on a row holding only the verse-number circle, already in "VERSE 16 OF 30"; From memory on 67:19 shows 6 of 15 words).
-   Done when: at 390×664 at least 15 of 30 Al-Mulk verses fit in Listen, and 67:19 in From memory shows clearly more than 6 words above the bar.
-2. **"Keep offline" on the Learn card does not keep the surah page's own files** (fresh profile, kept from Learn, offline: uthmanic-hafs.woff2, translit-marks-500.woff2 and data/similar.json fail; the Arabic is drawn broken).
+1. **"Keep offline" on the Learn card does not keep the surah page's own files** (fresh profile, kept from Learn, offline: uthmanic-hafs.woff2, translit-marks-500.woff2 and data/similar.json fail; the Arabic is drawn broken).
    Done when: keeping from Learn, then offline, no request for the site's own files fails and Uthmanic Hafs is loaded.
 
 ## Needs the owner
@@ -27,6 +25,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Done
 
+- 2026-12-15 · On phones the Memorize and Revise stage drops the verse-number circle's row (the number is in "VERSE 16 OF 30") and sets the big Arabic a little tighter (line height 1.55, marks not clipped). Checked at 390×664 on Al-Mulk: in Listen 15 of 30 verses end above the button bar (was 8); From memory on 67:19 shows 8 of 15 words (was 6); Join still fits.
 - 2026-12-15 · Offline, a tapped word in a kept surah plays, cut from the kept recording by its word timings (no single-word files kept, for space); a reciter without word timings says "Single words need a connection; the verses are kept on this phone." Checked offline after removing the timings from localStorage: Al-Ḥuṣarī, Al-Fātiḥah 2 word 1 plays from the kept copy and stops at 6.67 s, before the next word; Al-Muʿayqlī gives the new message.
 - 2026-12-15 · Memorize splits a long verse's stretches over 16 words in half (again if needed), so verses with few or no pause marks come in holdable parts. Checked over the whole Quran: verses of 20+ words with no parts 121 → 0, parts over 16 words 47 verses → 0, none under 4; 2:255 unchanged, 2:164 → 10/11/11/11 words, 62:2 → 10/11; on screen Al-Jumuʿah 2 shows parts 1, 2 and part 2 plays words 10–20 only.
 - 2026-12-15 · A surah only marked as known ("I already know this one") no longer shows "recited today" in Revise, and counts as never recited in the revise order. Checked: marking Al-Ikhlas shows "Memorized"; after one Revise run "Memorized · recited today"; an old save (marked, n 0, last now) shows "Memorized".
