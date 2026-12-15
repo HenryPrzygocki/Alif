@@ -6,7 +6,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 | Angle | Last used |
 |---|---|
-| (a) asked for, got only in part | 2026-12-14 22:30 UTC |
+| (a) asked for, got only in part | 2026-12-15 03:48 UTC |
 | (b) wrong results | 2026-12-15 03:32 UTC |
 | (c) using it the owner's way, on the owner's screens | 2026-12-14 22:49 UTC |
 | (d) when something fails | 2026-12-14 23:10 UTC |
@@ -16,7 +16,11 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-(none)
+1. **On an iPhone in a Safari tab, kept surahs and progress last only while Safari keeps the site's data (it clears it after 7 days without a visit; Home Screen apps are exempt), and the app never says so.** `persist()` returns false in WebKit.
+   Done when: on an iPhone in Safari (not from the Home Screen), once something is learned or kept, Learn shows one line "Add Alif to your Home Screen (Share → Add to Home Screen) so Safari keeps your progress and offline surahs" with Not now (stays dismissed); nothing from the Home Screen or on a laptop.
+
+2. **Long verses in parts (the README's one open idea).** 2:255 has 50 words and 8 pause marks; Memorize repeats a long verse whole.
+   Done when: in Memorize, a verse of 20+ words with pause marks offers parts split at them; repeating a part plays from its first word to its last only; shorter verses unchanged.
 
 ## Needs the owner
 
