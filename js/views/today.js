@@ -145,6 +145,7 @@
           h('a', { class: 'btn primary lg', href: '#surah-' + m.n, onclick: open(m.n, 'learn') }, 'Start memorizing'),
           h('a', { class: 'btn', href: '#surah-' + m.n, onclick: open(m.n, 'listen') }, 'Listen first'),
           fresh ? h('button', { class: 'btn ghost', type: 'button', onclick: () => Q.surahLib.knownPicker(index, () => draw(index)) }, 'I already know some surahs') : null),
+        fresh ? null : offlineLine(m),   // the next surah too, so it can be started with no signal
         fresh ? h('div', { class: 'hero-how' }, h('span', { class: 'eyebrow' }, 'How it works'), h('ol', { class: 'hero-steps' },
           h('li', null, h('b', null, 'Listen and repeat'), h('span', null, 'one verse at a time, after the reciter')),
           h('li', null, h('b', null, 'Say it from memory'), h('span', null, 'as the words hide, round by round')),
