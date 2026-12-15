@@ -7,7 +7,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | Angle | Last used |
 |---|---|
 | (a) asked for, got only in part | 2026-12-14 22:30 UTC |
-| (b) wrong results | 2026-12-14 22:21 UTC |
+| (b) wrong results | 2026-12-15 03:32 UTC |
 | (c) using it the owner's way, on the owner's screens | 2026-12-14 22:49 UTC |
 | (d) when something fails | 2026-12-14 23:10 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-14 23:21 UTC |
@@ -16,7 +16,14 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-(none)
+1. **Learn's "Listen to verses 1–5" plays verses not learned.** With 67:1, 67:2 and 67:5 learned, Learn offers 1–5 and plays 3 and 4; the surah page says "1–2 · what I've learned". Learn takes first-to-last, the surah page the unbroken run.
+   Done when: in that state Learn shows "Listen to verses 1–2" and stops after verse 2 (one shared function).
+
+2. **ٱسۡمُ is read "usmu" and "ismu" is marked wrong** (ism missing from the nouns whose hamzat al-waṣl is read with i). Words level 6 and Iqra 5:22 show "usmu".
+   Done when: ٱسۡمُ reads "ismu" (en, pt), "ismu" accepted, "usmu" rejected; tools/check.js has the case.
+
+3. **Quran search misses some spellings:** anbiya, ankaboot, aal imran, ashams (no match); anfaal (Al-Anfal missing); saff (As-Saf missing); dahr (Al-Insan's other name). A leading an/as is stripped from the query as if it were the article.
+   Done when: each puts the right surah first (saff: As-Saf with As-Saffat), the earlier queries unchanged.
 
 ## Needs the owner
 
