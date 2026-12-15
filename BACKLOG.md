@@ -11,12 +11,15 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | (c) using it the owner's way, on the owner's screens | 2026-12-15 13:33 UTC |
 | (d) when something fails | 2026-12-15 13:39 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-15 13:54 UTC |
-| (f) what can go | 2026-12-15 12:26 UTC |
+| (f) what can go | 2026-12-15 15:14 UTC |
 | (g) new things worth most | 2026-12-15 12:47 UTC |
 
 ## Open
 
-(nothing open)
+From review 47, angle (f), 2026-12-15 (every file, name, class and setting checked: all used):
+
+1. **Iqra books 1 and 2 download two data files their pages never use**: js/iqra.js `pageFor()` loads data/iqra.json and data/words.json before every page, but book 1 pages use neither and book 2 only words.json; a new user's first Alphabet page costs about 125 KB more than it needs (444 KB raw). Done when Iqra 1 page 1 requests neither file, an Iqra 2 join page only words.json, book 3 on both, and a sample of pages in every book gives the same rows as before.
+2. **Four small things written twice**: the six Iqra books in both `Q.IQRA` (data.js, read only by Setup) and `Q.IQRA_BOOKS` (iqra.js); `HEAVY` in words.js and quran-translit.js; `isMark` redefined in both, though `Q.isMark` exists. Done when `grep -rn "Q.IQRA\b" js` finds nothing, Setup still shows the six books, each of `HEAVY` and `isMark` is defined once, and check.js passes.
 
 ## Needs the owner
 
