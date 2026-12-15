@@ -841,9 +841,9 @@ hr.soft { border: 0; border-top: 1px dashed var(--line); margin: 6px 0; width: 1
 .rec-letter .ar { font-size: 72px; line-height: 1.5; }
 .rec-letter b { font-family: var(--f-display); font-size: 22px; }
 .rec-grid { display: flex; flex-wrap: wrap; gap: 4px; }
-.rec-dot { min-width: 40px; height: 40px; border-radius: 8px; border: 1px solid var(--line); background: var(--sheet); cursor: pointer; font-family: var(--f-arabic); font-size: 20px; color: var(--ink-2); }
-.rec-dot.done { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
-.rec-dot.on { outline: 2px solid var(--ink); outline-offset: 1px; }
+.rec-cell { min-width: 40px; height: 40px; border-radius: 8px; border: 1px solid var(--line); background: var(--sheet); cursor: pointer; font-family: var(--f-arabic); font-size: 20px; color: var(--ink-2); }
+.rec-cell.done { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
+.rec-cell.on { outline: 2px solid var(--ink); outline-offset: 1px; }
 
 .qline.answer:empty::before { content: attr(data-empty); color: var(--ink-3); font-size: 14px; align-self: center; margin: 0 auto; direction: ltr; unicode-bidi: isolate; text-align: center; }
 .qdisplay-details > summary { display: block; cursor: pointer; font-weight: 600; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--r); background: var(--sheet); width: max-content; max-width: 100%; }

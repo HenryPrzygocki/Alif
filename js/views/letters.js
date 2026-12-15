@@ -148,7 +148,7 @@
               : h('button', { class: 'btn primary lg', type: 'button', onclick: startRec }, has ? '● Record again' : '● Record', h('kbd', null, 'Space')),
             has && !recording ? h('button', { class: 'btn', type: 'button', onclick: () => Q.voice.play(keyOf(l)) }, '▶ Play') : null,
             has && !recording ? h('button', { class: 'btn ghost', type: 'button', onclick: async () => { await Q.voice.remove(keyOf(l)); draw(); fillHear(detailHear(), selected); } }, 'Delete') : null),
-          h('div', { class: 'rec-grid', dir: 'rtl' }, L.map((x, i) => h('button', { type: 'button', class: 'rec-dot' + (keys.has(keyOf(x)) ? ' done' : '') + (i === idx ? ' on' : ''), title: x.name, onclick: () => { idx = i; draw(); } }, K.text ? K.text(x) : x.ch))));
+          h('div', { class: 'rec-grid', dir: 'rtl' }, L.map((x, i) => h('button', { type: 'button', class: 'rec-cell' + (keys.has(keyOf(x)) ? ' done' : '') + (i === idx ? ' on' : ''), title: x.name, onclick: () => { idx = i; draw(); } }, K.text ? K.text(x) : x.ch))));
       }
       async function startRec() {
         if (busy) return;
