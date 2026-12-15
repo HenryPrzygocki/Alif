@@ -626,11 +626,24 @@
     async size(n, reciterId) {
       const pl = await Q.offline.plan(n, reciterId);
       const head = async u => { try { const r = await fetch(u, { method: 'HEAD', mode: 'cors' }); return Number(r.headers.get('content-length')) || 0; } catch (e) { return 0; } };
-      let list = pl.urls, scale = 1;
-      if (list.length > 6) { scale = list.length / 4; list = list.slice(0, 4); }   // verse by verse: a few, scaled
-      let bytes = (await Promise.all(list.map(head))).reduce((x, y) => x + y, 0) * scale;
+      const sum = a => a.reduce((x, y) => x + y, 0);
+      const own = Object.keys(pl.verses).map(Number).filter(v => pl.verses[v].src !== (pl.ch && pl.ch.url));
+      let bytes, estimated = false;
+      if (own.length > 6) {
+        // verse by verse: 8 verses spread over the surah, scaled by the length of every verse's text
+        // (the first verses are often short: Alif Lām Mīm), the other files exactly
+        const doc = await Q.quran.load(n);
+        const len = v => (doc.verses[v - 1].ar.match(/[\u0621-\u064A]/g) || []).length + 4;
+        const pick = [...new Set(Array.from({ length: 8 }, (_, i) => own[Math.round(i * (own.length - 1) / 7)]))];
+        const got = await Promise.all(pick.map(v => head(pl.verses[v].src)));
+        const ok = pick.filter((v, i) => got[i] > 0);
+        const perLetter = ok.length ? sum(got) / sum(ok.map(len)) : 0;
+        const ownSrc = new Set(own.map(v => pl.verses[v].src));
+        bytes = perLetter * sum(own.map(len)) + sum(await Promise.all(pl.urls.filter(u => !ownSrc.has(u)).map(head)));
+        estimated = true;
+      } else bytes = sum(await Promise.all(pl.urls.map(head)));
       if (pl.whole) bytes += await head(pl.whole[0]);
-      return { bytes: Math.round(bytes), estimated: scale > 1 };
+      return { bytes: Math.round(bytes), estimated };
     },
     /* everything kept on this phone: [{ rid, n, bytes, at }], newest first */
     list() { return Object.entries(kept()).map(([k, e]) => { const [rid, n] = k.split(':'); return { rid, n: Number(n), bytes: e.bytes || 0, at: e.at || 0 }; }).sort((a, b) => b.at - a.at); },
@@ -675,7 +688,7 @@
   Q.offlineControl = function (n, reciterId, opts = {}) {
     const h = Q.h;
     const box = h('span', { class: 'offline-control' });
-    const busy = (got, total) => `Downloading ${mbText(got)}${total ? ' of ' + mbText(total) : ''} MB…`;
+    const busy = (got, total) => `Downloading ${mbText(got)}${total && got <= total ? ' of ' + mbText(total) : ''} MB…`;   // an estimate passed: no "of"
     const follow = () => {
       const btn = h('button', { class: opts.btnClass || 'btn sm', type: 'button', disabled: true }, busy(0, 0));
       box.replaceChildren(btn);
