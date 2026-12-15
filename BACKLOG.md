@@ -16,9 +16,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-From review 36, angle (a), 2026-12-15:
-
-1. **Learn, then a surah, downloads the Quran font twice** (about 85 KB more on a first visit): Learn uses fonts/uthmanic-hafs-letters.woff2 (85.2 KB, --f-arabic) for the greeting and surah names, the surah page fonts/uthmanic-hafs.woff2 (85.7 KB); the letters copy only adds the dots under a final ي, which the Alphabet pages need. Done when Learn, Quran and Progress use Uthmanic Hafs and only the Alphabet pages the letters copy: Learn then a surah fetches one Hafs font.
+(nothing)
 
 ## Needs the owner
 
@@ -27,6 +25,7 @@ From review 36, angle (a), 2026-12-15:
 
 ## Done
 
+- 2026-12-15 · Learn uses the surah pages' Uthmanic Hafs font for its greeting and surah names (none ends in ي), so a first visit to Learn and then a surah fetches one Hafs font, not two (85 KB less); the Alphabet pages and Progress (the letter grid) keep the letters copy. Checked at iPhone 13 size: Learn, then Al-Fātiḥah fetch only uthmanic-hafs.woff2; Letters then adds uthmanic-hafs-letters.woff2 and uses it; Learn looks the same.
 - 2026-12-15 · Learn's "Up next" card has "⤓ Keep offline · X MB" too, so the next surah can be started with no signal. Checked at iPhone 13 size: Al-Fātiḥah marked known → Up next Al-Ikhlas offers "Keep offline · 0.2 MB"; kept; offline after a reload, Start memorizing opens Al-Ikhlas and Listen and repeat plays from the kept copy (it said "You are offline" before).
 - 2026-12-15 · Review 35 (angle b) found one wrong result, fixed: on Iqra pages that teach vowel length (book 2 from page 14, books 3 and 4), Type accepted a short vowel typed long (قِبَلَ as "qibaala"; 210–225 of 249 short-only words), though the page says "Short stays short" and Pick counts it wrong; and the hint for such a slip pointed one syllable too far. Checked: "qibaala" is now a length slip at "ba", "kala" for كَالَ still one at "kā"; 770 generated items on every length page, en and pt: no right reading refused, no short typed long accepted; a new tools/check.js line (3,799 cases) fails on the old code and passes now.
 - 2026-12-15 · "Listen to all my surahs" on Revise, and "My surahs" under the player's "When it ends": the surahs you know play one after another, in order, round to the first again (hands-free, with the lock-screen controls; with Keep my surahs offline, with no signal). Checked at iPhone 13 size with Al-Mulk, Al-Ikhlas and An-Nas known: 67 → 112 → 114 → 67 → 112 → 114; Stop ends it on the surah playing; the option is offered once two surahs are known.
