@@ -1118,7 +1118,20 @@
         opt('Each verse', 'repeat', [[1, '1×'], [2, '2×'], [3, '3×'], [5, '5×']]),
         opt('Pause for you to repeat', 'gap', [[false, 'Off'], [true, 'On']]),
         opt('When it ends', 'loop', [[false, 'Stop'], [true, 'Start again'], ['next', 'Next surah']]),
-        n !== 1 ? opt('Bismillah first', 'basmala', [[true, 'Yes'], [false, 'No']]) : null));
+        n !== 1 ? opt('Bismillah first', 'basmala', [[true, 'Yes'], [false, 'No']]) : null,
+        h('div', { class: 'field' }, h('span', { class: 'label' }, 'Link'),
+          h('button', { class: 'btn sm', type: 'button', onclick: sendLink }, 'Send a link'))));
+
+    /* a link to the verses chosen above (#surah-67-1-5), to send to a teacher or open on another phone */
+    async function sendLink() {
+      const [a, b] = range(), part = a === 1 && b === count ? '' : a === b ? `-${a}` : `-${a}-${b}`;
+      const url = location.href.split('#')[0] + `#surah-${n}${part}`;
+      const text = part ? `${doc.name}, verse${a === b ? ' ' + a : `s ${a}–${b}`}` : doc.name;
+      if (navigator.share) {
+        try { await navigator.share({ title: text, text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+      }
+      Q.copy(`${text}: ${url}`);
+    }
 
     const viewBar = h('div', { class: 'read-bar' });
     function drawViewBar() {

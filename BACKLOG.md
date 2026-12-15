@@ -16,9 +16,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-From review 32, angle (e), 2026-12-15:
-
-2. **Nothing in the app makes a verse link**, though links are "for a teacher to send": the format is only in the README. Done when choosing 1–5 on Al-Mulk offers a share/copy of …/Alif/#surah-67-1-5, and opening it shows "1–5 · from the link".
+(nothing)
 
 ## Needs the owner
 
@@ -26,6 +24,7 @@ From review 32, angle (e), 2026-12-15:
 
 ## Done
 
+- 2026-12-15 · **Send a link** under a surah's player options shares the verses chosen there (the phone's share sheet; copies where there is none): "Al-Mulk, verses 1–5" with …/#surah-67-1-5, or the whole surah as #surah-67. Checked in Chromium at phone size: with 1–5 from a link it shares #surah-67-1-5, with Whole surah #surah-67, without a share sheet the clipboard holds "Al-Mulk, verses 1–5: …#surah-67-1-5", and opening that link shows "1–5 · from the link".
 - 2026-12-15 · Two Setup texts made true: revision reminders now say "the next day, then after 3 days, a week, 2 weeks, a month and 2 months" (store.js INTERVALS; was "a few days, then a week, then a month"); Your data no longer mentions teacher recordings (switched off) and says the recitations kept offline also stay on the device, outside the backup. Checked on the Setup page at phone size.
 - 2026-12-15 · A mistyped link (#surah-115, #surah-0) says "There is no surah 115 · The Quran has 114 surahs. The link may have a typing mistake." with a button to All surahs, instead of blaming the connection; a bad link with a verse (#surah-115-2) no longer becomes the "last place" on Learn. Checked in Chromium at phone size: 115, 0 and 115-2 show the message, the button opens the list, #surah-112 and #surah-67-3 open as before.
 - 2026-12-15 · A damaged save can no longer break Progress or Setup (where Restore and Reset are): a single entry of the wrong shape inside the tallies (a day of null, a session of null, an Iqra page of null…) is dropped instead of read. Checked: the review's 14 bad shapes open Learn, Progress, Setup, Practice, Quran and Al-Mulk with no error (day null and session null broke Progress and Setup before); the earlier 10 shapes still open Learn; check.js and the regression run pass.
