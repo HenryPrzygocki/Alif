@@ -1577,6 +1577,15 @@
     const partial = () => { const l = learnedVs().length; return l > 0 && l < count; };
     const vs = () => scope === 'learned' && partial() ? learnedVs() : doc.verses.map(v => v.n);
     const nextQs = () => { const set = new Set(vs()); return vs().filter(v => v < count && set.has(v + 1)); };
+    /* word meanings, compared without case or the bracketed words: "(of) mankind" is "mankind" */
+    const sameMeaning = m => { const t = String(m || '').toLowerCase().replace(/\([^)]*\)|\[[^\]]*\]/g, ' ').replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim(); return t || String(m || '').toLowerCase().trim(); };
+    // one question per meaning, from the verses tested: [verse, word]
+    const meaningQs = () => {
+      const seen = new Set(), out = [];
+      vs().forEach(v => doc.verses[v - 1].w.forEach((m, i) => { const k = sameMeaning(m); if (m && k && !seen.has(k)) { seen.add(k); out.push([v, i]); } }));
+      return out;
+    };
+    const surahMeanings = () => [...new Map(doc.verses.flatMap(x => x.w).filter(Boolean).map(m => [sameMeaning(m), m])).values()];
 
     function menu() {
       stopRun();
@@ -1600,7 +1609,8 @@
         h('div', { class: 'tcards' },
           card('recall', 'Say it from memory', 'self', 'Each verse starts hidden. Say it, reveal it, be honest.'),
           card('order', 'Put the words in order', 'auto', `The words of each verse are shuffled. ${Q.tapWord} them in the right order.`),
-          card('next', 'What comes next?', 'auto', count < 3 ? 'Needs a surah with at least 3 verses.' : noNext ? 'Needs two verses in a row that you have learned.' : 'You see one verse. Pick how the next one starts.', count < 3 || noNext)));
+          card('next', 'What comes next?', 'auto', count < 3 ? 'Needs a surah with at least 3 verses.' : noNext ? 'Needs two verses in a row that you have learned.' : 'You see one verse. Pick how the next one starts.', count < 3 || noNext),
+          card('meaning', 'What does it mean?', 'auto', 'A word in its verse is marked. Pick what it means.', surahMeanings().length < 4)));
     }
 
     function saveScore(id, score) {
@@ -1613,6 +1623,7 @@
       if (id === 'recall') { const sess = recallRun(vs().map(v => n + ':' + v), body, setRun, r => { run = r; }, res => { saveScore('recall', res.score); onProgress(); }, menu); redrawActive = sess.redraw; }
       if (id === 'recall' && window.innerWidth <= 760) requestAnimationFrame(() => body.scrollIntoView({ block: 'start', behavior: 'smooth' }));
       else if (id === 'order') orderRun();
+      else if (id === 'meaning') meaningRun();
       else nextRun();
     }
 
@@ -1686,6 +1697,64 @@
       draw();
     }
 
+    /* what a word means: 10 words from the verses tested, each with 4 meanings from the surah */
+    function meaningRun() {
+      const order = Q.shuffle(meaningQs()).slice(0, 10);
+      const pool = surahMeanings();
+      let k = 0, right = 0;
+      function draw() {
+        const [v, w] = order[k];
+        const verse = doc.verses[v - 1];
+        const target = verse.w[w];
+        const seen = new Set([sameMeaning(target)]);
+        const opts = [target];
+        Q.shuffle(pool).forEach(m => { const t = sameMeaning(m); if (opts.length < 4 && !seen.has(t)) { seen.add(t); opts.push(m); } });
+        const shuffled = Q.shuffle(opts);
+        let answered = false;
+        const fb = h('div', { class: 'feedback' }, ' ');
+        const hear = i => { Q.audio.word(n, v, i, prefs().reciter).catch(() => {}); };
+        const line = wordLine(doc, v, { meaning: false, slips: false, onWord: hear });
+        // the word itself, large, above the choices (on a phone the whole verse would push them off the screen)
+        const big = h('button', { class: 'ask-word', type: 'button', 'aria-label': 'Hear the word', onclick: () => hear(w) },
+          h('span', { class: 'ar' }, arWord(doc, v, w, verse.words[w])),
+          prefs().text !== 'arabic' ? h('span', { class: 'qw-tr' }, Q.quran.translit(doc, v)[w]) : null);
+        line.querySelectorAll('.qw').forEach((b, i) => { b.removeAttribute('title'); if (i === w) b.classList.add('ask'); });
+        const grid = h('div', { class: 'nopts' }, shuffled.map((m, i) => {
+          const btn = h('button', { class: 'nopt', type: 'button', onclick: () => {
+            if (answered) return;
+            answered = true;
+            const ok = m === target;
+            if (ok) right++;
+            grid.querySelectorAll('.nopt').forEach((b, j) => { if (shuffled[j] === target) b.classList.add('right'); else if (b === btn) b.classList.add('picked-wrong'); else b.classList.add('dim'); });
+            fb.className = 'feedback ' + (ok ? 'good' : 'bad');
+            fb.textContent = ok ? 'Right' : `It means “${target}”`;
+            store()._day().q = (store()._day().q || 0) + 1; store().save();
+            hear(w);
+            const nextRow = h('div', { class: 'row test-next' },
+              h('button', { class: 'btn primary lg', type: 'button', onclick: () => { stopRun(); k++; k < order.length ? draw() : done(); } }, k + 1 < order.length ? 'Next' : 'See result', h('kbd', null, 'Space')));
+            fb.after(nextRow);
+            nextRow.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+          } }, h('span', { class: 'idx' }, i + 1), h('span', { class: 'nopt-m' }, m));
+          return btn;
+        }));
+        show(
+          h('div', { class: 'stage-top' }, h('span', { class: 'eyebrow' }, `What does it mean? · ${k + 1} of ${order.length}`), h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { stopRun(); const asked = k + (answered ? 1 : 0); asked ? done(asked) : menu(); } }, 'End test')),
+          h('div', { class: 'frame lstage' },
+            h('div', { class: 'eyebrow' }, 'What does this word mean?'),
+            big, grid, fb,
+            h('div', { class: 'eyebrow' }, `In verse ${v}`),
+            h('div', { class: 'qverse' }, verseBadge(v, { tabindex: -1 }), h('div', { class: 'qverse-main' }, line))));
+      }
+      function done(asked = order.length) {
+        const score = asked ? right / asked : 0;
+        saveScore('meaning', score);
+        show(h('div', { class: 'frame lstage' }, h('div', { class: 'summary' },
+          h('div', { class: 'big num' }, Q.pct(score)), h('p', null, `${right} of ${asked} right`))),
+          h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onclick: menu }, 'Back to tests'), h('button', { class: 'btn primary', type: 'button', onclick: meaningRun }, 'Again')));
+      }
+      draw();
+    }
+
     /* what comes next */
     function nextRun() {
       const p = prefs();
@@ -1755,7 +1824,7 @@
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const t = e.target;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return; if (Q.keyForControl(e)) return;
-      if (mode === 'next' && /^[1-4]$/.test(e.key)) { const b = body.querySelectorAll('.nopt')[Number(e.key) - 1]; if (b) b.click(); }
+      if ((mode === 'next' || mode === 'meaning') && /^[1-4]$/.test(e.key)) { const b = body.querySelectorAll('.nopt')[Number(e.key) - 1]; if (b) b.click(); }
       if (mode === 'order' && /^[1-9]$/.test(e.key)) { const b = body.querySelectorAll('.qline.pool .qw')[Number(e.key) - 1]; if (b) b.click(); }
       if (e.key === 'Escape' && mode) { const end = [...body.querySelectorAll('.stage-top button')].find(x => /End test/.test(x.textContent)); if (end) end.click(); }
       if (e.key === ' ' && mode !== 'recall') {

@@ -785,6 +785,11 @@ hr.soft { border: 0; border-top: 1px dashed var(--line); margin: 6px 0; width: 1
 .nopt { position: relative; display: grid; gap: 2px; justify-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--sheet); cursor: pointer; }
 .nopt .ar { font-size: calc(28px * var(--ar-k, 1)); line-height: 1.7; }
 .nopt .qw-tr { font-size: calc(15px * var(--tr-k, 1)); color: var(--ink-2); }
+.nopt-m { font-size: 16px; line-height: 1.35; padding: 4px 14px; text-align: center; }
+.qw.ask { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 8px; }
+.ask-word { display: grid; justify-items: center; gap: 0; margin: 6px auto 14px; padding: 6px 22px; border: 2px solid var(--gold); border-radius: var(--r); background: var(--sheet); cursor: pointer; }
+.ask-word .ar { font-size: calc(46px * var(--ar-k, 1)); line-height: 1.8; }
+.ask-word .qw-tr { font-size: calc(18px * var(--tr-k, 1)); color: var(--ink-2); }
 .nopt .idx { position: absolute; top: 6px; left: 8px; font: 11px var(--f-mono); color: var(--ink-3); }
 .nopt.right { border-color: var(--good); background: color-mix(in srgb, var(--good) 14%, var(--sheet)); }
 .nopt.picked-wrong { border-color: var(--bad); background: var(--bad-soft); }
