@@ -33,6 +33,8 @@
       fromDisk ? null : h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'button', onclick: retry }, 'Try again')))));
   }
 
+  const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;   // a recording's time so far
+
   /* a run of steps that can be cancelled (playing, pausing for your turn…) */
   function makeRun() {
     const tok = { stopped: false, onCancel: null };
@@ -706,7 +708,7 @@
         try { Q.audio.stop(); recorder = Q.voice.recorder(); await recorder.start(); }
         catch (e) { recorder = null; Q.toast('Microphone not allowed. Check the browser’s site settings.'); return; }
         recStart = Date.now(); renderHead();
-        recTimer = setInterval(() => { const el = head.querySelector('.rec-time'); const s = Math.floor((Date.now() - recStart) / 1000); if (el) el.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }, 500);
+        recTimer = setInterval(() => { const el = head.querySelector('.rec-time'); const s = Math.floor((Date.now() - recStart) / 1000); if (el) el.textContent = mmss(s); }, 500);
       }
       cleanup.push(() => { clearInterval(recTimer); if (recorder) recorder.dispose(); });
 
@@ -1950,7 +1952,7 @@
   /* ---------------- record yourself ---------------- */
   Q.recorder = function () {
     if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder)) return null;
-    let media = null, chunks = [], url = null, stream = null, tick = null;
+    let media = null, url = null, tick = null;
     const mine = new Audio();
     const playMine = () => new Promise(res => { if (!url) return res(); mine.src = url; mine.onended = res; mine.play().catch(res); });
     return {
@@ -1967,18 +1969,10 @@
         };
         async function startRec() {
           stopOthers();
-          try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
-          catch (e) { Q.toast('Microphone not allowed. Check the browser’s site settings.'); return; }
-          chunks = [];
-          media = new MediaRecorder(stream);
-          media.ondataavailable = e => chunks.push(e.data);
-          media.onstop = () => {
-            if (url) URL.revokeObjectURL(url);
-            url = URL.createObjectURL(new Blob(chunks, { type: media.mimeType || 'audio/webm' }));
-            stream.getTracks().forEach(t => t.stop());
-            draw('ready');
-          };
-          media.start();
+          const r = Q.voice.recorder();
+          try { await r.start(); }
+          catch (e) { r.dispose(); Q.toast('Microphone not allowed. Check the browser’s site settings.'); return; }
+          media = r;
           draw('rec');
           // how long it has been recording; it stops on its own after 90 seconds, if you forget
           const t0 = Date.now();
@@ -1986,11 +1980,17 @@
           tick = setInterval(() => {
             const s = Math.floor((Date.now() - t0) / 1000);
             const el = wrap.querySelector('.rec-time');
-            if (el) el.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+            if (el) el.textContent = mmss(s);
             if (s >= 90 || !wrap.isConnected) stopRec();
           }, 250);
         }
-        function stopRec() { clearInterval(tick); if (media && media.state === 'recording') media.stop(); }
+        async function stopRec() {
+          clearInterval(tick);
+          if (!media || !media.recording) return;
+          const blob = await media.stop(); media = null;
+          if (blob) { if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(blob); }
+          draw(url ? 'ready' : 'idle');
+        }
         draw(url ? 'ready' : 'idle');
         return wrap;
       },

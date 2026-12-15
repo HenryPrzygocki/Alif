@@ -16,9 +16,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-From review 33, angle (f), 2026-12-15:
-
-5. **The microphone recorder is written twice** (Q.voice.recorder in voice.js and Q.recorder in surahs.js, with two timers). Done when Q.recorder uses Q.voice.recorder and both the pronunciation check and Record your recitation still record and play back.
+(nothing)
 
 ## Needs the owner
 
@@ -26,6 +24,7 @@ From review 33, angle (f), 2026-12-15:
 
 ## Done
 
+- 2026-12-15 · One microphone recorder: the pronunciation check uses Q.voice.recorder (as the keepsake recording does) instead of its own getUserMedia and MediaRecorder, and both timers share one m:ss helper. Checked in Chromium with a fake microphone: the pronunciation check records (9 px dot, 0:02), stops, "▶ Mine" plays the recording, Record again works; Record your recitation counts and saves as before.
 - 2026-12-15 · The save and backups no longer carry data nothing reads: the per-mode-and-letter tally (ml) is no longer written and is dropped once from old saves; finished sessions are kept to the last 20 (Progress lists 8; was 400); the unused store.confusions() is gone. Checked: an old save with 400 sessions and 400 ml entries opens Progress with its 8 recent sessions and is written back at 2,169 characters (was 32,629); saves from 8 old versions load with no errors; the 10 bad saves still open; the regression run passes.
 - 2026-12-15 · The memorize guide's Revise line says the real steps ("the next day, then after 3 days, a week, 2 weeks, a month and 2 months", as Setup and store.js INTERVALS); the unused guideSeen flag is no longer saved, and dropped once from old saves. Checked: with reminders on, Al-Ikhlas → Memorize shows the new line, the guide folded; a save with guideSeen loses it; grep finds guideSeen only in that clean-up.
 - 2026-12-15 · The recording indicator is a pulsing 9×9 dot again (was a grey 40×9 bar): the switched-off letter recorder's buttons, which shared the name .rec-dot, are now .rec-cell. Checked in Chromium with a fake microphone on Al-Ikhlas "Record your recitation": 9×9, round, no border; the pronunciation check uses the same rule.
