@@ -1467,3 +1467,7 @@ dialog.sheet::backdrop { background: rgba(10, 25, 20, .45); }
 .home-hint { align-items: flex-start; } .home-hint .small { line-height: 1.45; }
 .home-hint .btn { white-space: nowrap; }
 .qw.off-part { opacity: .3; } .parts-row .seg button { min-width: 36px; }
+/* iPhone Safari zooms into a field under 16px when it is tapped, and stays zoomed: never under 16 on a phone */
+@media (hover: none), (max-width: 760px) {
+  input, select, textarea, .input, select.input, .mode-level select.input, .iq-picker select.input { font-size: 16px; }
+}
