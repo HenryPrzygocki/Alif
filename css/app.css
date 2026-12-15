@@ -792,6 +792,10 @@ hr.soft { border: 0; border-top: 1px dashed var(--line); margin: 6px 0; width: 1
 .qcue { display: grid; gap: 4px; justify-items: center; opacity: .7; padding-bottom: 10px; border-bottom: 1px dashed var(--line); }
 .qcue .qline { justify-content: center; }
 .grade-row { justify-content: flex-end; gap: 8px; }
+/* a word you slipped on in Revise or Test: marked under the Arabic until the verse is solid again */
+.qw.slip .qw-ar { border-bottom: 2px dotted var(--bad); }
+.slip-hint { flex-basis: 100%; text-align: right; margin: 0; }
+.slip-words { font-size: 1.25em; }
 .btn.grade kbd { margin-right: 2px; }
 .btn.grade.again { color: var(--bad); }
 .btn.grade.hard { color: var(--gold); }

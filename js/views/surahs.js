@@ -114,11 +114,12 @@
     const mode = opt.mode || p.text;
     const verse = doc.verses[v - 1];
     const tr = Q.quran.translit(doc, v);
+    const rec = store().state.quran.v[doc.n + ':' + v], slips = opt.slips === false ? null : rec && rec.slip;   // words you slipped on: underlined
     const line = h('div', { class: 'qline mode-' + mode + (opt.size ? ' size-' + opt.size : ''), dir: 'rtl' });   // words always run right to left, as in the mushaf
     verse.words.forEach((ar, i) => {
       const state = opt.hide ? opt.hide(i) : 'show';
       const showMeaning = opt.meaning != null ? opt.meaning : p.meaning;
-      const cls = 'qw' + (state !== 'show' ? ' hidden ' + state : '');
+      const cls = 'qw' + (state !== 'show' ? ' hidden ' + state : slips && slips[i] != null ? ' slip' : '');
       let arEl, trEl;
       if (state === 'show') {
         arEl = h('span', { class: 'qw-ar ar' }, arWord(doc, v, i, ar));
@@ -1827,7 +1828,12 @@
         if (first) { const tr = Q.quran.translit(doc, v); first.classList.remove('blank'); first.classList.add('cue'); first.querySelector('.qw-ar').textContent = Q.quran.cue(verse.words[0], true); const t = first.querySelector('.qw-tr'); if (t) t.textContent = Q.quran.cue(tr[0], false); }
       } }, 'Hint: first letter');
       const verseEl = h('div', { class: 'qverse big recall-verse', 'data-verse': v }, verseBadge(v, { tabindex: -1 }),
-        h('div', { class: 'qverse-main' }, wordLine(doc, v, { size: 'lg', hide, onWord: (w) => { if (revealed) Q.audio.word(n, v, w, prefs().reciter).catch(audioProblem); } }),
+        h('div', { class: 'qverse-main' }, wordLine(doc, v, { size: 'lg', hide, onWord: (w, btn) => {
+          if (!revealed) return;
+          // a word you slipped on: marked (tap again to unmark), and heard
+          if (store().qStatus(key) !== 'new') btn.classList.toggle('slip', store().qSlip(key, w, verse.words[w]));
+          Q.audio.word(n, v, w, prefs().reciter).catch(audioProblem);
+        } }),
           revealed && prefs().trans ? h('p', { class: 'qtrans' }, Q.quran.translation(verse)) : null,
           revealed ? similarNote(key) : null));
       const grade = g => {
@@ -1849,7 +1855,8 @@
             h('span', { class: 'muted' }, 'How did you do?'),
             h('button', { class: 'btn grade again', type: 'button', onclick: () => grade('again') }, h('kbd', null, '1'), 'Missed it'),
             h('button', { class: 'btn grade hard', type: 'button', onclick: () => grade('hard') }, h('kbd', null, '2'), 'Shaky'),
-            h('button', { class: 'btn grade good', type: 'button', onclick: () => grade('good') }, h('kbd', null, '3'), 'Got it'))
+            h('button', { class: 'btn grade good', type: 'button', onclick: () => grade('good') }, h('kbd', null, '3'), 'Got it'),
+            store().qStatus(key) !== 'new' ? h('p', { class: 'small muted slip-hint' }, `${Q.tapWord} a word you slipped on to mark it.`) : null)
           : h('div', { class: 'row grade-row' }, firstHint,
             h('button', { class: 'btn primary lg', type: 'button', onclick: reveal }, 'Reveal and listen', h('kbd', null, 'Space'))));
     }
@@ -1922,7 +1929,9 @@
         const shown = shaky.slice(0, 8);
         body.append(h('div', { class: 'card stack shaky-card' },
           h('div', { class: 'eyebrow' }, 'Verses that keep slipping'),
-          h('p', { class: 'small muted' }, shown.map(s => { const [n, v] = s.key.split(':'); return `${nameOf(Number(n))} ${v}` + (s.miss > 1 ? ` (missed ${s.miss}×)` : ''); }).join(' · ') + (shaky.length > shown.length ? ` · and ${shaky.length - shown.length} more` : '')),
+          h('p', { class: 'small muted' }, ...shown.flatMap((s, j) => { const [n, v] = s.key.split(':'); return [j ? ' · ' : '', `${nameOf(Number(n))} ${v}` + (s.miss > 1 ? ` (missed ${s.miss}×)` : ''),
+            ...(s.words.length ? [': ', h('span', { class: 'ar slip-words', dir: 'rtl' }, s.words.join(' … '))] : [])]; }),
+            shaky.length > shown.length ? ` · and ${shaky.length - shown.length} more` : ''),
           h('div', null, h('button', { class: 'btn primary', type: 'button', onclick: () => {
             session = recallRun(shaky.map(s => s.key), body, r => { run = r; }, () => {}, () => { session = null; },
               () => { session = null; render(index); }, { title: 'Revise · verses that slip', exitLabel: 'Stop', doneLabel: 'Done' });

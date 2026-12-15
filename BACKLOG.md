@@ -18,7 +18,6 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 From review 34, angle (g), 2026-12-15:
 
-2. **Mark the word you slipped on in Revise and Test, not only the verse** (as Tarteel and Itqan Ayah's mistake history, and the app's own Iqra "Words to fix"): after Reveal, a tapped word is marked (and still plays), shown underlined in Read and Memorize and named on "Verses that keep slipping"; Got it twice clears it. Done when Al-Mulk 3 with one word tapped and Missed it shows that word underlined in Read and named on the Revise card; an old save still loads.
 3. **"Play my surahs": listen through everything memorized**: "When it ends" offers Stop, Start again or Next surah (n + 1) only. Done when a "My surahs" choice and a "Listen to all" button on Revise play 67, then 112, then 114, then 67 again, and Stop ends it.
 
 ## Needs the owner
@@ -27,6 +26,7 @@ From review 34, angle (g), 2026-12-15:
 
 ## Done
 
+- 2026-12-15 · In Revise and Test, after Reveal, a tapped word is marked as one you slipped on (and still plays; tap again to unmark): it is underlined (dotted red) in Read and Memorize and named on "Verses that keep slipping" ("Al-Mulk 3: سَمَٰوَٰتٖ"); two Got it in a row clear it. Checked at iPhone 13 size on Al-Mulk 3: the word is marked and saved, the card names it, Read at #surah-67-3 underlines it, two Got it clear it; a save with a slip of the wrong shape opens Revise and drops it; 8 old versions, the 10 bad saves and the regression run pass.
 - 2026-12-15 · Fixed my own slip from the one-recorder change (live for about 15 minutes): leaving a surah's Memorize tab threw "stream is not defined" (the pronunciation check's clean-up still named the old stream). Checked: saves from 8 old versions load with no errors (7 failed); leaving while recording and switching tabs give no error; record, stop and "▶ Mine" still work.
 - 2026-12-15 · Revise offers "Keep my surahs offline · about X MB": it keeps, one after another, the recitation of every surah you know that is not kept yet (with your reciter), and then says "✓ All 3 surahs are kept on this phone (Al-Ḥuṣarī), to revise with no signal". Checked at iPhone 13 size: Al-Ikhlas, Al-Falaq and An-Nas marked known → "about 0.9 MB"; after the tap, Setup lists the three (0.9 MB); offline, Revise of Al-Ikhlas → Reveal and listen plays from the kept copy with no "Could not play" (it did before).
 - 2026-12-15 · One microphone recorder: the pronunciation check uses Q.voice.recorder (as the keepsake recording does) instead of its own getUserMedia and MediaRecorder, and both timers share one m:ss helper. Checked in Chromium with a fake microphone: the pronunciation check records (9 px dot, 0:02), stops, "▶ Mine" plays the recording, Record again works; Record your recitation counts and saves as before.

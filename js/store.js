@@ -64,7 +64,7 @@
     out.quran = Object.assign(freshQuran(), q);
     out.quran.prefs = Object.assign(freshQuran().prefs, objOr(q.prefs));
     out.quran.v = objOr(out.quran.v);
-    Object.keys(out.quran.v).forEach(k => { if (!isObj(out.quran.v[k])) delete out.quran.v[k]; });
+    Object.keys(out.quran.v).forEach(k => { if (!isObj(out.quran.v[k])) delete out.quran.v[k]; else if ('slip' in out.quran.v[k] && !isObj(out.quran.v[k].slip)) delete out.quran.v[k].slip; });
     if (!Array.isArray(out.quran.list)) out.quran.list = [];
     if (q.prefs && q.prefs.mushafScale && q.prefs.arK == null) out.quran.prefs.arK = q.prefs.mushafScale;
     if (out.quran.prefs.text === 'both') out.quran.prefs.text = 'translit';
@@ -328,6 +328,7 @@
       if (grade === 'again') { r.s = 1; r.miss++; r.due = Q.dayKey(Q.addDays(new Date(), 1)); }
       else if (grade === 'hard') { r.s = Math.max(1, r.s); r.due = Q.dayKey(Q.addDays(new Date(), Math.max(1, Math.floor(INTERVALS[r.s] / 2)))); }
       else { r.s = Math.min(6, r.s + 1); r.due = Q.dayKey(Q.addDays(new Date(), INTERVALS[r.s])); if (!r.mem) r.mem = Date.now(); }
+      if (r.slip) { r.slipOk = grade === 'good' ? (r.slipOk || 0) + 1 : 0; if (r.slipOk >= 2) { delete r.slip; delete r.slipOk; } }
       const d = store._day();
       d.q = (d.q || 0) + 1;
       if (grade === 'again') d.qw = (d.qw || 0) + 1;
@@ -335,9 +336,23 @@
     },
     /* verses missed in Revise and not yet steady again (stage under 3): most missed first */
     qShaky() {
-      return Object.entries(S.quran.v).filter(([, r]) => r && r.miss > 0 && (r.s || 0) < 3)
-        .sort(([a, x], [b, y]) => y.miss - x.miss || (([p1, q1], [p2, q2]) => p1 - p2 || q1 - q2)(a.split(':').map(Number), b.split(':').map(Number)))
-        .map(([k, r]) => ({ key: k, miss: r.miss }));
+      const slips = r => (r.slip ? Object.keys(r.slip).length : 0);
+      return Object.entries(S.quran.v).filter(([, r]) => r && ((r.miss > 0 && (r.s || 0) < 3) || slips(r)))
+        .sort(([a, x], [b, y]) => y.miss - x.miss || slips(y) - slips(x) || (([p1, q1], [p2, q2]) => p1 - p2 || q1 - q2)(a.split(':').map(Number), b.split(':').map(Number)))
+        .map(([k, r]) => ({ key: k, miss: r.miss, words: r.slip ? Object.keys(r.slip).map(Number).sort((p, q) => p - q).map(i => r.slip[i]) : [] }));
+    },
+    /* a word you slipped on in a verse you know ("surah:verse", word index, its Arabic): marked, or unmarked
+       if it was; it clears itself once the verse is graded Got it twice in a row. Returns whether it is marked now */
+    qSlip(key, i, ar) {
+      const r = S.quran.v[key];
+      if (!r) return false;
+      const sl = r.slip || (r.slip = {});
+      const on = sl[i] == null;
+      if (on) sl[i] = String(ar); else delete sl[i];
+      if (!Object.keys(sl).length) delete r.slip;
+      r.slipOk = 0;
+      store.save();
+      return on;
     },
     qDue(onDay = Q.dayKey()) {
       return Object.entries(S.quran.v).filter(([, r]) => r.due <= onDay).map(([k]) => k)
