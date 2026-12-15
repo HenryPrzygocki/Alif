@@ -62,7 +62,7 @@ index = []
 os.makedirs(out, exist_ok=True)
 for c in CHAPTERS:
     ch = json.load(open(os.path.join(qc_dir, f'{c}.json'), encoding='utf8'))
-    verses = []
+    verses, pts = [], []
     for v in ch['verses']:
         key = f"{c}:{v['id']}"
         ar = v['text'].replace('۞', '').strip()
@@ -79,7 +79,8 @@ for c in CHAPTERS:
             ms[i:i + 2] = [ms[i] + ' ' + ms[i + 1]]
             qmap = list(range(i + 1)) + list(range(i, len(words)))   # Quran.com word -> our word
         assert len(ms) == len(words), (key, len(ms), len(words))
-        verse = {'ar': ar if ar is not None else ' '.join(words), 'w': ms, 'en': v['translation'], 'pt': clean_pt(por[c][v['id']], v['id'])}
+        verse = {'ar': ar if ar is not None else ' '.join(words), 'w': ms, 'en': v['translation']}
+        pts.append(clean_pt(por[c][v['id']], v['id']))   # Portuguese apart: only Portuguese readers fetch it
         if any(' ' in w for w in words):
             verse['words'] = words      # a word with a space inside: keep the split explicit
         if qmap:
@@ -88,6 +89,8 @@ for c in CHAPTERS:
     doc = {'n': c, 'name': ch['transliteration'], 'ar': ch['name'], 'en': ch['translation'], 'pt': PT_NAMES[c],
            'place': ch['type'], 'verses': verses}
     json.dump(doc, open(os.path.join(out, f'{c}.json'), 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
+    os.makedirs(os.path.join(out, 'pt'), exist_ok=True)
+    json.dump(pts, open(os.path.join(out, 'pt', f'{c}.json'), 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
     words_total = sum(len(v['ar'].split(' ')) for v in verses)
     index.append({'n': c, 'name': ch['transliteration'], 'ar': ch['name'], 'en': ch['translation'], 'pt': PT_NAMES[c],
                   'place': ch['type'], 'verses': len(verses), 'words': words_total})

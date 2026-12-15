@@ -311,7 +311,7 @@
       h('div', { class: 'field' }, h('span', { class: 'label' }, 'Translation'),
         h('div', { class: 'seg' }, [['off', 'Off'], ['en', 'English'], ['pt', 'Português']].map(([val, text]) => h('button', {
           type: 'button', 'aria-pressed': String(val === 'off' ? !p.trans : (p.trans && p.transLang === val)),
-          onclick: () => { if (val === 'off') store().setQPref('trans', false); else { store().setQPref('trans', true); store().setQPref('transLang', val); } onChange('trans'); },
+          onclick: async () => { if (val === 'off') store().setQPref('trans', false); else { store().setQPref('trans', true); store().setQPref('transLang', val); if (val === 'pt') await Q.quran.usePt(); } onChange('trans'); },
         }, text)))),
       h('div', { class: 'field' }, h('span', { class: 'label', title: 'How the transliteration is spelled' }, 'Transliteration'), Q.schemeSwitch(() => onChange('scheme'))),
       opts.audio === false ? null : reciter,

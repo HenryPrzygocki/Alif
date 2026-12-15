@@ -94,6 +94,12 @@
   Q.STARTER_SURAHS = [1, 112, 113, 114, 108, 103, 110, 109, 111, 106, 105, 107];
 
   const docs = {};
+  function addPt(doc) {
+    if (doc.ptOk) return doc.ptOk;
+    return (doc.ptOk = fetch(Q.asset(`data/quran/pt/${doc.n}.json`)).then(r => (r.ok ? r.json() : Promise.reject(new Error('pt'))))
+      .then(pts => { doc.verses.forEach((v, i) => { v.pt = pts[i] || ''; }); })
+      .catch(() => { doc.ptOk = null; }));   // offline and never fetched: the English shows, and the next load tries again
+  }
   let indexWait = null;
   const quran = Q.quran = {
     index: null,
@@ -110,15 +116,19 @@
     },
     meta(n) { return (quran.index || []).find(x => x.n === n) || null; },
     async load(n) {
-      if (docs[n]) return docs[n];
+      if (docs[n]) { if (quran.lang() === 'pt') await addPt(docs[n]); return docs[n]; }
       const res = await fetch(Q.asset(`data/quran/${n}.json`));
       if (!res.ok) throw new Error('Could not load this surah');
       const doc = await res.json();
       doc.verses.forEach((v, i) => { v.n = i + 1; v.key = n + ':' + (i + 1); v.words = v.words || v.ar.split(' '); });
       doc._tr = {};
       docs[n] = doc;
+      if (quran.lang() === 'pt') await addPt(doc);
       return doc;
     },
+    /* the Portuguese translation is a file of its own (data/quran/pt/N.json), fetched only by those who read it;
+       call after switching to Português so the surahs already open have it */
+    usePt() { return Promise.all(Object.values(docs).map(addPt)); },
     /* tajweed colours for a loaded surah: doc.tj[v - 1][i] = [[text, code], …] or 0 */
     async tajweed(n) {
       const doc = await quran.load(n);
@@ -139,7 +149,7 @@
     lang() { return (Q.store.qPrefs().transLang === 'pt') ? 'pt' : 'en'; },
     name(doc) { return quran.lang() === 'pt' ? doc.pt : doc.en; },
     metaName(meta) { return quran.lang() === 'pt' ? meta.pt : meta.en; },
-    translation(v) { return quran.lang() === 'pt' ? v.pt : v.en; },
+    translation(v) { return quran.lang() === 'pt' ? v.pt || v.en : v.en; },   // Portuguese not there (offline, never fetched): the English
     /* first-letter cue for a hidden word */
     cue(text, arabic) {
       if (arabic) {
@@ -624,7 +634,8 @@
     Q.keepStorage();   // kept for offline: ask the browser to keep it
     // and the files the surah page needs that this browser may not have fetched yet (kept from Learn, page never opened)
     if (navigator.serviceWorker && navigator.serviceWorker.ready) navigator.serviceWorker.ready.then(reg => {
-      const files = ['fonts/uthmanic-hafs.woff2', 'fonts/translit-marks-500.woff2', 'fonts/translit-marks-600.woff2', Q.asset('data/similar.json'), Q.asset(`data/quran/${n}.json`)];
+      const files = ['fonts/uthmanic-hafs.woff2', 'fonts/translit-marks-500.woff2', 'fonts/translit-marks-600.woff2', Q.asset('data/similar.json'), Q.asset(`data/quran/${n}.json`)]
+        .concat(Q.quran.lang() === 'pt' ? [Q.asset(`data/quran/pt/${n}.json`)] : []);
       if (reg.active) reg.active.postMessage({ cache: files.map(u => new URL(u, location.href).href) });
     }).catch(() => {});
     return bytes;

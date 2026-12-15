@@ -79,7 +79,8 @@ js/quran.js         surah data loading + recitation audio (repeat, pauses, word 
 js/surah-info.js    what each surah is about, and when it is commonly recited
 js/views/*.js       one file per page
 js/app.js           navigation, theme, font
-data/quran/         surah text, word meanings, EN/PT translations, mushaf pages (tools/build_quran.py, tools/add_pages.py)
+data/quran/         surah text, word meanings, the English translation, mushaf pages (tools/build_quran.py, tools/add_pages.py)
+data/quran/pt/      the Portuguese translation, one list per surah, fetched only when Português is chosen
 data/tajweed/       tajweed colours per word (tools/build_tajweed.py)
 data/timings/       verse timings in the breath between verses, for reciters cut from whole surahs (tools/snap_timings.py)
 data/words.json     practice words (tools/build_words.py)
