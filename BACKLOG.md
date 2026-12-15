@@ -12,11 +12,14 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | (d) when something fails | 2026-12-15 11:45 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-15 12:14 UTC |
 | (f) what can go | 2026-12-15 12:26 UTC |
-| (g) new things worth most | 2026-12-15 10:58 UTC |
+| (g) new things worth most | 2026-12-15 12:47 UTC |
 
 ## Open
 
-(nothing open)
+From review 41, angle (g), 2026-12-15 (after a look at Sadr, Memorize Quran, iHifz, Tarteel, SurahWords, Quran Flashcards, Quran 600 Words, Iqraa):
+
+1. **Hear the meaning after each verse.** The player plays Arabic only, so on the lock screen or with Listen to all you hear the words but never what they mean. EveryAyah has the same Saheeh International translation read per verse (English/Sahih_Intnl_Ibrahim_Walk_192kbps/067001.mp3: 200, CORS open, plays 6.6 s); there is no Portuguese reading there. Done when the player options have "Meaning after each verse: Off / English", with it on 67:1 Arabic plays, then 067001.mp3, then 67:2; with it off nothing changes; offline the meaning is skipped quietly. Streamed only (Al-Mulk in English is 6.2 MB).
+2. **A "What does it mean?" test of the words in the surah you memorize.** The Test menu has Say it from memory, Put the words in order and What comes next?; nowhere is a memorized word's meaning asked, though each verse in data/quran/N.json has one meaning per word (Al-Mulk 257 distinct, Al-Ikhlāṣ 15). Done when Test shows a fourth card: one word in its verse, four different meanings from the same surah (no two that differ only in case or brackets), drawn from the learned verses; a wrong answer marks the right one; works offline for a kept surah.
 
 ## Needs the owner
 
