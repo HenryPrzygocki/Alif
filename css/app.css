@@ -1466,3 +1466,4 @@ dialog.sheet::backdrop { background: rgba(10, 25, 20, .45); }
 .iq-rec { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; justify-content: center; margin-top: 6px; } .iq-rec:empty { display: none; }
 .home-hint { align-items: flex-start; } .home-hint .small { line-height: 1.45; }
 .home-hint .btn { white-space: nowrap; }
+.qw.off-part { opacity: .3; } .parts-row .seg button { min-width: 36px; }

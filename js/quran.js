@@ -709,7 +709,20 @@
     async verse(n, v, reciterId, onWord, opts = {}) {
       reciterId = keptOther(n, Q.verseReciter(reciterId)) || reciterId;
       await warm(n, Q.verseReciter(reciterId));
-      const clips = await verseClips(n, v, reciterId);
+      let clips = await verseClips(n, v, reciterId);
+      // a part of a long verse: [first word, last word], cut by the word timings (clips without them are left out)
+      if (opts.part) {
+        const [a, b] = opts.part;
+        const cut = clips.map(c => {
+          const sa = c.seg && c.seg.find(x => x.w === a), sb = c.seg && [...c.seg].reverse().find(x => x.w === b);
+          if (!sa || !sb) return null;
+          // a little air either side, but never into the word before or after
+          const before = c.seg.filter(x => x.w === a - 1).pop(), after = c.seg.find(x => x.w === b + 1);
+          const start = Math.max(sa.start - 60, before ? before.end : 0), end = Math.min(sb.end + 150, after ? after.start - 40 : Infinity);
+          return Object.assign({}, c, { start: Math.max(c.start || 0, start / 1000), end: end / 1000 });
+        }).filter(Boolean);
+        if (cut.length) { clips = cut; opts = Object.assign({}, opts, { flow: false, continuous: false, next: null }); }
+      }
       const rid = Q.verseReciter(reciterId);
       let whole = false;
       // verses back to back (or carrying on from them): the whole-surah recording, so there is no gap
@@ -727,6 +740,10 @@
       const p = play(clips, map && onWord ? (w, q) => onWord(w >= 0 && map[w] != null ? map[w] : w, q) : onWord, opts);
       if (opts.next && !whole) Q.audio.ahead(opts.next[0], opts.next[1], reciterId);   // one recording: nothing to load ahead
       return p;
+    },
+    /* has this verse word timings with this reciter (so a part of it can be played on its own)? */
+    async wordTimed(n, v, reciterId) {
+      try { const c = await verseClips(n, v, reciterId); return c.some(x => x.seg && x.seg.length > 1); } catch (e) { return false; }
     },
     /* the Bismillah (and any opening) at the start of the whole-surah recording; false if there is none */
     async intro(n, reciterId, onWord, opts = {}) {

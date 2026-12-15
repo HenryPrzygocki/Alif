@@ -1225,6 +1225,7 @@
       stopRun();
       if (rec && v !== st.v) rec.reset();
       if (v !== st.v || step === 'listen') st.heard = 0;
+      if (v !== st.v) st.part = null;
       st.v = v; st.step = step || 'listen'; st.touched = true;
       peek = new Set(); checked = false;
       if (st.step === 'recall' && !(st.level >= 1 && st.level <= 3)) st.level = 1;
@@ -1291,7 +1292,7 @@
           for (let v = from; v <= to; v++) {
             const pause = opts.gap && !kids;
             const nextV = v < to ? v + 1 : rep < (opts.times || 1) - 1 ? from : 0;
-            await Q.audio.verse(n, v, prefs().reciter, (w, p) => highlightWord(stage, v, w, p), { flow: !pause && !!nextV && nextV === v + 1, next: nextV ? [n, nextV] : null });
+            await Q.audio.verse(n, v, prefs().reciter, (w, p) => highlightWord(stage, v, w, p), opts.part ? { part: opts.part } : { flow: !pause && !!nextV && nextV === v + 1, next: nextV ? [n, nextV] : null });
             if (tok.stopped) return;
             if (pause) {
               const ms = Math.round(Q.audio.lastDuration() * 1000 / prefs().speed * 1.15 + 700);
@@ -1318,8 +1319,39 @@
       return null;
     }
 
+    /* a long verse in parts, split at its pause marks, the way a teacher splits Ayat al-Kursi:
+       [[first word, last word], …]; pieces under 4 words join the next. null for a verse under 20 words */
+    function partsOf(v) {
+      const words = doc.verses[v - 1].words;
+      if (words.length < 20) return null;
+      const parts = [];
+      let from = 0;
+      words.forEach((w, i) => { if (/[\u06D6-\u06DB]/.test(w) || i === words.length - 1) { parts.push([from, i]); from = i + 1; } });
+      const merged = [];
+      parts.forEach(pt => { const last = merged[merged.length - 1]; if (last && last[1] - last[0] + 1 < 4) last[1] = pt[1]; else merged.push(pt.slice()); });
+      const end = merged[merged.length - 1];
+      if (merged.length > 1 && end[1] - end[0] + 1 < 4) { merged.pop(); merged[merged.length - 1][1] = end[1]; }
+      return merged.length > 1 ? merged : null;
+    }
+    const timedParts = {};   // verse -> parts, once the reciter's word timings are known to be there
+    function partsRow(v) {
+      const parts = partsOf(v);
+      if (!parts) return null;
+      const box = h('div', { class: 'field parts-row' });
+      const draw1 = () => box.replaceChildren(h('span', { class: 'label' }, 'In parts'),
+        h('div', { class: 'seg' }, [['whole', 'Whole'], ...parts.map((pt, i) => [i, String(i + 1)])].map(([val, label]) =>
+          h('button', { type: 'button', 'aria-pressed': String(val === 'whole' ? st.part == null : st.part === val), title: val === 'whole' ? 'The whole verse' : `Part ${val + 1}: words ${parts[val][0] + 1}–${parts[val][1] + 1}`,
+            onclick: () => { stopRun(); st.part = val === 'whole' ? null : val; st.heard = 0; drawListen(); } }, label))),
+        h('span', { class: 'small muted' }, 'A long verse: learn it part by part, split at its pause marks.'));
+      if (timedParts[v]) draw1();
+      else Q.audio.wordTimed(n, v, prefs().reciter).then(ok => { if (ok) { timedParts[v] = parts; if (box.isConnected) draw1(); } });
+      return box;
+    }
+
     function drawListen() {
       const v = st.v, N = reps();
+      const parts = st.part != null ? partsOf(v) : null;
+      const part = parts && parts[st.part] ? parts[st.part] : null;
       const counter = h('div', { class: 'rep-count', 'aria-live': 'polite' });
       const drawCount = (k, playing) => counter.replaceChildren(
         h('span', { class: 'rep-dots', 'aria-hidden': 'true' }, Array.from({ length: Math.min(N, 20) }, (_, i) => h('i', { class: i < k ? 'done' : i === k && playing ? 'now' : '' }))),
@@ -1328,9 +1360,11 @@
       const turn = h('div', { class: 'your-turn-big', hidden: true }, h('span', null, 'Your turn: say it out loud'), h('i'));
       // phones: the count and the "your turn" cue sit in the sticky bar, so a long verse never hides them
       const phone = window.innerWidth <= 760;
+      const block = verseBlock(v, null, 'xl');
+      if (part) block.querySelectorAll('.qw[data-i]').forEach(el => { const i = Number(el.dataset.i); if (i < part[0] || i > part[1]) el.classList.add('off-part'); });
       stage.replaceChildren(
-        h('div', { class: 'eyebrow' }, `Verse ${v} of ${count}`),
-        verseBlock(v, null, 'xl'),
+        h('div', { class: 'eyebrow' }, `Verse ${v} of ${count}` + (part ? ` · part ${st.part + 1} of ${parts.length}` : '')),
+        block,
         phone ? null : turn, phone ? null : counter);
       const kids = !!reciter().repeats;
       const done = st.heard >= N;
@@ -1343,7 +1377,7 @@
         if (startAt === 0) st.heard = 0;
         playing(listenBtn);
         playVerses(v, v, {
-          times: N - startAt, gap: true,
+          times: N - startAt, gap: true, part,
           onRep: k => drawCount(startAt + k, true),
           onRepDone: k => { st.heard = startAt + k; drawCount(st.heard, true); },
           onDone: () => { drawCount(st.heard, false); drawListen(); },
@@ -1352,7 +1386,7 @@
       const onceBtn = h('button', { class: 'btn', type: 'button', onclick: () => {
         if (run) { stopRun(); drawListen(); return; }
         playing(onceBtn);
-        playVerses(v, v, { onDone: () => drawListen() });
+        playVerses(v, v, { part, onDone: () => drawListen() });
       } }, 'Play once');
       const nextBtn = h('button', { class: 'btn primary lg', type: 'button', onclick: () => go(v, 'recall') }, 'Next: from memory →');
       const times = h('div', { class: 'field inline' }, h('span', { class: 'label' }, 'Times'),
@@ -1362,6 +1396,7 @@
         reciterNote(),
         done ? h('div', { class: 'row lmain' }, nextBtn, listenBtn) : h('div', { class: 'row lmain' }, listenBtn, onceBtn),
         times,
+        partsRow(v),
         recorderBlock(v),
         done ? null : h('div', { class: 'row', style: { justifyContent: 'flex-end' } },
           h('button', { class: 'btn ghost sm', type: 'button', onclick: () => go(v, 'recall') }, 'Skip to from memory →')));

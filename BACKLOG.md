@@ -16,8 +16,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-1. **Long verses in parts (the README's one open idea).** 2:255 has 50 words and 8 pause marks; Memorize repeats a long verse whole.
-   Done when: in Memorize, a verse of 20+ words with pause marks offers parts split at them; repeating a part plays from its first word to its last only; shorter verses unchanged.
+(none)
 
 ## Needs the owner
 
@@ -71,3 +70,4 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 - 2026-12-15 · ٱسۡمُ reads "ismu" (ism joins ibn, imra' among the nouns whose hamzat al-waṣl is read with i): Words level 6 and Iqra 5:22 ("ismu llāh"); "ismu" accepted, "usmu" rejected; no verse reading changed; tools/check.js has the case and fails without the fix.
 - 2026-12-15 · Quran search: a leading an-/as- is tried both as the article and as the name's own letters, a name one letter away follows the exact matches, and Al-Insan answers to "dahr". Checked: anbiya, ankaboot, anfaal, saff (As-Saffat, As-Saf), dahr, aal imran, ashams all right first; 34 earlier queries unchanged.
 - 2026-12-15 · On an iPhone in a Safari tab, once something is learned or kept, Learn suggests adding Alif to the Home Screen (Safari clears a tab's data after a week away; Home Screen apps keep it), with Not now (30 days); kept surahs say they stay for good from the Home Screen. Checked in WebKit: iPhone Safari shows it, Not now holds over a reload; Home Screen app, laptop and Android show nothing.
+- 2026-12-15 · Long verses in parts: in Memorize → Listen, a verse of 20+ words with pause marks offers "In parts: Whole · 1 · 2 …" (split at the marks, pieces under 4 words joined); a part plays from its first word to its last only, the other words faded. Shown only where the reciter has word timings. Checked on 2:255 with Al-Ḥuṣarī: 8 parts; part 2 highlights words 6–10 only, part 5 words 25–31 only; the whole verse all 50; verses under 20 words unchanged.
