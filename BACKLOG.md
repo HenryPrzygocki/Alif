@@ -12,11 +12,16 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | (d) when something fails | 2026-12-15 06:59 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-15 07:23 UTC |
 | (f) what can go | 2026-12-15 07:25 UTC |
-| (g) new things worth most | 2026-12-15 04:55 UTC |
+| (g) new things worth most | 2026-12-15 07:28 UTC |
 
 ## Open
 
-(nothing; next review: angle g)
+1. **Links to one verse or a range** (only #surah-N opens a surah; #surah-2-255 shows Learn; a teacher cannot send "Al-Mulk 1–5" as a link).
+   Done when: #surah-2-255 opens Al-Baqarah at 255, marked; #surah-67-1-5 opens Al-Mulk with Verses 1–5; #surah-2-300 opens the surah and says it has 286 verses; #surah-N links still work.
+2. **A pace and finish date for the surah being memorized** (Learn shows dots per verse but not "about 3 verses a week · done around …"; the data is there: r.mem per verse, marked ones left out).
+   Done when: 6 Al-Mulk verses learned over 14 days show a pace and a date on Learn's card; under 2 learning days, nothing; one-tap marked surahs do not count.
+3. **A daily reminder through the phone's calendar** (no reminder of any kind; a static site cannot notify, but an .ics with a daily alarm, or a Google Calendar link, can).
+   Done when: Setup offers "Add to calendar" (.ics, daily, alert, link back) and a Google Calendar link at a chosen time, saved in prefs.
 
 ## Needs the owner
 
