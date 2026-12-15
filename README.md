@@ -8,7 +8,7 @@ Read, listen and memorize the Quran, even if you don't read Arabic yet: every wo
 
 | Page | What it does |
 |---|---|
-| **Learn** (home) | The surah you are memorizing, with a dot per verse and one button to carry on from the next verse. Below it, your surahs (the ones you know, ticked) and what to learn after: suggested path, shortest, most words you already know, or by topic. New here? It starts you on Al-Fātiḥah and explains the three steps. Finish a surah and the next one is a tap away |
+| **Learn** (home) | The surah you are memorizing, with a dot per verse and one button to carry on from the next verse; **⤓ Keep offline** under it keeps that surah's recitation on the phone in one tap (its size shown first), so Memorize plays with no signal. Below it, your surahs (the ones you know, ticked) and what to learn after: suggested path, shortest, most words you already know, or by topic. New here? It starts you on Al-Fātiḥah and explains the three steps. Finish a surah and the next one is a tap away |
 | **Quran** | All 114 surahs, to read and listen to. **Continue reading** where you stopped; at the end of a surah, go on to the next one (the player can carry on into it too). Surahs you have memorized are marked ✓ Memorized in the list, and **Hide memorized** takes them out |
 | **Text size** | Arabic and transliteration each have their own − / + (80% to 200%), above the verses on every surah page and in Setup. Kept for the whole site: both layouts, Memorize, Test and the Iqra pages |
 | **Loop what you learned** | Read → Options → Verses: “1–5 · what I’ve learned” plays only the verses you have learned so far; with “Start again” they loop, for listening on repeat while you memorize |
