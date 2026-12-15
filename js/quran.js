@@ -586,6 +586,7 @@
       delete recMem[wkey]; await warm(n, reciterId);
       bytes += got[1];
     }
+    Q.keepStorage();   // kept for offline: ask the browser to keep it
     return bytes;
   }
 

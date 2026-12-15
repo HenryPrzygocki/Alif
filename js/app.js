@@ -197,8 +197,7 @@
   setTimeout(() => (window.requestIdleCallback || setTimeout)(() => Q.loadLater().catch(() => {})), 1200);
   // once there is something to keep, ask the browser not to clear this site's storage when space runs low
   setTimeout(() => {
-    const ps = navigator.storage;
-    if (ps && ps.persist && ps.persisted && Q.store.learnedSomething()) ps.persisted().then(yes => yes || ps.persist()).catch(() => {});
+    if (Q.store.learnedSomething() || Object.keys(Q.storage.get('alif.offline', {}) || {}).length) Q.keepStorage();
   }, 3000);
   // offline: pages and surahs you opened before still load (sw.js; network first, so never out of date online)
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {

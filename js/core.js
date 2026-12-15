@@ -95,6 +95,12 @@
   Q.touch = !!(window.matchMedia && matchMedia('(hover: none)').matches);
   // an iPhone or iPad in a Safari tab, not the app added to the Home Screen: Safari clears what a site saved after
   // 7 days without a visit (Home Screen apps keep it)
+  /* ask the browser not to clear this site's storage when space runs low (progress, kept recitations); once granted, not again */
+  Q.keepStorage = () => {
+    const ps = navigator.storage;
+    if (!ps || !ps.persist || !ps.persisted) return Promise.resolve(false);
+    return ps.persisted().then(yes => yes || ps.persist()).catch(() => false);
+  };
   Q.iosTab = () => {
     const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const home = navigator.standalone === true || !!(window.matchMedia && matchMedia('(display-mode: standalone)').matches);
