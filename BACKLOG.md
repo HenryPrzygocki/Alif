@@ -10,13 +10,17 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | (b) wrong results | 2026-12-15 07:45 UTC |
 | (c) using it the owner's way, on the owner's screens | 2026-12-15 07:49 UTC |
 | (d) when something fails | 2026-12-15 07:53 UTC |
-| (e) are the texts, numbers and tests true | 2026-12-15 07:23 UTC |
+| (e) are the texts, numbers and tests true | 2026-12-15 10:14 UTC |
 | (f) what can go | 2026-12-15 07:25 UTC |
 | (g) new things worth most | 2026-12-15 07:28 UTC |
 
 ## Open
 
-(nothing; next review: angle c)
+From review 32, angle (e), 2026-12-15:
+
+2. **Nothing in the app makes a verse link**, though links are "for a teacher to send": the format is only in the README. Done when choosing 1–5 on Al-Mulk offers a share/copy of …/Alif/#surah-67-1-5, and opening it shows "1–5 · from the link".
+3. **A mistyped link blames the connection:** #surah-115 or #surah-0 says "Could not load this surah. The connection may be slow…" (a 404 really). Done when it says "There is no surah 115: the Quran has 114" with a way to the list.
+4. **Two Setup texts are untrue:** revision "after a few days, then a week, then a month" (really the next day, 3 days, a week, 2 weeks, a month, 2 months); "Recordings (yours and your teacher's)" though teacher recording is switched off. Done when both match the README.
 
 ## Needs the owner
 
@@ -24,6 +28,8 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Done
 
+- 2026-12-15 · A damaged save can no longer break Progress or Setup (where Restore and Reset are): a single entry of the wrong shape inside the tallies (a day of null, a session of null, an Iqra page of null…) is dropped instead of read. Checked: the review's 14 bad shapes open Learn, Progress, Setup, Practice, Quran and Al-Mulk with no error (day null and session null broke Progress and Setup before); the earlier 10 shapes still open Learn; check.js and the regression run pass.
+- 2026-12-15 · Review 32 (angle e): the Open note no longer names a next angle; the table alone decides.
 - 2026-12-15 · A damaged or hand-edited save no longer leaves the app blank: parts of the wrong shape become empty ones, and if a save still cannot be read the app starts fresh and keeps it aside under huruf.v1.unread. Checked: 10 kinds of bad data (quran.v null, iqra.log an object, the whole save null or [], …) all open Learn (2 were blank before); a backup with quran.v null restores its readable parts; saves from 8 old versions load with no errors.
 - 2026-12-15 · On phones the "54 days to Ramadan" link in the top bar is 44 px tall to tap (was 20 px), with nothing moving (header 54 px, heading at 107 px, as before). Checked in Chromium at iPhone 13 size.
 - 2026-12-15 · Two test screenshots (learn-span.png, surah-after-listen.png, 580 KB) committed by mistake with the verse links are removed, and .gitignore now keeps screenshots, recordings and .ics files at the top level out. Checked: git ls-files '*.png' outside img/ prints nothing; a new test-shot.png in the root leaves git status clean of it.

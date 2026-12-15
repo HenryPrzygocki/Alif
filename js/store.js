@@ -52,6 +52,11 @@
     Object.keys(f).forEach(k => { if (isObj(f[k]) && !isObj(out[k])) out[k] = f[k]; else if (Array.isArray(f[k]) && !Array.isArray(out[k])) out[k] = f[k]; });
     out.settings = Object.assign(fresh().settings, saved.settings || {});
     out.practice = Object.assign(fresh().practice, saved.practice || {});
+    // and so does a single entry of the wrong shape inside the tallies (a day of null, a session of null)
+    ['letters', 'modes', 'days'].forEach(k => Object.keys(out[k]).forEach(id => { if (!isObj(out[k][id])) delete out[k][id]; }));
+    ['ml', 'syl'].forEach(k => Object.keys(out[k]).forEach(id => { if (!Array.isArray(out[k][id])) delete out[k][id]; }));
+    Object.keys(out.conf).forEach(id => { if (typeof out.conf[id] !== 'number') delete out.conf[id]; });
+    out.sessions = out.sessions.filter(isObj);
     // keyboard keys in answers ("ʿAyn · g") read like sounds to a beginner: off once for everyone, on again in Settings
     if (/^i-/.test(out.practice.mode) && out.settings.iqraBook === 0) out.practice.mode = 'sounds';   // no Iqra book: letters
     if (!out.practice.keysOff1) { out.practice.showKeys = false; out.practice.keysOff1 = true; }
@@ -74,6 +79,7 @@
     // words missed on Iqra pages, to practise until read right twice in a row: ar -> { t: reading, ok: right in a row }
     const fix = Object.assign({}, objOr(si.fix));
     if (!isObj(si.fix)) fullLog.forEach(x => (Array.isArray(x.miss) ? x.miss : []).filter(Array.isArray).forEach(([ar, t]) => { if (ar && !/\s/.test(ar)) fix[ar] = { t, ok: 0 }; }));
+    [pages, fix].forEach(m => Object.keys(m).forEach(k => { if (!isObj(m[k])) delete m[k]; }));
     out.iqra = { log: fullLog.slice(-300), pages, fix };
     // before line-by-line memorizing, a verse only counted after two spaced reviews; count what you already learned
     if (!out.quran.memV1) { Object.values(out.quran.v).forEach(r => { if (!r.mem) r.mem = r.last || Date.now(); }); out.quran.memV1 = true; }
