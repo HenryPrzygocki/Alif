@@ -10,13 +10,13 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | (b) wrong results | 2026-12-15 06:16 UTC |
 | (c) using it the owner's way, on the owner's screens | 2026-12-15 06:40 UTC |
 | (d) when something fails | 2026-12-15 06:59 UTC |
-| (e) are the texts, numbers and tests true | 2026-12-15 04:44 UTC |
+| (e) are the texts, numbers and tests true | 2026-12-15 07:23 UTC |
 | (f) what can go | 2026-12-15 04:52 UTC |
 | (g) new things worth most | 2026-12-15 04:55 UTC |
 
 ## Open
 
-(nothing; next review: angle e)
+(nothing; next review: angle f)
 
 ## Needs the owner
 
@@ -24,6 +24,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Done
 
+- 2026-12-15 · Review (e) found the texts, numbers and tests true (29 reciters, text sizes, word lengths and levels, keyboard a–z, offline sizes within "about", version stamps); one README line fixed: Revise comes back after 1, 3, 7, 14, 30 and 60 days, as js/store.js INTERVALS says.
 - 2026-12-15 · On a connection that hangs, the app opens from the last visit's copy after 3.5 s (only the very same file versions, so old and new never mix); the network's answer still updates the copy. Checked with a server that waits 40 s per answer: Learn shows after 3.5 s (was blank past 60 s); offline it opens in 67 ms as before; normal runs, offline pages and offline playback unchanged.
 - 2026-12-15 · Setup lists the files an unfinished download left ("Unfinished download · 2.4 MB (Keep offline again carries on from it)") with Remove, and counts them in the total. Checked: Al-Ikhlas kept (3 files), then Al-Mulk cut off after 4 s (20 files): Setup shows both rows; Remove leaves the 3 files of Al-Ikhlas and nothing else.
 - 2026-12-15 · A download that stalls gives up: a file sending nothing for 20 s fails the keep with "Could not download the recitation. Try again later." and the button comes back; each size check gives up after 5 s. Checked with one Al-Mulk verse file never answering: toast and button after 22 s (26 s when the stalled file is also a size sample; was stuck past 90 s); the next tap carried on from the 4–5 files stored and finished in 6 s.
