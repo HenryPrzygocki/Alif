@@ -8,7 +8,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 |---|---|
 | (a) asked for, got only in part | 2026-12-15 11:26 UTC |
 | (b) wrong results | 2026-12-15 11:18 UTC |
-| (c) using it the owner's way, on the owner's screens | 2026-12-15 07:49 UTC |
+| (c) using it the owner's way, on the owner's screens | 2026-12-15 11:39 UTC |
 | (d) when something fails | 2026-12-15 07:53 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-15 10:14 UTC |
 | (f) what can go | 2026-12-15 10:34 UTC |
@@ -25,6 +25,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Done
 
+- 2026-12-15 · Review 37 (angle c) found nothing to list: at iPhone 13 size, a first visit, Start memorizing (Listen and repeat ×3, three From memory rounds), Continue, Listen to verse 1, Keep offline from Learn and memorizing offline after a reload, and Al-Mulk's Read page all worked with no page errors. Not covered: Revise, Progress, Setup, the Alphabet and Iqra screens, the laptop layout.
 - 2026-12-15 · Learn uses the surah pages' Uthmanic Hafs font for its greeting and surah names (none ends in ي), so a first visit to Learn and then a surah fetches one Hafs font, not two (85 KB less); the Alphabet pages and Progress (the letter grid) keep the letters copy. Checked at iPhone 13 size: Learn, then Al-Fātiḥah fetch only uthmanic-hafs.woff2; Letters then adds uthmanic-hafs-letters.woff2 and uses it; Learn looks the same.
 - 2026-12-15 · Learn's "Up next" card has "⤓ Keep offline · X MB" too, so the next surah can be started with no signal. Checked at iPhone 13 size: Al-Fātiḥah marked known → Up next Al-Ikhlas offers "Keep offline · 0.2 MB"; kept; offline after a reload, Start memorizing opens Al-Ikhlas and Listen and repeat plays from the kept copy (it said "You are offline" before).
 - 2026-12-15 · Review 35 (angle b) found one wrong result, fixed: on Iqra pages that teach vowel length (book 2 from page 14, books 3 and 4), Type accepted a short vowel typed long (قِبَلَ as "qibaala"; 210–225 of 249 short-only words), though the page says "Short stays short" and Pick counts it wrong; and the hint for such a slip pointed one syllable too far. Checked: "qibaala" is now a length slip at "ba", "kala" for كَالَ still one at "kā"; 770 generated items on every length page, en and pt: no right reading refused, no short typed long accepted; a new tools/check.js line (3,799 cases) fails on the old code and passes now.
