@@ -7,7 +7,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | Angle | Last used |
 |---|---|
 | (a) asked for, got only in part | 2026-12-15 11:26 UTC |
-| (b) wrong results | 2026-12-15 11:18 UTC |
+| (b) wrong results | 2026-12-15 13:08 UTC |
 | (c) using it the owner's way, on the owner's screens | 2026-12-15 11:39 UTC |
 | (d) when something fails | 2026-12-15 11:45 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-15 12:14 UTC |
@@ -16,7 +16,10 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-(nothing open)
+From review 42, angle (b), 2026-12-15:
+
+1. **What does it mean? can mark a right answer wrong**: wrong choices are kept out only when equal to the right one after brackets go, so "(to) the path" and "(The) path" are both offered for صِرَٰطَ (Al-Fātiḥah: 23% of rounds have such a pair; Al-Ikhlāṣ 35%, "and not" beside "Not"); meanings made only of bracket words ("[in it]", 292 in the Quran) are asked too. Done when 300 Al-Fātiḥah rounds never offer both paths, and no question or choice in Yā-Sīn is only a bracket word.
+2. **Space doesn't move on after an answer is clicked** in What does it mean? and What comes next?, though Next shows "Space": the clicked choice keeps focus and gets the key. Done when click-then-Space goes to question 2 in both.
 
 ## Needs the owner
 
