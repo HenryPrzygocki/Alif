@@ -219,7 +219,9 @@
     let t = Q.$('#toast');
     if (!t) { t = Q.h('div', { id: 'toast', role: 'status', 'aria-live': 'polite' }); document.body.append(t); }
     const hide = () => t.classList.remove('show');
-    t.replaceChildren(Q.h('span', null, msg), action ? Q.h('button', { type: 'button', class: 'toast-btn', onclick: () => { hide(); action.fn(); } }, action.label) : null);
+    // Undo tapped on another page than the one it came from: redraw the page on screen, so it shows the undone state
+    const at = location.hash;
+    t.replaceChildren(Q.h('span', null, msg), action ? Q.h('button', { type: 'button', class: 'toast-btn', onclick: () => { hide(); action.fn(); if (location.hash !== at && Q.render) Q.render(); } }, action.label) : null);
     t.classList.toggle('has-action', !!action);
     t.classList.add('show');
     clearTimeout(Q.toast._t);

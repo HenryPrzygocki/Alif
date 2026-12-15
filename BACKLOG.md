@@ -8,7 +8,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 |---|---|
 | (a) asked for, got only in part | 2026-12-15 13:23 UTC |
 | (b) wrong results | 2026-12-15 13:08 UTC |
-| (c) using it the owner's way, on the owner's screens | 2026-12-15 11:39 UTC |
+| (c) using it the owner's way, on the owner's screens | 2026-12-15 13:33 UTC |
 | (d) when something fails | 2026-12-15 11:45 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-15 12:14 UTC |
 | (f) what can go | 2026-12-15 12:26 UTC |
@@ -26,6 +26,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Done
 
+- 2026-12-15 · Review 44 (angle (c), ten pages at iPhone 13 size: no errors, nothing wider than the screen): Undo on "marked as memorized" tapped after you have moved to another page now redraws that page, so Learn no longer shows ✓ for a surah just un-marked. Checked with review 44's t3.js: mark Al-Ikhlāṣ, go to Learn, Undo → Learn shows "START HERE" at once, the same as after a reload (before: "1 by heart … ✓ Al-Ikhlas" until a reload); check.js, the regression run and 8 old versions pass.
 - 2026-12-15 · Review 43 (angle (a)): offline audio for the surah being memorized checked again and working (⤓ Keep offline on Learn, then offline Memorize plays the kept copy). The Pages failure email of 11:39 UTC was GitHub's server error, not the app (above, under Needs the owner). The main checkout's remote now points at the renamed repository (HenryPrzygocki/Alif), so `gh run list` works from it again and each deploy is checked after the push. README's Learn row names **⤓ Keep offline**. The two space questions below stay with you: they change what you hear and what code is kept.
 - 2026-12-15 · What does it mean? no longer offers two choices that mean the same: meanings are compared without case, bracketed words or a leading the / a / and / so / then, so "(to) the path" and "(The) path" (Al-Fātiḥah) or "And not" and "Not" (Al-Ikhlāṣ) can't both be offered; meanings that are only brackets ("[in it]") are neither asked nor offered. And in both choice tests Space now moves on after an answer is clicked (Next takes the focus). Checked: review 42's t3.js (60 Al-Fātiḥah rounds) finds no pair; Yā-Sīn has no bracket-only meaning; every surah still has at least 4 meanings; t6.js moves to question 2 on all four lines; check.js and the regression run pass.
 - 2026-12-15 · **Test → What does it mean?**, a fourth test: a word from the verses tested (what you have learned, or the whole surah) shown large, with four meanings from the same surah to pick from, never two that differ only in case or bracketed words ("(of) mankind" and "mankind"); a wrong pick marks the right one, the word is recited, and the verse is shown below for context; 10 words, one per meaning, last score on the card. Checked at iPhone 13 size: Al-Mulk with 1–5 learned asks only words of verses 1–5; Al-Ikhlāṣ, Al-Fātiḥah, An-Nās and Al-Baqarah give 4 different meanings every time; the word, the choices and Next fit on one screen; offline it works from the kept surah; keys 1–4 and Space work on a computer as in What comes next?; check.js, the regression run and 8 old versions pass.
