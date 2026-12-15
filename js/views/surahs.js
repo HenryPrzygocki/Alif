@@ -1718,6 +1718,19 @@
 
   /* ---------- recall: say it from memory (used by Test and Review) ---------- */
   let recallCleanup = null;
+  /* look-alike verses (mutashābihāt) in other surahs: data/similar.json, built by tools/build_similar.py */
+  let similarWait = null;
+  const similarOf = key => (similarWait || (similarWait = fetch(Q.asset('data/similar.json')).then(r => r.ok ? r.json() : {}).catch(() => (similarWait = null, {}))))
+    .then(d => (d && d[key]) || []);
+  function similarNote(key) {
+    const el = h('p', { class: 'small muted similar-note' });
+    similarOf(key).then(list => Q.quran.loadIndex().then(index => {
+      if (!list.length) return;
+      const name = k => { const [n, v] = k.split(':').map(Number); const m = index.find(x => x.n === n); return (m ? m.name : 'Surah ' + n) + ' ' + v; };
+      el.textContent = 'Looks like ' + list.map(name).join(', ') + ': take care not to slip into it.';
+    })).catch(() => {});
+    return el;
+  }
   function recallRun(keys, body, setRun, setLocalRun, onDone, onExit, opts = {}) {
     if (recallCleanup) recallCleanup();
     const queue = keys.slice();
@@ -1742,7 +1755,8 @@
       } }, 'Hint: first letter');
       const verseEl = h('div', { class: 'qverse big recall-verse', 'data-verse': v }, verseBadge(v, { tabindex: -1 }),
         h('div', { class: 'qverse-main' }, wordLine(doc, v, { size: 'lg', hide, onWord: (w) => { if (revealed) Q.audio.word(n, v, w, prefs().reciter).catch(audioProblem); } }),
-          revealed && prefs().trans ? h('p', { class: 'qtrans' }, Q.quran.translation(verse)) : null));
+          revealed && prefs().trans ? h('p', { class: 'qtrans' }, Q.quran.translation(verse)) : null,
+          revealed ? similarNote(key) : null));
       const grade = g => {
         stopRun();
         if (store().qStatus(key) !== 'new') store().qGrade(key, g);   // a test never marks a verse you have not learned yet

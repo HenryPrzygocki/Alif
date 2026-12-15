@@ -83,6 +83,7 @@ data/quran/         surah text, word meanings, EN/PT translations, mushaf pages 
 data/tajweed/       tajweed colours per word (tools/build_tajweed.py)
 data/timings/       verse timings in the breath between verses, for reciters cut from whole surahs (tools/snap_timings.py)
 data/words.json     practice words (tools/build_words.py)
+data/similar.json   look-alike verses in other surahs, shown in Revise (tools/build_similar.py)
 data/iqra.json      words for the Iqra pages of books 3-6 (tools/build_iqra.py)
 tools/check.js      checks the data and readings (run before releasing)
 ```
