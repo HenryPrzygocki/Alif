@@ -22,7 +22,7 @@ Read, listen and memorize the Quran, even if you don't read Arabic yet: every wo
 | **Alphabet → All letters** | All 28 letters + hamza by shape, with name, sound, pronunciation tip, forms, vowels and look-alikes |
 | **Alphabet → Keyboard** | Type Arabic with Latin keys on the [Lexilogos Quranic keyboard](https://www.lexilogos.com/keyboard/arabic_quranic.htm) layout. Every Latin letter types something Arabic |
 | **Progress** | Surahs by heart and in progress first, with how far you are through Juz ʿAmma, then streak, calendar (tap a day to see it; letters read and time listening and repeating both count) and alphabet stats |
-| **Setup** (gear) | Iqra book (or none), Ramadan countdown, revision reminders, font, theme, backup / restore |
+| **Setup** (gear) | Iqra book (or none), Ramadan countdown, a daily reminder in your phone’s calendar (an .ics file, or a Google Calendar link), revision reminders, font, theme, backup / restore |
 
 Progress and every setting are saved in the browser (`localStorage`), per device: nothing is sent anywhere. Use **Setup → Download backup** (on a phone, **Save backup**, through the share sheet) to move to another device. Setup also lists the recitations kept on this phone for offline use, with their size and Remove.
 

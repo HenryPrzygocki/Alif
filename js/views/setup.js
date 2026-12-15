@@ -76,6 +76,42 @@
       Q.toast('Progress erased', { label: 'Undo', fn: () => { Q.store.importJSON(before); Q.go('setup'); Q.toast('Back as it was'); } });
     } }, 'Reset all progress');
 
+    /* a daily reminder: the site cannot send notifications (no server), so the phone's calendar does it,
+       an event every day at the time you choose, with an alert and a link back here */
+    function dailyReminder() {
+      const time = h('input', { type: 'time', step: 60, class: 'input', value: Q.store.qPrefs().remindAt || '07:00', 'aria-label': 'Reminder time',
+        onchange: () => { if (time.value) Q.store.setQPref('remindAt', time.value); } });
+      const at = () => (time.value || '07:00').split(':').map(Number);
+      const pad = x => String(x).padStart(2, '0');
+      const stamp = (d, hh, mm) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(hh)}${pad(mm)}00`;
+      const link = location.href.split('#')[0] + '#today';
+      const title = 'Alif · a few verses today', about = 'Open Alif and carry on memorizing: ' + link;
+      const ics = () => {
+        const [hh, mm] = at(), d = Q.addDays(new Date(), 1), end = new Date(2000, 0, 1, hh, mm + 15);
+        const now = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+        return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Alif//Daily reminder//EN', 'BEGIN:VEVENT',
+          `UID:alif-daily-${Date.now()}@alif`, `DTSTAMP:${now}`, `DTSTART:${stamp(d, hh, mm)}`, `DTEND:${stamp(d, end.getHours(), end.getMinutes())}`,
+          'RRULE:FREQ=DAILY', `SUMMARY:${title}`, `DESCRIPTION:${about}`, `URL:${link}`,
+          'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${title}`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+      };
+      const addIcs = () => {
+        Q.store.setQPref('remindAt', time.value || '07:00');
+        const a = h('a', { href: URL.createObjectURL(new Blob([ics()], { type: 'text/calendar' })), download: 'alif-daily-reminder.ics' });
+        document.body.append(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      };
+      const google = () => {
+        const [hh, mm] = at(), d = Q.addDays(new Date(), 1), end = new Date(2000, 0, 1, hh, mm + 15);
+        return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(title)
+          + '&dates=' + stamp(d, hh, mm) + '/' + stamp(d, end.getHours(), end.getMinutes())
+          + '&recur=' + encodeURIComponent('RRULE:FREQ=DAILY') + '&details=' + encodeURIComponent(about);
+      };
+      const gBtn = h('a', { class: 'btn', href: google(), target: '_blank', rel: 'noopener', onclick: () => Q.store.setQPref('remindAt', time.value || '07:00') }, 'Google Calendar');
+      time.addEventListener('input', () => { gBtn.href = google(); });
+      return h('div', { class: 'field' }, h('span', { class: 'label' }, 'Daily reminder'),
+        h('div', { class: 'row' }, time, h('button', { class: 'btn', type: 'button', onclick: addIcs }, 'Add to calendar'), gBtn),
+        h('p', { class: 'small muted' }, 'A daily event in your phone’s calendar, with an alert and a link back here. On iPhone, Add to calendar opens Calendar; on Android, use Google Calendar.'));
+    }
     /* recitations kept for offline use: what they take, and Remove */
     function keptList() {
       const box = h('div', { class: 'stack kept-list', style: { gap: '6px' } });
@@ -115,6 +151,7 @@
           field('Daily goal', 'set-goal', goal, 'A letter read counts 1 (a row of 4 counts 4), a verse learned or revised counts 5, and a minute listening to and repeating a surah counts 15. 150 is about 10 minutes.'),
           h('div', { class: 'field' }, h('span', { class: 'label' }, 'Ramadan countdown'), countdown,
             h('p', { class: 'small muted' }, 'Days until Ramadan, at the top of the page and in the menu.')),
+          dailyReminder(),
           h('div', { class: 'field' }, h('span', { class: 'label' }, 'Revision reminders'), remind,
             h('p', { class: 'small muted' }, 'Off by default: nothing tells you to revise. On: suggests surahs to recite again after a few days, then a week, then a month.')),
           field('First day of fasting (optional)', 'set-ramadan', ram,

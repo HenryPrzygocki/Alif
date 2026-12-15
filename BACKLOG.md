@@ -16,8 +16,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-1. **A daily reminder through the phone's calendar** (no reminder of any kind; a static site cannot notify, but an .ics with a daily alarm, or a Google Calendar link, can).
-   Done when: Setup offers "Add to calendar" (.ics, daily, alert, link back) and a Google Calendar link at a chosen time, saved in prefs.
+(nothing; next review: angle a)
 
 ## Needs the owner
 
@@ -25,6 +24,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Done
 
+- 2026-12-15 · Setup offers a daily reminder through the phone's calendar (the site cannot notify): a time, "Add to calendar" (an .ics: one daily event, alert at the start, link back to Learn) and "Google Calendar" (the same as a link, for Android); the time is saved and goes into backups. Checked in WebKit at iPhone size: the .ics reads DTSTART 06:30 tomorrow, RRULE FREQ=DAILY, VALARM PT0M; the Google link carries the same; after a reload 06:30, and in the backup.
 - 2026-12-15 · Learn's "Memorizing now" card gives your pace and a finish date once you have learned verses on two days or more ("6 of 30 verses memorized · about 3 verses a week · at this pace, done around Feb 9"); verses ticked in one tap do not count, and a pace is taken over a week at least. Checked: 6 Al-Mulk verses over 14 days give 3 a week and Feb 9 (24 left); 3 verses on one day and 4 marked verses show no pace.
 - 2026-12-15 · Links to a verse or a range: #surah-2-255 opens Read at 255, marked and in view; #surah-67-1-5 opens Al-Mulk with "1–5 · from the link" chosen under Verses; a verse past the end says "Al-Baqarah has 286 verses". Checked in Chromium at phone size; Play from the 1–5 link went Bismillah, 1 … 5 and stopped at the end of verse 5 (118.9 s), back to verse 1; #surah-112 opens as before.
 - 2026-12-15 · Review (e) found the texts, numbers and tests true (29 reciters, text sizes, word lengths and levels, keyboard a–z, offline sizes within "about", version stamps); one README line fixed: Revise comes back after 1, 3, 7, 14, 30 and 60 days, as js/store.js INTERVALS says.
