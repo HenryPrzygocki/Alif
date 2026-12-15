@@ -213,6 +213,9 @@
     }
     timingMem[key] = d;
     if (hasSeg(d)) Q.storage.set(key, { t: Date.now(), d });
+    // no word times (no connection, the APIs not answering): not for the rest of the session, or every verse played
+    // alone would run on into the next one until a reload; for half a minute, so a hanging connection isn't waited on each verse
+    else setTimeout(() => { if (timingMem[key] === d) delete timingMem[key]; }, 30000);
     return d;
   }
   /* ---------- one recording for the whole surah, with verse timings ----------
