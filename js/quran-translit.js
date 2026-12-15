@@ -18,7 +18,7 @@
   // words whose hamzat al-waṣl starts with i although the third letter has ḍamma (the ū is the plural ending)
   const HELPER_I = new Set(['امشوا', 'اقضوا', 'امضوا', 'ابنوا', 'ابن', 'ابنت', 'امرؤ', 'امرا', 'اسم']);   // ism: ٱسۡمُ is ismu
 
-  const isMark = ch => /[ً-ٰٟۖ-ۭ]/.test(ch);
+  const isMark = Q.isMark;
 
   const CONS = {
     'ب': 'baa', 'ت': 'taa', 'ث': 'thaa', 'ج': 'jeem', 'ح': 'Haa', 'خ': 'khaa', 'د': 'daal', 'ذ': 'dhaal',
@@ -43,7 +43,8 @@
   // two letters that would read as one sound when written together (t+h is ث, r+h is خ in Portuguese…)
   const DIGRAPH = { en: /[tskdg]$/, pt: /[tdgcrnl]$/ };   // Portuguese nh and lh too (minha, filho)
   // letters that make a following "a" sound deep: written "o" in the Portuguese style
-  const HEAVY = new Set(['khaa', 'Saad', 'Daad', 'Taa', 'Zaa', 'ghayn', 'qaaf', 'raa']);
+  // the heavy letters, which darken the fatḥa after them (words.js reads the same set)
+  const HEAVY = Q.HEAVY = new Set(['khaa', 'Saad', 'Daad', 'Taa', 'Zaa', 'ghayn', 'qaaf', 'raa']);
 
   function units(word) {
     const out = [];

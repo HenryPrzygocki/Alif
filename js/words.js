@@ -27,7 +27,7 @@
     'ظ': 'Zaa', 'ع': 'ayn', 'غ': 'ghayn', 'ف': 'faa', 'ق': 'qaaf', 'ك': 'kaaf', 'ل': 'laam', 'م': 'meem',
     'ن': 'noon', 'ه': 'haa', 'و': 'waaw', 'ي': 'yaa', 'ى': 'yaa', 'ء': 'hamza', 'ؤ': 'hamza', 'ئ': 'hamza',
   };
-  const isMark = ch => /[ً-ٰٟۖ-ۭ]/.test(ch);
+  const isMark = Q.isMark;
 
   let list = null, loading = null;
   async function load() {
@@ -102,7 +102,7 @@
   // in Portuguese x is the sound of ش (xícara, peixe), so there x means sh, not kh (Setup teaches ش as "cha")
   const CONS_PT = Object.assign({}, CONS, { khaa: CONS.khaa.filter(x => x !== 'x'), sheen: [...CONS.sheen, 'x'] });
   const CONS_STRICT_PT = Object.assign({}, CONS_STRICT, { khaa: CONS_STRICT.khaa.filter(x => x !== 'x') });
-  const HEAVY = new Set(['khaa', 'Saad', 'Daad', 'Taa', 'Zaa', 'ghayn', 'qaaf', 'raa']);
+  const HEAVY = Q.HEAVY;   // defined in quran-translit.js
   const alt = arr => arr.length === 1 ? arr[0] : '(?:' + arr.join('|') + ')';
 
   /* strict: true for everything, or { cons, len, dbl } to be strict on spelling, vowel length, doubled letters */

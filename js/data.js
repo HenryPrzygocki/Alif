@@ -247,16 +247,6 @@
     { id: 'maddah', mark: M.maddah, name: 'Madda', key: '=~', sound: 'long', what: 'A wavy line. Stretch the sound longer than normal.' },
   ];
 
-  /* The six Iqra books (English edition). Each page's lesson is in js/iqra.js. */
-  Q.IQRA = [
-    { n: 1, title: 'Single letters with fatḥa' },
-    { n: 2, title: 'Joined letters and long ā' },
-    { n: 3, title: 'Kasra, ḍamma, long ī and ū' },
-    { n: 4, title: 'Tanwīn, sukūn and qalqala' },
-    { n: 5, title: 'Al-, stopping, shadda and ghunna' },
-    { n: 6, title: 'Nūn rules, pause signs and verses' },
-  ];
-
   /* Practice modes
      unit: 'letters' or 'words' · how: 'read' (say it aloud and mark yourself), 'pick' (choose the answer),
      'type' (type the reading) · kind: 'read' = you mark yourself, 'quiz' = the site checks it

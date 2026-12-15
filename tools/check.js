@@ -1,7 +1,7 @@
 /* Checks that the Quran data and the readings still hold. Run before tools/stamp.py:
      node tools/check.js
    One line per check; exits with 1 if any fails. Plain Node, no browser: the site's own
-   js/data.js, js/quran-translit.js and js/words.js are loaded with a stand-in for window. */
+   js/data.js, js/translit.js, js/quran-translit.js and js/words.js are loaded with a stand-in for window. */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
 const rd = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -9,7 +9,7 @@ const rd = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 globalThis.window = globalThis;
 globalThis.Q = { asset: p => p };
 globalThis.fetch = async p => ({ ok: true, json: async () => JSON.parse(rd(p)) });
-for (const f of ['js/data.js', 'js/quran-translit.js', 'js/words.js']) vm.runInThisContext(rd(f), { filename: f });
+for (const f of ['js/data.js', 'js/translit.js', 'js/quran-translit.js', 'js/words.js']) vm.runInThisContext(rd(f), { filename: f });
 
 let failed = 0;
 function check(name, problems) {
