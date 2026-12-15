@@ -43,6 +43,7 @@
   function audioProblem(e) {
     if (isStop(e)) return;
     if (e && e.name === 'NotAllowedError') Q.toast('Press play again to allow sound');
+    else if (e && e.code === 'word-offline') Q.toast('Single words need a connection; the verses are kept on this phone.');
     else Q.toast('Could not play the recitation. Check your connection.');
   }
 

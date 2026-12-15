@@ -16,8 +16,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-1. **Offline, tapping a word in a kept surah says "Check your connection"** (Q.audio.word tries Quran.com's single-word file, then the timings in localStorage; the kept record's word timings are not used: Muaiqly, Al-Fātiḥah 2, word 1 → audio-unavailable offline).
-   Done when: Al-Fātiḥah kept with Al-Ḥuṣarī, timings removed from localStorage, offline: a word of verse 2 plays; with Al-Muʿayqlī (no word timings) the message says single words need a connection, the verses are kept.
+(nothing; next review: angle c)
 
 ## Needs the owner
 
@@ -25,6 +24,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Done
 
+- 2026-12-15 · Offline, a tapped word in a kept surah plays, cut from the kept recording by its word timings (no single-word files kept, for space); a reciter without word timings says "Single words need a connection; the verses are kept on this phone." Checked offline after removing the timings from localStorage: Al-Ḥuṣarī, Al-Fātiḥah 2 word 1 plays from the kept copy and stops at 6.67 s, before the next word; Al-Muʿayqlī gives the new message.
 - 2026-12-15 · Memorize splits a long verse's stretches over 16 words in half (again if needed), so verses with few or no pause marks come in holdable parts. Checked over the whole Quran: verses of 20+ words with no parts 121 → 0, parts over 16 words 47 verses → 0, none under 4; 2:255 unchanged, 2:164 → 10/11/11/11 words, 62:2 → 10/11; on screen Al-Jumuʿah 2 shows parts 1, 2 and part 2 plays words 10–20 only.
 - 2026-12-15 · A surah only marked as known ("I already know this one") no longer shows "recited today" in Revise, and counts as never recited in the revise order. Checked: marking Al-Ikhlas shows "Memorized"; after one Revise run "Memorized · recited today"; an old save (marked, n 0, last now) shows "Memorized".
 - 2026-12-15 · Look-alike verses are ranked by words shared (closest first), and an identical verse says "Word for word the same as …". Checked: 59:1 → 61:1, 2:173 → 16:115, 95:6 → 84:25, 39:52 ↔ 30:37; As-Saff 1 shows "Word for word the same as Al-Hashr 1; also like Al-Jumu'ah 1, Al-Hadid 1"; tools/check.js asserts 59:1 → 61:1 and 95:6 → 84:25.

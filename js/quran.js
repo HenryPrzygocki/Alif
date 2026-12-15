@@ -811,6 +811,18 @@
       const t = await timings(n, r.id);
       const s = t && t[v] && t[v].seg && t[v].seg.find(x => x.w === qw);
       if (s && t[v].url) clips.push({ src: t[v].url, start: Math.max(0, s.start - 40) / 1000, end: (s.end + 60) / 1000 });
+      // kept for offline: the word cut from the kept recording by its timings (no single-word files are kept: space)
+      const rid = Q.verseReciter(reciterId), kr = keptOther(n, rid) || rid;
+      const rec = await warm(n, kr), kv = rec && rec.verses && rec.verses[v];
+      const ks = kv && kv.seg && kv.seg.find(x => x.w === qw);
+      if (ks) {
+        const before = kv.seg.filter(x => x.w === qw - 1).pop(), after = kv.seg.find(x => x.w === qw + 1);
+        const kept = { src: kv.src, start: Math.max(0, ks.start - 40, before ? before.end : 0) / 1000, end: Math.min(ks.end + 60, after ? after.start - 20 : Infinity) / 1000 };
+        if (navigator.onLine === false) clips.unshift(kept); else clips.push(kept);
+      } else if (rec && navigator.onLine === false) {
+        // the verses are kept, but this reciter has no word timings to cut a single word from
+        const e = new Error('word-needs-connection'); e.code = 'word-offline'; throw e;
+      }
       return play(clips);
     },
     /* a whole surah from one file (reciters without verse-by-verse audio); from = seconds to start at */
