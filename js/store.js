@@ -19,7 +19,6 @@
       },
       letters: {},     // id -> { n, w, last, hist }
       modes: {},       // mode -> { n, w }
-      ml: {},          // "mode:letter" -> [n, w]
       syl: {},         // "letter:vowel" -> [n, w]
       conf: {},        // "target>picked" -> count   (from Spot the letter)
       days: {},        // YYYY-MM-DD -> { n, w, ms, rounds, rMs, rUnits }
@@ -54,9 +53,10 @@
     out.practice = Object.assign(fresh().practice, saved.practice || {});
     // and so does a single entry of the wrong shape inside the tallies (a day of null, a session of null)
     ['letters', 'modes', 'days'].forEach(k => Object.keys(out[k]).forEach(id => { if (!isObj(out[k][id])) delete out[k][id]; }));
-    ['ml', 'syl'].forEach(k => Object.keys(out[k]).forEach(id => { if (!Array.isArray(out[k][id])) delete out[k][id]; }));
+    ['syl'].forEach(k => Object.keys(out[k]).forEach(id => { if (!Array.isArray(out[k][id])) delete out[k][id]; }));
     Object.keys(out.conf).forEach(id => { if (typeof out.conf[id] !== 'number') delete out.conf[id]; });
-    out.sessions = out.sessions.filter(isObj);
+    out.sessions = out.sessions.filter(isObj).slice(-20);
+    delete out.ml;   // per mode and letter: kept once, never read
     // keyboard keys in answers ("ʿAyn · g") read like sounds to a beginner: off once for everyone, on again in Settings
     if (/^i-/.test(out.practice.mode) && out.settings.iqraBook === 0) out.practice.mode = 'sounds';   // no Iqra book: letters
     if (!out.practice.keysOff1) { out.practice.showKeys = false; out.practice.keysOff1 = true; }
@@ -143,7 +143,6 @@
       units.forEach(u => {
         store._letter(u.letter, u.wrong);
         if (u.wrong && u.said && u.said !== u.letter) S.conf[u.letter + '>' + u.said] = (S.conf[u.letter + '>' + u.said] || 0) + 1;
-        store._bump(S.ml, mode + ':' + u.letter, u.wrong);
         if (u.vowel) store._bump(S.syl, u.letter + ':' + u.vowel, u.wrong);
         d.n++; if (u.wrong) d.w++;
       });
@@ -162,7 +161,6 @@
       const wrong = letterWrong || (vowel && vowel !== pickedVowel);
       const d = store._day();
       store._letter(target, letterWrong);
-      store._bump(S.ml, mode + ':' + target, wrong);
       if (vowel) store._bump(S.syl, target + ':' + vowel, wrong);
       const m = S.modes[mode] || (S.modes[mode] = { n: 0, w: 0 });
       m.n++; if (wrong) m.w++;
@@ -177,7 +175,7 @@
     recordSession(sess) {
       if (!sess.n) return;
       S.sessions.push(Object.assign({ t: Date.now() }, sess));
-      if (S.sessions.length > 400) S.sessions = S.sessions.slice(-400);
+      if (S.sessions.length > 20) S.sessions = S.sessions.slice(-20);   // Progress lists the last 8
       store.save();
     },
 
@@ -458,14 +456,6 @@
       });
       store.mixups(6, 2).forEach(p => { add(p.a, 'mixed up with ' + Q.L[p.b].name); add(p.b, 'mixed up with ' + Q.L[p.a].name); });
       return { ids: ids.length >= 2 ? ids : [], why };
-    },
-
-    confusions(n = 8) {
-      return Object.entries(S.conf)
-        .map(([k, c]) => { const [t, p] = k.split('>'); return { target: Q.L[t], picked: Q.L[p], count: c }; })
-        .filter(x => x.target && x.picked)
-        .sort((a, b) => b.count - a.count)
-        .slice(0, n);
     },
 
     /* ---------- data ---------- */

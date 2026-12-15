@@ -18,7 +18,6 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 From review 33, angle (f), 2026-12-15:
 
-3. **The save and backups carry data nothing reads**: S.ml written every round, read nowhere; sessions kept to 400, only the last 8 read; store.confusions() never called. Done when they are gone (ml cleaned once in merge), sessions capped near 20, an old save still opens Progress.
 5. **The microphone recorder is written twice** (Q.voice.recorder in voice.js and Q.recorder in surahs.js, with two timers). Done when Q.recorder uses Q.voice.recorder and both the pronunciation check and Record your recitation still record and play back.
 
 ## Needs the owner
@@ -27,6 +26,7 @@ From review 33, angle (f), 2026-12-15:
 
 ## Done
 
+- 2026-12-15 · The save and backups no longer carry data nothing reads: the per-mode-and-letter tally (ml) is no longer written and is dropped once from old saves; finished sessions are kept to the last 20 (Progress lists 8; was 400); the unused store.confusions() is gone. Checked: an old save with 400 sessions and 400 ml entries opens Progress with its 8 recent sessions and is written back at 2,169 characters (was 32,629); saves from 8 old versions load with no errors; the 10 bad saves still open; the regression run passes.
 - 2026-12-15 · The memorize guide's Revise line says the real steps ("the next day, then after 3 days, a week, 2 weeks, a month and 2 months", as Setup and store.js INTERVALS); the unused guideSeen flag is no longer saved, and dropped once from old saves. Checked: with reminders on, Al-Ikhlas → Memorize shows the new line, the guide folded; a save with guideSeen loses it; grep finds guideSeen only in that clean-up.
 - 2026-12-15 · The recording indicator is a pulsing 9×9 dot again (was a grey 40×9 bar): the switched-off letter recorder's buttons, which shared the name .rec-dot, are now .rec-cell. Checked in Chromium with a fake microphone on Al-Ikhlas "Record your recitation": 9×9, round, no border; the pronunciation check uses the same rule.
 - 2026-12-15 · Keeping a surah for Idrīs Abkar, Haytham ad-Dukhayn or Bandar Balīlah fetches only the opening seconds of Al-Fātiḥah for the Bismillah (108, 220 and 166 KB, was 644, 949 and 1,285 KB), kept under its own name so keeping Al-Fātiḥah itself still gets the whole file; a file another kept surah already holds is not counted again, so Setup's total is what is stored. Checked in Chromium: Abkar 112 + 113 → Setup 0.7 MB = the cached files (was 1.9 MB for 1.31 MB); offline the Bismillah plays to its end from the piece (Abkar 3.0 s, ad-Dukhayn 5.9 s, Balīlah 2.7 s); removing 112 keeps the piece for 113, removing 113 too leaves only Al-Fātiḥah's own file, no strays; Al-Ḥuṣarī unchanged. WebKit stores the same 108 KB piece (this Linux WebKit plays no MP3 at all, so playback was checked in Chromium only).
