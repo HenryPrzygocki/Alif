@@ -1722,12 +1722,44 @@
   let similarWait = null;
   const similarOf = key => (similarWait || (similarWait = fetch(Q.asset('data/similar.json')).then(r => r.ok ? r.json() : {}).catch(() => (similarWait = null, {}))))
     .then(d => (d && d[key]) || []);
+  // a word's letters only, the way tools/build_similar.py compares them
+  const bareAr = w => w.replace(/[^ء-غف-يٱ]/g, '').replace(/[ٱآأإ]/g, 'ا').replace(/ى/g, 'ي');
+  /* which words of b are also in a, in order (longest common run of words): a Set of b's indexes */
+  function sharedWords(a, b) {
+    const A = a.map(bareAr), B = b.map(bareAr), L = Array.from({ length: A.length + 1 }, () => new Array(B.length + 1).fill(0));
+    for (let i = A.length - 1; i >= 0; i--) for (let j = B.length - 1; j >= 0; j--) L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    const same = new Set();
+    for (let i = 0, j = 0; i < A.length && j < B.length;) { if (A[i] === B[j]) { same.add(j); i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++; }
+    return same;
+  }
+  /* the look-alike verse around the shared words, the words that differ marked; long shared stretches shortened to … */
+  function similarLine(mine, other) {
+    const same = sharedWords(mine, other);
+    const idx = [...same];
+    if (!idx.length) return null;
+    const from = Math.max(0, Math.min(...idx) - 2), to = Math.min(other.length - 1, Math.max(...idx) + 3);
+    const out = [];
+    if (from > 0) out.push('… ');
+    for (let j = from; j <= to; j++) {
+      // inside a long run of shared words, keep its first two and last two
+      const deep = j - 2 >= from && j + 2 <= to && [-2, -1, 0, 1, 2].every(d => same.has(j + d));
+      if (deep) { if (out[out.length - 1] !== '… ') out.push('… '); continue; }
+      out.push(same.has(j) ? h('span', null, other[j]) : h('mark', null, other[j]), ' ');
+    }
+    if (to < other.length - 1) out.push('…');
+    return h('p', { class: 'ar similar-ar', dir: 'rtl', lang: 'ar' }, out);
+  }
   function similarNote(key) {
-    const el = h('p', { class: 'small muted similar-note' });
-    similarOf(key).then(list => Q.quran.loadIndex().then(index => {
-      if (!list.length) return;
+    const el = h('div', { class: 'small muted similar-note' });
+    const [n0, v0] = key.split(':').map(Number);
+    similarOf(key).then(list => list.length && Q.quran.loadIndex().then(async index => {
       const name = k => { const [n, v] = k.split(':').map(Number); const m = index.find(x => x.n === n); return (m ? m.name : 'Surah ' + n) + ' ' + v; };
-      el.textContent = 'Looks like ' + list.map(name).join(', ') + ': take care not to slip into it.';
+      el.append(h('p', null, 'Looks like ' + list.map(name).join(', ') + ': take care not to slip into it.'));
+      // the first look-alike, with the words where the two verses part marked
+      const [n1, v1] = list[0].split(':').map(Number);
+      const [a, b] = await Promise.all([Q.quran.load(n0), Q.quran.load(n1)]);
+      const line = similarLine(a.verses[v0 - 1].words, b.verses[v1 - 1].words);
+      if (line) el.append(h('p', { class: 'similar-label' }, name(list[0]) + ', the words that differ marked:'), line);
     })).catch(() => {});
     return el;
   }

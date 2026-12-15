@@ -1479,3 +1479,6 @@ dialog.sheet::backdrop { background: rgba(10, 25, 20, .45); }
 .join-blocks .qverse, .join-blocks .qverse.big { grid-template-columns: 28px minmax(0, 1fr); gap: 8px; padding-inline: 4px; }
 .join-blocks .vbadge { transform: scale(.75); transform-origin: top left; }
 .similar-note:empty { display: none; }
+.similar-note p { margin: 4px 0 0; }
+.similar-note .similar-ar { font-size: 22px; line-height: 1.9; color: var(--ink-2); }
+.similar-note .similar-ar mark { background: var(--gold-soft); color: inherit; border-radius: 4px; padding: 0 3px; }
