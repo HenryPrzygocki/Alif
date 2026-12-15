@@ -16,9 +16,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-From review 45, angle (d), 2026-12-15 (odd backups and no network held up):
-
-1. **A saved progress that can't be read is wiped at the next save**, though store.js says it is kept aside: `Q.storage.get` swallows the JSON error and returns {}, so the catch that keeps it under `huruf.v1.unread` never runs. Case (review45/t1.js): mark Al-Ikhlāṣ, cut 5 characters off `huruf.v1`, reload → Learn empty, no `huruf.v1.unread`, and after one save the old progress is gone. Done when t1.js shows the damaged text kept under `huruf.v1.unread` across a save and a reload, and a normal save loads as before.
+(nothing open)
 
 ## Needs the owner
 
@@ -28,6 +26,7 @@ From review 45, angle (d), 2026-12-15 (odd backups and no network held up):
 
 ## Done
 
+- 2026-12-15 · Review 45 (angle (d); odd backups and no network held up): a saved progress that can't be read is now kept aside under `huruf.v1.unread`, as the code always meant, with a message ("Your saved progress could not be read. It is kept aside; a backup can be restored in Setup."), instead of being written over at the next save. Checked: review 45's t1.js keeps the damaged 938-character save; it is still there after a save and a reload; a normal save loads as before; the 10 odd saves of review 31, check.js, the regression run and 8 old versions pass.
 - 2026-12-15 · **Mishārī al-ʿAfāsī: a verse played on its own is only that verse** (you asked: "it always gets a bit of the aya before and after, even in other apps"). The cause is in Quran.com's data, which other apps use too: its cuts for him fall exactly where the next verse's first word begins, so each verse file ends with about a second of the breath and echo, and a verse cut from the whole-surah recording ran to the edge of the next verse's first word. Now, when a verse plays by itself (Memorize, a repeat, a pause after it, Test), it plays from 80 ms before its first word to 300 ms after its last, using the precise word times of his per-verse files (shifted onto the whole-surah recording when that is what plays, kept copies included); verses running straight into the next still play uncut, so nothing is lost between them. Checked in Chromium: 67:2 from its file now stops at 13.29 s (file 13.85 s, last word ends 12.98 s); cut from the whole surah it stops at 24.02 s instead of 24.69 s (67:3 begins at about 24.6 s); repeating it is trimmed the same; playing on into 67:3 is unchanged; check.js, the regression run, 8 old versions and offline playback pass. Other reciters are unchanged.
 - 2026-12-15 · Review 44 (angle (c), ten pages at iPhone 13 size: no errors, nothing wider than the screen): Undo on "marked as memorized" tapped after you have moved to another page now redraws that page, so Learn no longer shows ✓ for a surah just un-marked. Checked with review 44's t3.js: mark Al-Ikhlāṣ, go to Learn, Undo → Learn shows "START HERE" at once, the same as after a reload (before: "1 by heart … ✓ Al-Ikhlas" until a reload); check.js, the regression run and 8 old versions pass.
 - 2026-12-15 · Review 43 (angle (a)): offline audio for the surah being memorized checked again and working (⤓ Keep offline on Learn, then offline Memorize plays the kept copy). The Pages failure email of 11:39 UTC was GitHub's server error, not the app (above, under Needs the owner). The main checkout's remote now points at the renamed repository (HenryPrzygocki/Alif), so `gh run list` works from it again and each deploy is checked after the push. README's Learn row names **⤓ Keep offline**. The two space questions below stay with you: they change what you hear and what code is kept.

@@ -88,11 +88,13 @@
   }
 
   let S;
-  try { S = merge(fresh(), Q.storage.get(KEY, {}) || {}); }
+  // read here, not with Q.storage.get, which would turn a damaged save into {} and let the next save write over it
+  try { let text = null; try { text = localStorage.getItem(KEY); } catch (e) { /* storage blocked */ } S = merge(fresh(), (text ? JSON.parse(text) : {}) || {}); }
   catch (e) {
     // a save this version cannot read: start fresh, but keep it aside (not lost) under a spare key
     try { localStorage.setItem(KEY + '.unread', localStorage.getItem(KEY) || ''); } catch (e2) { /* full */ }
     S = merge(fresh(), {});
+    setTimeout(() => { if (Q.toast) Q.toast('Your saved progress could not be read. It is kept aside; a backup can be restored in Setup.'); }, 1200);
   }
   let saveTimer = null;
   // another tab may save too (on a phone, each link opened from a chat is a new tab): keep in step with it
