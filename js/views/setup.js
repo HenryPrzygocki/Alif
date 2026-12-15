@@ -175,7 +175,7 @@
         h('div', { class: 'row' }, exportBtn, h('button', { class: 'btn', type: 'button', onclick: () => fileIn.click() }, 'Restore from backup'), fileIn, resetBtn),
         lastBackup,
         keptList(),
-        h('p', { class: 'small muted' }, (() => { const v = Q.store.qTotals().learned, d = Object.keys(st.days).length, n = Q.store.totals().n; return `Saved here: ${v} ${v === 1 ? 'verse' : 'verses'} learned, ${d} ${d === 1 ? 'day' : 'days'} of practice, ${Q.fmtInt(n)} letters read.`; })())),
+        h('p', { class: 'small muted' }, (() => { const v = Q.store.qTotals().learned, d = Object.values(st.days).filter(Q.store.dayActive).length, n = Q.store.totals().n; return `Saved here: ${v} ${v === 1 ? 'verse' : 'verses'} you know, ${d} ${d === 1 ? 'day' : 'days'} of practice, ${Q.fmtInt(n)} letters read.`; })())),
       h('p', { class: 'small muted' }, 'Version ' + (Q.VERSION ? Q.VERSION.replace(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2}).*/, '$1-$2-$3 $4:$5 UTC') : 'local'),
         matchMedia('(hover: none)').matches ? '. If something looks out of date, close the tab and open the site again.' : '. If something looks out of date, press Ctrl+Shift+R (Cmd+Shift+R on a Mac) to reload everything.')));
     renderPreview();

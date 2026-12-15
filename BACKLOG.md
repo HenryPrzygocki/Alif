@@ -16,9 +16,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-From review 39, angle (e), 2026-12-15:
-
-4. **Setup's "Saved here" counts verses ticked in one tap as "learned", and every day in the save as a practice day** (even under a minute). Done when it says "verses you know" and counts only days that count toward the streak.
+(nothing)
 
 ## Needs the owner
 
@@ -27,6 +25,7 @@ From review 39, angle (e), 2026-12-15:
 
 ## Done
 
+- 2026-12-15 · Setup's "Saved here" agrees with Progress: "15 verses you know" (not "learned", which Learn keeps for verses learned there), and days of practice are the days that count toward the streak (a day with 20 s of listening no longer counts). Checked: three surahs marked known, a 20-second day and a 12-letter day → "Saved here: 15 verses you know, 1 day of practice, 12 letters read"; Progress says 15 verses you know.
 - 2026-12-15 · tools/check.js tests both directions of vowel length, each with its own line and count: a short vowel typed long is wrong (3,799 cases) and a long vowel typed short is wrong (3,662 cases, levels 1–4 as on Iqra 2–4), the reading as shown right; before, one line claimed both and ran only the first. Checked: both pass; with the length check made lenient, both fail (فِي "fi", إِنَّ "innaa").
 - 2026-12-15 · README names what the screen shows: memorized surahs are "✓ Memorized" in the list (not crossed off), **Hide memorized** (not "Hide learned surahs"), − and + beside ع and abc for the text sizes (not "A− / A+"), **Not memorized?** (not "… Remove it"). Checked: each name is found in js/views/surahs.js or js/core.js.
 - 2026-12-15 · Revise's "Listen to all my surahs", "Keep my surahs offline" and the player's "My surahs" take only surahs you know by heart (every verse, or marked), as Learn and Progress count them; one you are half-way through stays in the Recite list for its learned verses. Checked: Al-Ikhlas known and Al-Baqarah 1–3 learned → "Keep my surahs offline · about 0.2 MB" (was 92 MB) and no Listen to all (one surah); three known surahs still play 67 → 112 → 114 → 67; keeping and offline Revise still work.
