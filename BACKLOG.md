@@ -9,7 +9,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | (a) asked for, got only in part | 2026-12-15 11:26 UTC |
 | (b) wrong results | 2026-12-15 11:18 UTC |
 | (c) using it the owner's way, on the owner's screens | 2026-12-15 11:39 UTC |
-| (d) when something fails | 2026-12-15 07:53 UTC |
+| (d) when something fails | 2026-12-15 11:45 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-15 10:14 UTC |
 | (f) what can go | 2026-12-15 10:34 UTC |
 | (g) new things worth most | 2026-12-15 10:58 UTC |
@@ -25,6 +25,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Done
 
+- 2026-12-15 · Review 38 (angle d): on a connection that hangs, the 3.5 s wait came once per wave of files (page, then scripts, then the surah's text), so Learn took 7 s and a kept surah 10.6 s. Now, once one request has waited out its 3.5 s, the next ones for 45 s take the stored copy (the very same file version) after 0.15 s; any answer from the network ends this. Checked with every request hanging (review38/t6.js): Learn in 3.8 s (was 7.1), Al-Ikhlas kept in 0.6 s (was 10.6); normal runs, offline playback and check.js pass.
 - 2026-12-15 · Review 37 (angle c) found nothing to list: at iPhone 13 size, a first visit, Start memorizing (Listen and repeat ×3, three From memory rounds), Continue, Listen to verse 1, Keep offline from Learn and memorizing offline after a reload, and Al-Mulk's Read page all worked with no page errors. Not covered: Revise, Progress, Setup, the Alphabet and Iqra screens, the laptop layout.
 - 2026-12-15 · Learn uses the surah pages' Uthmanic Hafs font for its greeting and surah names (none ends in ي), so a first visit to Learn and then a surah fetches one Hafs font, not two (85 KB less); the Alphabet pages and Progress (the letter grid) keep the letters copy. Checked at iPhone 13 size: Learn, then Al-Fātiḥah fetch only uthmanic-hafs.woff2; Letters then adds uthmanic-hafs-letters.woff2 and uses it; Learn looks the same.
 - 2026-12-15 · Learn's "Up next" card has "⤓ Keep offline · X MB" too, so the next surah can be started with no signal. Checked at iPhone 13 size: Al-Fātiḥah marked known → Up next Al-Ikhlas offers "Keep offline · 0.2 MB"; kept; offline after a reload, Start memorizing opens Al-Ikhlas and Listen and repeat plays from the kept copy (it said "You are offline" before).

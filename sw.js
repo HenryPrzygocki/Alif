@@ -21,6 +21,9 @@ self.addEventListener('message', e => {
   })());
 });
 
+// once one request has waited out its 3.5 s, the connection is hanging: for a while the next ones (the page's
+// scripts, then the surah's text) take the stored copy at once instead of each waiting 3.5 s in turn
+let hangingUntil = 0;
 self.addEventListener('fetch', e => {
   const req = e.request;
   const url = new URL(req.url);
@@ -39,6 +42,7 @@ self.addEventListener('fetch', e => {
         await Promise.all(keys.filter(k => { const u = new URL(k.url); return u.pathname === url.pathname && u.search !== url.search; }).map(k => cache.delete(k)));
       })();
     }
+    hangingUntil = 0;   // an answer came: the connection works
     return res;
   });
   e.waitUntil(net.then(() => putting).catch(() => {}));
@@ -47,9 +51,10 @@ self.addEventListener('fetch', e => {
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     try {
-      const slow = new Promise(r => setTimeout(r, 3500, 'slow'));
+      const slow = new Promise(r => setTimeout(r, Date.now() < hangingUntil ? 150 : 3500, 'slow'));
       const first = await Promise.race([net, slow]);
       if (first !== 'slow') return first;
+      hangingUntil = Date.now() + 45000;
       // only the very same file (same ?v=): a page from the last visit never mixes with files of a newer version
       const same = await cache.match(req) || (navigate ? await home(cache) : null);
       return same || await net;
