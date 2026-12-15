@@ -300,6 +300,12 @@
       if (grade === 'again') d.qw = (d.qw || 0) + 1;
       store.save();
     },
+    /* verses missed in Revise and not yet steady again (stage under 3): most missed first */
+    qShaky() {
+      return Object.entries(S.quran.v).filter(([, r]) => r && r.miss > 0 && (r.s || 0) < 3)
+        .sort(([a, x], [b, y]) => y.miss - x.miss || (([p1, q1], [p2, q2]) => p1 - p2 || q1 - q2)(a.split(':').map(Number), b.split(':').map(Number)))
+        .map(([k, r]) => ({ key: k, miss: r.miss }));
+    },
     qDue(onDay = Q.dayKey()) {
       return Object.entries(S.quran.v).filter(([, r]) => r.due <= onDay).map(([k]) => k)
         .sort((a, b) => { const [x1, y1] = a.split(':').map(Number), [x2, y2] = b.split(':').map(Number); return x1 - x2 || y1 - y2; });

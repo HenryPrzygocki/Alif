@@ -1828,6 +1828,19 @@
             () => { session = null; render(index); }, { title: 'Revise · ' + meta.name, exitLabel: 'Stop', doneLabel: 'Done' });
         });
       };
+      // the verses that keep slipping: recite just those
+      const shaky = store().qShaky();
+      if (shaky.length) {
+        const nameOf = n => { const m = index.find(x => x.n === n); return m ? m.name : 'Surah ' + n; };
+        const shown = shaky.slice(0, 8);
+        body.append(h('div', { class: 'card stack shaky-card' },
+          h('div', { class: 'eyebrow' }, 'Verses that keep slipping'),
+          h('p', { class: 'small muted' }, shown.map(s => { const [n, v] = s.key.split(':'); return `${nameOf(Number(n))} ${v}` + (s.miss > 1 ? ` (missed ${s.miss}×)` : ''); }).join(' · ') + (shaky.length > shown.length ? ` · and ${shaky.length - shown.length} more` : '')),
+          h('div', null, h('button', { class: 'btn primary', type: 'button', onclick: () => {
+            session = recallRun(shaky.map(s => s.key), body, r => { run = r; }, () => {}, () => { session = null; },
+              () => { session = null; render(index); }, { title: 'Revise · verses that slip', exitLabel: 'Stop', doneLabel: 'Done' });
+          } }, shaky.length === 1 ? 'Recite this verse' : `Recite these ${shaky.length} verses`))));
+      }
       body.append(mine.length
         ? h('div', { class: 'card stack revise-list' }, mine.map(({ meta, sum, due: d }) => h('div', { class: 'revise-row' + (d ? ' due' : '') },
           h('span', { class: 'srow-name' }, h('b', null, meta.name),
