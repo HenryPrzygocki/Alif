@@ -1035,11 +1035,16 @@
       if (finished && !tok.stopped) nextSurah();
     }
     /* "When it ends: next surah": carry on into the next one, playing */
+    /* or "my surahs": the next one you have memorized, round to the first again */
     function nextSurah() {
-      if (prefs().loop !== 'next' || n >= 114) return;
-      Q.autoPlay = n + 1;
-      store().qSetLast({ n: n + 1, tab: 'listen' });
-      Q.go('surah-' + (n + 1));
+      const loop = prefs().loop;
+      let to = 0;
+      if (loop === 'next' && n < 114) to = n + 1;
+      if (loop === 'mine') { const mine = mySurahs(); to = mine.find(m => m > n) || mine[0] || 0; }
+      if (!to) return;
+      Q.autoPlay = to;
+      store().qSetLast({ n: to, tab: 'listen' });
+      Q.go('surah-' + to);
     }
     function stopRun() {
       if (run) { run.cancel(); run = null; setRun(null); }
@@ -1120,7 +1125,7 @@
           ...(learnedRange() ? [['learned', `${learnedRange()[0]}–${learnedRange()[1]} · what I’ve learned`]] : [])]) : null,
         opt('Each verse', 'repeat', [[1, '1×'], [2, '2×'], [3, '3×'], [5, '5×']]),
         opt('Pause for you to repeat', 'gap', [[false, 'Off'], [true, 'On']]),
-        opt('When it ends', 'loop', [[false, 'Stop'], [true, 'Start again'], ['next', 'Next surah']]),
+        opt('When it ends', 'loop', [[false, 'Stop'], [true, 'Start again'], ['next', 'Next surah'], ...(mySurahs().length > 1 || prefs().loop === 'mine' ? [['mine', 'My surahs']] : [])]),
         n !== 1 ? opt('Bismillah first', 'basmala', [[true, 'Yes'], [false, 'No']]) : null,
         h('div', { class: 'field' }, h('span', { class: 'label' }, 'Link'),
           h('button', { class: 'btn sm', type: 'button', onclick: sendLink }, 'Send a link'))));
@@ -1893,6 +1898,11 @@
     return { redraw: () => { if (i < queue.length) draw(); } };
   }
 
+  /* the surahs you have memorized verses of, in order: for "When it ends: my surahs" */
+  function mySurahs() {
+    return [...new Set(Object.entries(store().state.quran.v).filter(([, r]) => r.mem || r.s >= 3).map(([k]) => Number(k.split(':')[0])))].sort((a, b) => a - b);
+  }
+
   /* ---------------- review ---------------- */
   Q.views.review = function (root) {
     let alive = true;
@@ -1948,6 +1958,14 @@
           h('h2', null, 'Nothing to revise yet'),
           h('p', { class: 'muted' }, 'Surahs you memorize show up here, so you can recite them again now and then.'),
           h('a', { class: 'btn primary', href: '#surahs' }, 'Go to surahs'))));
+      if (mine.length > 1) body.append(h('div', { class: 'card stack listen-all' },
+        h('p', { class: 'small muted' }, `Hear the ${mine.length} surahs you know one after another, round and round, the way a teacher has you listen to your portion.`),
+        h('div', null, h('button', { class: 'btn', type: 'button', onclick: () => {
+          const first = mySurahs()[0];
+          if (!first) return;
+          store().setQPref('loop', 'mine');
+          Q.autoPlay = first; store().qSetLast({ n: first, tab: 'listen' }); Q.go('surah-' + first);
+        } }, '▶ Listen to all my surahs'))));
       const keepCard = keepMine(mine.map(x => x.meta));
       if (keepCard) body.append(keepCard);
       root.replaceChildren(h('div', { class: 'page quran-page' },
