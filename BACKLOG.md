@@ -16,10 +16,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-From review 42, angle (b), 2026-12-15:
-
-1. **What does it mean? can mark a right answer wrong**: wrong choices are kept out only when equal to the right one after brackets go, so "(to) the path" and "(The) path" are both offered for صِرَٰطَ (Al-Fātiḥah: 23% of rounds have such a pair; Al-Ikhlāṣ 35%, "and not" beside "Not"); meanings made only of bracket words ("[in it]", 292 in the Quran) are asked too. Done when 300 Al-Fātiḥah rounds never offer both paths, and no question or choice in Yā-Sīn is only a bracket word.
-2. **Space doesn't move on after an answer is clicked** in What does it mean? and What comes next?, though Next shows "Space": the clicked choice keeps focus and gets the key. Done when click-then-Space goes to question 2 in both.
+(nothing open)
 
 ## Needs the owner
 
@@ -28,6 +25,7 @@ From review 42, angle (b), 2026-12-15:
 
 ## Done
 
+- 2026-12-15 · What does it mean? no longer offers two choices that mean the same: meanings are compared without case, bracketed words or a leading the / a / and / so / then, so "(to) the path" and "(The) path" (Al-Fātiḥah) or "And not" and "Not" (Al-Ikhlāṣ) can't both be offered; meanings that are only brackets ("[in it]") are neither asked nor offered. And in both choice tests Space now moves on after an answer is clicked (Next takes the focus). Checked: review 42's t3.js (60 Al-Fātiḥah rounds) finds no pair; Yā-Sīn has no bracket-only meaning; every surah still has at least 4 meanings; t6.js moves to question 2 on all four lines; check.js and the regression run pass.
 - 2026-12-15 · **Test → What does it mean?**, a fourth test: a word from the verses tested (what you have learned, or the whole surah) shown large, with four meanings from the same surah to pick from, never two that differ only in case or bracketed words ("(of) mankind" and "mankind"); a wrong pick marks the right one, the word is recited, and the verse is shown below for context; 10 words, one per meaning, last score on the card. Checked at iPhone 13 size: Al-Mulk with 1–5 learned asks only words of verses 1–5; Al-Ikhlāṣ, Al-Fātiḥah, An-Nās and Al-Baqarah give 4 different meanings every time; the word, the choices and Next fit on one screen; offline it works from the kept surah; keys 1–4 and Space work on a computer as in What comes next?; check.js, the regression run and 8 old versions pass.
 - 2026-12-15 · **Meaning after each verse: English** in Read's player options: after each verse (after its last repeat), the Saheeh International translation the page shows is read aloud (Ibrahim Walk, EveryAyah), streamed and never kept, so it takes no space; with no connection or a missing file it is skipped and the next verse plays. EveryAyah has no Portuguese reading. Checked at iPhone 13 size in Chromium: on, Al-Mulk plays Bismillah, 67:1, the English 067001.mp3, then 67:2 ("Verse 1 of 30 · meaning" shown meanwhile); off, it plays as before from the whole-surah recording; the English blocked, 67:2 follows at once; check.js, the regression run, 8 old versions and offline playback pass.
 - 2026-12-15 · The letters font (Alphabet, Iqra pages) is cut to the Arabic block: 87 → 70 KB, built by tools/make_letters_font.py. The single-file version review 40 asked for was not done: the final ي shape takes part in about 20 contextual lookups (the letters before it change shape), so a stylistic set that dots it either loses those shapes or needs a default-on switch the surah pages would depend on, and how the iPhone's text engine handles that can't be checked here; the surah pages' font stays the untouched original. Checked: all 8,528 Arabic strings in the app's data and code draw pixel-identical with the old and new letters font in Chromium (the same test finds 195 of 214 batches different against the surah font); the Alphabet page loads it and shows the letters; check.js and the regression run pass.

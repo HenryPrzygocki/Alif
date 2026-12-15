@@ -1577,15 +1577,17 @@
     const partial = () => { const l = learnedVs().length; return l > 0 && l < count; };
     const vs = () => scope === 'learned' && partial() ? learnedVs() : doc.verses.map(v => v.n);
     const nextQs = () => { const set = new Set(vs()); return vs().filter(v => v < count && set.has(v + 1)); };
-    /* word meanings, compared without case or the bracketed words: "(of) mankind" is "mankind" */
-    const sameMeaning = m => { const t = String(m || '').toLowerCase().replace(/\([^)]*\)|\[[^\]]*\]/g, ' ').replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim(); return t || String(m || '').toLowerCase().trim(); };
+    /* word meanings, compared without case, the bracketed words or a leading "the", "and"…: "(of) mankind" is
+       "mankind", "(to) the path" is "(The) path", "and not" is "Not". '' for a meaning that is only brackets ("[in it]"): never asked */
+    const sameMeaning = m => String(m || '').toLowerCase().replace(/\([^)]*\)|\[[^\]]*\]/g, ' ').replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim()
+      .replace(/^((the|a|an|and|so|then) )+/, '');
     // one question per meaning, from the verses tested: [verse, word]
     const meaningQs = () => {
       const seen = new Set(), out = [];
       vs().forEach(v => doc.verses[v - 1].w.forEach((m, i) => { const k = sameMeaning(m); if (m && k && !seen.has(k)) { seen.add(k); out.push([v, i]); } }));
       return out;
     };
-    const surahMeanings = () => [...new Map(doc.verses.flatMap(x => x.w).filter(Boolean).map(m => [sameMeaning(m), m])).values()];
+    const surahMeanings = () => [...new Map(doc.verses.flatMap(x => x.w).filter(m => sameMeaning(m)).map(m => [sameMeaning(m), m])).values()];
 
     function menu() {
       stopRun();
@@ -1733,6 +1735,7 @@
             const nextRow = h('div', { class: 'row test-next' },
               h('button', { class: 'btn primary lg', type: 'button', onclick: () => { stopRun(); k++; k < order.length ? draw() : done(); } }, k + 1 < order.length ? 'Next' : 'See result', h('kbd', null, 'Space')));
             fb.after(nextRow);
+            nextRow.querySelector('button').focus({ preventScroll: true });
             nextRow.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
           } }, h('span', { class: 'idx' }, i + 1), h('span', { class: 'nopt-m' }, m));
           return btn;
@@ -1794,6 +1797,7 @@
             const nextRow = h('div', { class: 'row test-next' },
               h('button', { class: 'btn primary lg', type: 'button', onclick: () => { stopRun(); k++; k < order.length ? draw() : done(); } }, k + 1 < order.length ? 'Next' : 'See result', h('kbd', null, 'Space')));
             body.append(nextRow);
+            nextRow.querySelector('button').focus({ preventScroll: true });   // Space: on to the next one (the clicked choice would take it)
             nextRow.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
           } },
             h('span', { class: 'idx' }, i + 1),
