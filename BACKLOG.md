@@ -11,12 +11,17 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | (c) using it the owner's way, on the owner's screens | 2026-12-15 07:49 UTC |
 | (d) when something fails | 2026-12-15 07:53 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-15 10:14 UTC |
-| (f) what can go | 2026-12-15 07:25 UTC |
+| (f) what can go | 2026-12-15 10:34 UTC |
 | (g) new things worth most | 2026-12-15 07:28 UTC |
 
 ## Open
 
-(nothing)
+From review 33, angle (f), 2026-12-15:
+
+2. **The recording indicator is a grey 40×9 bar, not a dot**: css .rec-dot for the switched-off letter recorder (letters.js) leaks min-width and a border into the live one (surahs.js "Record your recitation" and the pronunciation check). Done when the dot measures 9×9, no border, in both.
+3. **The save and backups carry data nothing reads**: S.ml written every round, read nowhere; sessions kept to 400, only the last 8 read; store.confusions() never called. Done when they are gone (ml cleaned once in merge), sessions capped near 20, an old save still opens Progress.
+4. **guideSeen is saved but not read; the memorize guide's Revise line has the old wording** ("after a few days, a week, a month"). Done when grep guideSeen finds nothing and the guide matches Setup.
+5. **The microphone recorder is written twice** (Q.voice.recorder in voice.js and Q.recorder in surahs.js, with two timers). Done when Q.recorder uses Q.voice.recorder and both the pronunciation check and Record your recitation still record and play back.
 
 ## Needs the owner
 
@@ -24,6 +29,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Done
 
+- 2026-12-15 · Keeping a surah for Idrīs Abkar, Haytham ad-Dukhayn or Bandar Balīlah fetches only the opening seconds of Al-Fātiḥah for the Bismillah (108, 220 and 166 KB, was 644, 949 and 1,285 KB), kept under its own name so keeping Al-Fātiḥah itself still gets the whole file; a file another kept surah already holds is not counted again, so Setup's total is what is stored. Checked in Chromium: Abkar 112 + 113 → Setup 0.7 MB = the cached files (was 1.9 MB for 1.31 MB); offline the Bismillah plays to its end from the piece (Abkar 3.0 s, ad-Dukhayn 5.9 s, Balīlah 2.7 s); removing 112 keeps the piece for 113, removing 113 too leaves only Al-Fātiḥah's own file, no strays; Al-Ḥuṣarī unchanged. WebKit stores the same 108 KB piece (this Linux WebKit plays no MP3 at all, so playback was checked in Chromium only).
 - 2026-12-15 · **Send a link** under a surah's player options shares the verses chosen there (the phone's share sheet; copies where there is none): "Al-Mulk, verses 1–5" with …/#surah-67-1-5, or the whole surah as #surah-67. Checked in Chromium at phone size: with 1–5 from a link it shares #surah-67-1-5, with Whole surah #surah-67, without a share sheet the clipboard holds "Al-Mulk, verses 1–5: …#surah-67-1-5", and opening that link shows "1–5 · from the link".
 - 2026-12-15 · Two Setup texts made true: revision reminders now say "the next day, then after 3 days, a week, 2 weeks, a month and 2 months" (store.js INTERVALS; was "a few days, then a week, then a month"); Your data no longer mentions teacher recordings (switched off) and says the recitations kept offline also stay on the device, outside the backup. Checked on the Setup page at phone size.
 - 2026-12-15 · A mistyped link (#surah-115, #surah-0) says "There is no surah 115 · The Quran has 114 surahs. The link may have a typing mistake." with a button to All surahs, instead of blaming the connection; a bad link with a verse (#surah-115-2) no longer becomes the "last place" on Learn. Checked in Chromium at phone size: 115, 0 and 115-2 show the message, the button opens the list, #surah-112 and #surah-67-3 open as before.

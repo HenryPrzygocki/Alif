@@ -546,10 +546,20 @@
 
   /* keep a surah's recitation on this device, or let it go: Q.offline.keep(n, reciter, (done, total) => …) */
   const jobs = {};
+  /* how much of a file holds its first seconds: its share of the length, with room for the tags at its head */
+  async function partBytes(part) {
+    const ctl = window.AbortController ? new AbortController() : null, t = ctl && setTimeout(() => ctl.abort(), 5000);
+    let size = 0;
+    try { size = Number((await fetch(part.from, { method: 'HEAD', mode: 'cors', signal: ctl ? ctl.signal : undefined })).headers.get('content-length')) || 0; } catch (e) { /* unknown: the whole file */ } finally { clearTimeout(t); }
+    if (!size || !(part.dur > part.sec)) return 0;
+    return Math.min(size, Math.ceil(32768 + size * (part.sec / part.dur) * 1.1));
+  }
   /* fetch one file into the cache, counting its bytes as they arrive */
-  async function fetchInto(cache, u, job, tell) {
+  async function fetchInto(cache, u, job, tell, part) {
     const hit = await cache.match(u);
     if (hit) { const b = await hit.blob(); job.got += b.size; tell(); return b.size; }
+    // only the start of a file (the Bismillah at the head of Al-Fātiḥah): asked for as a range, and read no further
+    const want = part ? await partBytes(part) : 0;
     // a file that sends nothing for 20 s is given up on (a stalled connection), so the download fails and says so
     const ctl = window.AbortController ? new AbortController() : null;
     let idle = null;
@@ -558,13 +568,22 @@
     const parts = [], got0 = job.got;
     let res;
     try {
-      res = await fetch(u, { mode: 'cors', signal: ctl ? ctl.signal : undefined });
+      const opts = { mode: 'cors', signal: ctl ? ctl.signal : undefined };
+      const src = part ? part.from : u;
+      if (want) { try { res = await fetch(src, Object.assign({ headers: { Range: `bytes=0-${want - 1}` } }, opts)); } catch (e) { if (e && e.name === 'AbortError') throw e; } }
+      if (!res) res = await fetch(src, opts);
       if (!res.ok) throw new Error('HTTP ' + res.status);
       quiet();
+      let size = 0;
       if (res.body && res.body.getReader) {
         const rd = res.body.getReader();
-        for (;;) { const { done, value } = await rd.read(); if (done) break; quiet(); parts.push(value); job.got += value.length; tell(); }
-      } else { const b = await res.blob(); parts.push(b); job.got += b.size; tell(); }
+        for (;;) {
+          const { done, value } = await rd.read(); if (done) break; quiet();
+          const piece = want && size + value.length > want ? value.subarray(0, want - size) : value;
+          parts.push(piece); size += piece.length; job.got += piece.length; tell();
+          if (want && size >= want) { rd.cancel().catch(() => {}); break; }
+        }
+      } else { let b = await res.blob(); if (want && b.size > want) b = b.slice(0, want); parts.push(b); job.got += b.size; tell(); }
     } catch (e) { job.got = got0; tell(); throw e; }
     finally { clearTimeout(idle); }
     const blob = new Blob(parts, { type: res.headers.get('content-type') || 'audio/mpeg' });
@@ -579,8 +598,14 @@
     try { job.total = (await Q.offline.size(n, reciterId)).bytes; } catch (e) { job.total = 0; }
     tell();
     const cache = await caches.open(AUDIO_CACHE);
+    // a file another kept surah already holds (the Bismillah) is not fetched or counted again
+    const others = await Promise.all(Object.keys(kept()).filter(k => k !== key).map(k => { const [r, m] = k.split(':'); return warm(Number(m), r); }));
+    const shared = new Set(others.filter(Boolean).flatMap(x => x.urls));
     let bytes = 0;
-    for (const u of pl.urls) bytes += await fetchInto(cache, u, job, tell);
+    for (const u of pl.urls) {
+      if (shared.has(u) && await cache.match(u)) continue;
+      bytes += await fetchInto(cache, u, job, tell, pl.parts[u]);
+    }
     const rec = { n, rid, at: Date.now(), verses: pl.verses, ch: pl.ch, basmala: pl.basmala, urls: pl.urls };
     await cache.put(recUrl(n, rid), new Response(JSON.stringify(rec), { headers: { 'Content-Type': 'application/json' } }));
     const all = kept(); all[key] = { at: rec.at, bytes }; Q.storage.set('alif.offline', all);
@@ -631,11 +656,22 @@
         verses[v] = strip(c); urls.add(c.src);
       }
       let basmala = null;
-      if (n !== 1 && n !== 9) { const b0 = (await verseClips(1, 1, rid))[0]; if (b0) { basmala = strip(b0); urls.add(b0.src); } }
+      const parts = {};
+      if (n !== 1 && n !== 9) {
+        const b0 = (await verseClips(1, 1, rid))[0];
+        const ch1 = b0 && b0.end != null ? await chapterTimings(1, rid) : null;
+        if (ch1 && ch1.url === b0.src) {
+          // cut from the whole of Al-Fātiḥah: keep only its first seconds, under a name of its own
+          // (so keeping Al-Fātiḥah itself later still fetches the whole file)
+          const key = b0.src + (b0.src.includes('?') ? '&' : '?') + 'alif-part=bismillah';
+          parts[key] = { from: b0.src, sec: b0.end + 1, dur: Math.max(...Object.values(ch1.v).map(x => x.end || 0)) };
+          basmala = Object.assign(strip(b0), { src: key }); urls.add(key);
+        } else if (b0) { basmala = strip(b0); urls.add(b0.src); }
+      }
       // a reciter recorded as whole surahs only: Read plays his file (Memorize the verses above)
       const R = Q.RECITER[reciterId];
       const whole = R && R.chapter && reciterId !== rid ? R.chapter.map(x => x.replace('{n}', pad(n))) : null;
-      return { n, rid, reciterId, verses, ch, basmala, urls: [...urls], whole };
+      return { n, rid, reciterId, verses, ch, basmala, urls: [...urls], whole, parts };
     },
     /* the download's size before it starts (from the servers' Content-Length; many small files: estimated) */
     async size(n, reciterId) {
@@ -657,9 +693,9 @@
         const ok = pick.filter((v, i) => got[i] > 0);
         const perLetter = ok.length ? sum(got) / sum(ok.map(len)) : 0;
         const ownSrc = new Set(own.map(v => pl.verses[v].src));
-        bytes = perLetter * sum(own.map(len)) + sum(await Promise.all(pl.urls.filter(u => !ownSrc.has(u)).map(head)));
+        bytes = perLetter * sum(own.map(len)) + sum(await Promise.all(pl.urls.filter(u => !ownSrc.has(u)).map(u => (pl.parts[u] ? partBytes(pl.parts[u]) : head(u)))));
         estimated = true;
-      } else bytes = sum(await Promise.all(pl.urls.map(head)));
+      } else bytes = sum(await Promise.all(pl.urls.map(u => (pl.parts[u] ? partBytes(pl.parts[u]) : head(u)))));
       if (pl.whole) bytes += await head(pl.whole[0]);
       return { bytes: Math.round(bytes), estimated };
     },
