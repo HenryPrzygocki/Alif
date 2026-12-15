@@ -39,8 +39,16 @@
     const isQuiz = () => mode().kind === 'quiz';
     const isWords = () => mode().uses.includes('level');     // real words from the Quran (not the letter drills)
     let onlyWords = null;                                    // "practise the missed words"
-    let fixMode = false;                                     // Words: only the words missed on Iqra pages
+    let fixMode = !!Q.openFix && Q.store.fixList().length > 0;   // Words: only the words missed on Iqra pages (Learn's link opens it)
+    Q.openFix = false;
     const fixWords = () => store.fixList().map(ar => Q.words.wordOf(ar));
+    if (fixMode) onlyWords = fixWords();
+    // from an Iqra page: to Words, just the words to fix
+    function practiseFix() {
+      fixMode = true; onlyWords = fixWords();
+      if (mode().unit !== 'words') set('mode', Q.MODE_FOR.words.read, 'session');
+      else { renderModeBar(); startSession(); }
+    }
     // after an answer: what is left to fix; all done, back to the usual words, and say so
     function fixLeft() {
       if (!fixMode) return;
@@ -1144,7 +1152,8 @@
       actionsEl.replaceChildren(h('div', { class: 'hint' }, 'Saved to your performance card.'),
         h('div', { class: 'row' },
           h('button', { class: 'btn' + (fluent ? '' : ' primary lg'), type: 'button', onclick: () => startSession() }, 'Read it again'),
-          h('button', { class: 'btn' + (fluent ? ' primary lg' : ' ghost'), type: 'button', onclick: goNext }, nextLabel + ' →', fluent ? h('kbd', null, 'Space') : null)));
+          h('button', { class: 'btn' + (fluent ? ' primary lg' : ' ghost'), type: 'button', onclick: goNext }, nextLabel + ' →', fluent ? h('kbd', null, 'Space') : null),
+          store.fixList().length ? h('button', { class: 'btn ghost', type: 'button', onclick: practiseFix }, `Practise the words to fix (${store.fixList().length})`) : null));
     }
 
     function renderSummaryTop() {

@@ -179,7 +179,8 @@
     return {
       go: () => { Q.store.setPractice('mode', 'i-read'); },
       text: h('div', { class: 'stack', style: { gap: '2px' } },
-        h('b', null, `Iqra ${ls.book} · page ${ls.page}`), h('span', { class: 'small muted' }, `${ls.title}. Where your teacher left you`)),
+        h('b', null, `Iqra ${ls.book} · page ${ls.page}`), h('span', { class: 'small muted' }, `${ls.title}. Where your teacher left you`),
+        Q.store.fixList().length ? h('a', { class: 'small', href: '#practice', onclick: () => { Q.openFix = true; Q.store.setPractice('mode', 'w-read'); } }, `${Q.store.fixList().length} ${Q.store.fixList().length === 1 ? 'word' : 'words'} to fix →`) : null),
     };
   }
 })(window.Q = window.Q || {});
