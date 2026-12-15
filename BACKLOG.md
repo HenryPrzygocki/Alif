@@ -6,7 +6,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 | Angle | Last used |
 |---|---|
-| (a) asked for, got only in part | 2026-12-15 03:48 UTC |
+| (a) asked for, got only in part | 2026-12-15 06:28 UTC |
 | (b) wrong results | 2026-12-15 06:16 UTC |
 | (c) using it the owner's way, on the owner's screens | 2026-12-15 04:15 UTC |
 | (d) when something fails | 2026-12-15 04:25 UTC |
@@ -16,7 +16,8 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-(nothing; next review: angle a)
+1. **Offline, tapping a word in a kept surah says "Check your connection"** (Q.audio.word tries Quran.com's single-word file, then the timings in localStorage; the kept record's word timings are not used: Muaiqly, Al-Fātiḥah 2, word 1 → audio-unavailable offline).
+   Done when: Al-Fātiḥah kept with Al-Ḥuṣarī, timings removed from localStorage, offline: a word of verse 2 plays; with Al-Muʿayqlī (no word timings) the message says single words need a connection, the verses are kept.
 
 ## Needs the owner
 
