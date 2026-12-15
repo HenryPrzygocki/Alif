@@ -16,9 +16,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-From review 40, angle (f), 2026-12-15:
-
-1. **The same 88 KB Quran font ships twice for two glyphs** (uthmanic-hafs and uthmanic-hafs-letters differ only in the isolated yaa): Alphabet then surahs downloads 175 KB of font. Done when one file serves both, the dotted ي shown on the Alphabet pages through a stylistic set, and 67:1 looks the same.
+(nothing open)
 
 ## Needs the owner
 
@@ -27,6 +25,7 @@ From review 40, angle (f), 2026-12-15:
 
 ## Done
 
+- 2026-12-15 · The letters font (Alphabet, Iqra pages) is cut to the Arabic block: 87 → 70 KB, built by tools/make_letters_font.py. The single-file version review 40 asked for was not done: the final ي shape takes part in about 20 contextual lookups (the letters before it change shape), so a stylistic set that dots it either loses those shapes or needs a default-on switch the surah pages would depend on, and how the iPhone's text engine handles that can't be checked here; the surah pages' font stays the untouched original. Checked: all 8,528 Arabic strings in the app's data and code draw pixel-identical with the old and new letters font in Chromium (the same test finds 195 of 214 batches different against the surah font); the Alphabet page loads it and shows the letters; check.js and the regression run pass.
 - 2026-12-15 · The Portuguese translation is in its own files (data/quran/pt/N.json, fetched only when Português is chosen, and kept offline with the surah for Portuguese readers), so the surah files everyone downloads and keeps are 20% smaller (all 114: 4.21 → 3.36 MB; about a quarter less gzipped). tools/build_quran.py writes the same layout. Checked at iPhone 13 size: English Al-Mulk fetches no Portuguese; switching to Português fetches pt/67.json and shows "Bendito Aquele…" at once; kept in Portuguese, it shows Portuguese offline; a Portuguese file missing offline shows the English instead of nothing; 8 old versions, offline playback, check.js and the regression run pass.
 - 2026-12-15 · Setup's "Saved here" agrees with Progress: "15 verses you know" (not "learned", which Learn keeps for verses learned there), and days of practice are the days that count toward the streak (a day with 20 s of listening no longer counts). Checked: three surahs marked known, a 20-second day and a 12-letter day → "Saved here: 15 verses you know, 1 day of practice, 12 letters read"; Progress says 15 verses you know.
 - 2026-12-15 · tools/check.js tests both directions of vowel length, each with its own line and count: a short vowel typed long is wrong (3,799 cases) and a long vowel typed short is wrong (3,662 cases, levels 1–4 as on Iqra 2–4), the reading as shown right; before, one line claimed both and ran only the first. Checked: both pass; with the length check made lenient, both fail (فِي "fi", إِنَّ "innaa").
