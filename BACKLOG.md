@@ -18,7 +18,6 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 From review 39, angle (e), 2026-12-15:
 
-2. **README names four controls that are not on screen**: "crossed off the list", "Hide learned surahs" (it is "Hide memorized"), "A− / A+" (ع − + and abc − +), "Not memorized? Remove it" (it is "Not memorized?"). Done when each name in the README is found in the code.
 3. **A check.js line claims a test it does not run**: "…and a long one typed short (3799 cases)" tests only short typed long. Done when the reverse loop runs with its own count and fails if the length check is made lenient.
 4. **Setup's "Saved here" counts verses ticked in one tap as "learned", and every day in the save as a practice day** (even under a minute). Done when it says "verses you know" and counts only days that count toward the streak.
 
@@ -29,6 +28,7 @@ From review 39, angle (e), 2026-12-15:
 
 ## Done
 
+- 2026-12-15 · README names what the screen shows: memorized surahs are "✓ Memorized" in the list (not crossed off), **Hide memorized** (not "Hide learned surahs"), − and + beside ع and abc for the text sizes (not "A− / A+"), **Not memorized?** (not "… Remove it"). Checked: each name is found in js/views/surahs.js or js/core.js.
 - 2026-12-15 · Revise's "Listen to all my surahs", "Keep my surahs offline" and the player's "My surahs" take only surahs you know by heart (every verse, or marked), as Learn and Progress count them; one you are half-way through stays in the Recite list for its learned verses. Checked: Al-Ikhlas known and Al-Baqarah 1–3 learned → "Keep my surahs offline · about 0.2 MB" (was 92 MB) and no Listen to all (one surah); three known surahs still play 67 → 112 → 114 → 67; keeping and offline Revise still work.
 - 2026-12-15 · Review 38 (angle d): on a connection that hangs, the 3.5 s wait came once per wave of files (page, then scripts, then the surah's text), so Learn took 7 s and a kept surah 10.6 s. Now, once one request has waited out its 3.5 s, the next ones for 45 s take the stored copy (the very same file version) after 0.15 s; any answer from the network ends this. Checked with every request hanging (review38/t6.js): Learn in 3.8 s (was 7.1), Al-Ikhlas kept in 0.6 s (was 10.6); normal runs, offline playback and check.js pass.
 - 2026-12-15 · Review 37 (angle c) found nothing to list: at iPhone 13 size, a first visit, Start memorizing (Listen and repeat ×3, three From memory rounds), Continue, Listen to verse 1, Keep offline from Learn and memorizing offline after a reload, and Al-Mulk's Read page all worked with no page errors. Not covered: Revise, Progress, Setup, the Alphabet and Iqra screens, the laptop layout.
