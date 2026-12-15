@@ -147,10 +147,83 @@
     const teacherText = e => `Iqra ${e.b}, page ${e.p}: ` + (e.w
       ? `${e.w} to fix` + ((e.miss || []).length ? ' — ' + e.miss.map(([ar, t]) => `${ar} ${t}`).join(', ') : '')
       : 'fluent and correct');
-    async function sendToTeacher(e) {
+    async function sendToTeacher(e, rec) {
       const text = teacherText(e);
+      // with the recording of the page, when there is one and the phone can share files (WhatsApp, Mail…)
+      if (rec && rec.blob) {
+        const type = rec.blob.type || 'audio/webm';
+        const ext = /mp4|aac|m4a/.test(type) ? 'm4a' : /ogg/.test(type) ? 'ogg' : /mpeg/.test(type) ? 'mp3' : 'webm';
+        const file = typeof File === 'function' ? new File([rec.blob], `iqra-${e.b}-${e.p}.${ext}`, { type }) : null;
+        if (file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+          try { await navigator.share({ files: [file], text }); return; } catch (err) { if (err && err.name === 'AbortError') return; }
+        }
+      }
       try { if (navigator.share) { await navigator.share({ text }); return; } } catch (err) { if (err && err.name === 'AbortError') return; }
       try { await navigator.clipboard.writeText(text); Q.toast('Copied: paste it to your teacher'); } catch (err) { Q.toast(text); }
+    }
+    /* reading the page aloud into the microphone, to send to the teacher with how it went.
+       It belongs to the page, not to the screen: rows are drawn again as you go, the recording carries on. */
+    const canRecord = () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+    let pageRec = null;   // { key, state: 'rec' | 'ready', media, stream, chunks, blob, url, t0, tick, player, onDone }
+    const pageKey = () => session && session.iq ? session.iq.lesson.book + ':' + session.iq.lesson.page : '';
+    function dropPageRec() {
+      if (!pageRec) return;
+      clearInterval(pageRec.tick);
+      try { if (pageRec.media && pageRec.media.state === 'recording') { pageRec.media.onstop = null; pageRec.media.stop(); } } catch (e) { /* gone */ }
+      if (pageRec.stream) pageRec.stream.getTracks().forEach(t => t.stop());
+      if (pageRec.player) pageRec.player.pause();
+      if (pageRec.url) URL.revokeObjectURL(pageRec.url);
+      pageRec = null;
+    }
+    const stopPageRec = () => new Promise(res => {
+      if (!pageRec || pageRec.state !== 'rec') return res();
+      pageRec.onDone = res;
+      clearInterval(pageRec.tick);
+      try { pageRec.media.stop(); } catch (e) { res(); }
+    });
+    const refreshRec = () => document.querySelectorAll('.iq-rec').forEach(el => el.replaceWith(recBox()));
+    async function startPageRec() {
+      dropPageRec();
+      let stream;
+      try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+      catch (e) { Q.toast('Microphone not allowed. Check the browser’s site settings.'); return; }
+      const media = new MediaRecorder(stream);
+      const rec = pageRec = { key: pageKey(), state: 'rec', media, stream, chunks: [], t0: Date.now() };
+      media.ondataavailable = ev => { if (ev.data && ev.data.size) rec.chunks.push(ev.data); };
+      media.onstop = () => {
+        rec.blob = new Blob(rec.chunks, { type: media.mimeType || 'audio/webm' });
+        rec.url = URL.createObjectURL(rec.blob);
+        rec.state = 'ready';
+        stream.getTracks().forEach(t => t.stop());
+        if (rec.onDone) rec.onDone();
+        if (pageRec === rec) refreshRec();
+      };
+      media.start(1000);
+      // the time so far; it stops on its own after 5 minutes, if you forget
+      rec.tick = setInterval(() => {
+        const sec = Math.floor((Date.now() - rec.t0) / 1000);
+        document.querySelectorAll('.iq-rec .rec-time').forEach(el => { el.textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; });
+        if (sec >= 300) stopPageRec();
+      }, 250);
+      refreshRec();
+    }
+    function recBox() {
+      const box = h('div', { class: 'iq-rec' });
+      if (!canRecord() || !session || !session.iq) return box;
+      if (pageRec && pageRec.key !== pageKey()) dropPageRec();   // another page: that recording is not this one
+      if (pageRec && pageRec.state === 'rec') {
+        box.append(h('button', { class: 'btn danger sm rec-on', type: 'button', 'aria-label': 'Stop recording', onclick: () => stopPageRec() },
+          '■ Stop · ', h('span', { class: 'rec-time num' }, (sec => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`)(Math.floor((Date.now() - pageRec.t0) / 1000)))));
+      } else if (pageRec && pageRec.state === 'ready') {
+        box.append(
+          h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { const a = pageRec.player || (pageRec.player = new Audio(pageRec.url)); a.currentTime = 0; a.play().catch(() => {}); } }, '▶ Listen to yourself'),
+          h('button', { class: 'btn ghost sm', type: 'button', onclick: startPageRec }, '● Record again'),
+          h('span', { class: 'small muted' }, 'It goes with “Send to my teacher”'));
+      } else {
+        box.append(h('button', { class: 'btn ghost sm', type: 'button', onclick: startPageRec }, '● Record yourself reading'),
+          h('span', { class: 'small muted' }, 'to send to your teacher'));
+      }
+      return box;
     }
     function performanceCard(max = 8) {
       const log = ((store.state.iqra || {}).log || []).slice(-max).reverse();
@@ -754,7 +827,8 @@
       const head = h('div', { class: 'iq-head' },
         h('div', { class: 'iq-show', lang: 'ar', dir: 'rtl' }, ls.show),
         h('div', { class: 'iq-title' }, h('b', null, ls.title), h('span', { class: 'small muted' }, `Iqra ${ls.book} · page ${ls.page}`)),
-        ls.say ? h('p', { class: 'iq-say' }, Q.mixed(sayText(ls.say))) : null);
+        ls.say ? h('p', { class: 'iq-say' }, Q.mixed(sayText(ls.say))) : null,
+        recBox());
       const rows = pg.rows.map((items, r) => {
         const state = r < round.r ? 'done' : r === round.r ? 'now' : 'later';
         const el = h('div', { class: 'iq-row ' + state, 'data-row': r },
@@ -1019,6 +1093,7 @@
     /* The page is read: how it went, what to fix, and on to the next page (or the same one again) */
     function renderIqraSummary() {
       session.over = true;
+      if (pageRec && pageRec.state === 'rec') stopPageRec();   // the page is read: the recording ends here
       const ls = session.iq.lesson;
       const all = session.iq.rows.flat();
       const missed = session.iq.rows.flatMap((items, r) => items.filter((it, k) => session.iqWrong[r].has(k)));
@@ -1039,7 +1114,11 @@
           ? (ls.test ? (ls.book < 6 ? `Book ${ls.book} passed. Mā shāʾ Allāh! Go on to book ${ls.book + 1}.` : 'All six books done. Mā shāʾ Allāh! Now read juzʾ 1 and 2 with a teacher, and start learning tajwīd.') : 'Mā shāʾ Allāh. On to the next page.')
           : close ? 'Almost. Read the page again, slowly but correctly, then go on.' : 'Read the page again until it is fluent. Repeating is how it sticks.'),
         missed.length ? h('div', { class: 'missed' }, missed.slice(0, 12).map(it => h('span', { class: 'miss-chip word' }, h('span', { class: 'ar' }, it.ar), h('b', null, it.text)))) : null,
-        h('button', { class: 'btn ghost sm', type: 'button', onclick: () => sendToTeacher({ b: ls.book, p: ls.page, w: missed.length, miss: missed.slice(0, 12).map(it => [it.ar, it.text]) }) }, 'Send to my teacher'),
+        recBox(),
+        h('button', { class: 'btn ghost sm', type: 'button', onclick: async () => {
+          await stopPageRec();   // still recording: the page is read, so that is the recording
+          sendToTeacher({ b: ls.book, p: ls.page, w: missed.length, miss: missed.slice(0, 12).map(it => [it.ar, it.text]) }, pageRec && pageRec.key === pageKey() ? pageRec : null);
+        } }, 'Send to my teacher'),
         performanceCard(6)));
       actionsEl.replaceChildren(h('div', { class: 'hint' }, 'Saved to your performance card.'),
         h('div', { class: 'row' },
@@ -1324,6 +1403,7 @@
     return () => {
       Q.keepAwake(false);
       document.removeEventListener('keydown', onKey);
+      dropPageRec();   // leaving Practice: let the microphone go
       finishSession(false);
     };
   };

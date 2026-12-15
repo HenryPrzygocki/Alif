@@ -1463,3 +1463,4 @@ dialog.sheet::backdrop { background: rgba(10, 25, 20, .45); }
 .perf-miss .miss-chip.word .ar { font-size: 22px; line-height: 1.7; }
 .offline-line { margin-top: 6px; } .offline-line .btn.sm { padding-left: 0; }
 .offline-control { display: inline-flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.iq-rec { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; justify-content: center; margin-top: 6px; } .iq-rec:empty { display: none; }
