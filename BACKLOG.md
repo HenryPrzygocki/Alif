@@ -11,16 +11,16 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | (c) using it the owner's way, on the owner's screens | 2026-12-15 06:40 UTC |
 | (d) when something fails | 2026-12-15 06:59 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-15 07:23 UTC |
-| (f) what can go | 2026-12-15 04:52 UTC |
+| (f) what can go | 2026-12-15 07:25 UTC |
 | (g) new things worth most | 2026-12-15 04:55 UTC |
 
 ## Open
 
-(nothing; next review: angle f)
+(nothing; next review: angle g)
 
 ## Needs the owner
 
-(nothing)
+- **Remove the switched-off letter "Hear" / record-your-teacher code, or keep it for later?** It is off by design (js/voice.js: "SWITCHED OFF for now … no good recording of each letter yet") and nothing can turn it on, but about 7 KB and some 120 lines still ship with the Alphabet pages (letters.js recorder, practice.js "Hear" buttons, voice.js LETTER_AUDIO, the .rec-* styles). Removing it saves that space (git keeps the code); keeping it makes switching on easy once letter recordings exist. Your recitation recordings on surah pages are not affected either way.
 
 ## Done
 
