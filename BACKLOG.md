@@ -16,13 +16,10 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-1. **Learn's "Listen to verses 1–5" plays verses not learned.** With 67:1, 67:2 and 67:5 learned, Learn offers 1–5 and plays 3 and 4; the surah page says "1–2 · what I've learned". Learn takes first-to-last, the surah page the unbroken run.
-   Done when: in that state Learn shows "Listen to verses 1–2" and stops after verse 2 (one shared function).
-
-2. **ٱسۡمُ is read "usmu" and "ismu" is marked wrong** (ism missing from the nouns whose hamzat al-waṣl is read with i). Words level 6 and Iqra 5:22 show "usmu".
+1. **ٱسۡمُ is read "usmu" and "ismu" is marked wrong** (ism missing from the nouns whose hamzat al-waṣl is read with i). Words level 6 and Iqra 5:22 show "usmu".
    Done when: ٱسۡمُ reads "ismu" (en, pt), "ismu" accepted, "usmu" rejected; tools/check.js has the case.
 
-3. **Quran search misses some spellings:** anbiya, ankaboot, aal imran, ashams (no match); anfaal (Al-Anfal missing); saff (As-Saf missing); dahr (Al-Insan's other name). A leading an/as is stripped from the query as if it were the article.
+2. **Quran search misses some spellings:** anbiya, ankaboot, aal imran, ashams (no match); anfaal (Al-Anfal missing); saff (As-Saf missing); dahr (Al-Insan's other name). A leading an/as is stripped from the query as if it were the article.
    Done when: each puts the right surah first (saff: As-Saf with As-Saffat), the earlier queries unchanged.
 
 ## Needs the owner
@@ -73,3 +70,4 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 - 2026-12-14 · JetBrains Mono no longer loaded (31 KB): the small index numbers and key labels use the phone's own monospace font (ui-monospace). Checked: no request for it; page sizes on Practice, All letters, Keyboard, Quran and Progress identical at 320 and 390 px.
 - 2026-12-15 · An Iqra page can be recorded while you read it ("● Record yourself reading", up to 5 minutes, carries on row to row, stops when the page is done) and "Send to my teacher" shares the recording with the text (share sheet), the text alone where files cannot be shared. Checked with a fake microphone: recording through all 6 rows of 3:10, summary offers Listen / Record again, the share received iqra-3-10.webm with the text; letter Hear audio still off.
 - 2026-12-15 · Words practice has "To fix (N)": the single words missed on Iqra pages (kept with progress, also from earlier pages), practised until each is right twice in a row; then "All the Iqra words fixed". Checked: 3 marked on 3:10 → To fix (3), the round asks only those, two right each empties it; an old save gives To fix (1) (phrases left out); nothing missed, no chip; 8 old saves still load.
+- 2026-12-15 · Learn's "Listen to verses …" and the surah page's "what I've learned" use one function (the unbroken run from the first learned verse). Checked: 67:1, 2 and 5 learned → Learn offers 1–2 and playback stops at verse 2.

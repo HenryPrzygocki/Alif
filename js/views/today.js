@@ -112,10 +112,7 @@
       return h('div', { class: 'offline-line' }, Q.offlineControl(m.n, Q.store.qPrefs().reciter, { btnClass: 'btn ghost sm', label: '⤓ Keep offline' }));
     }
     /* the verses of a surah you have learned so far, to listen to them again */
-    function learnedSpan(m) {
-      const l = []; for (let k = 1; k <= m.verses; k++) if (Q.store.qStatus(m.n + ':' + k) !== 'new') l.push(k);
-      return l.length && l.length < m.verses ? [l[0], l[l.length - 1]] : null;
-    }
+    const learnedSpan = m => Q.store.qLearnedRun(m.n, m.verses);   // the same span the surah page offers
 
     /* nothing in progress: the next surah on the path, and for a first visit, how it works */
     function startHero(m, knownN, index) {

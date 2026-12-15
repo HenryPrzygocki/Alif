@@ -321,6 +321,16 @@
       return { learned: all.length, memorized: all.filter(r => r.mem || r.s >= 3).length, due: store.remindOn() ? store.qDue().length : 0 };
     },
 
+    /* the verses of a surah learned so far, to listen to or loop: the unbroken run from the first one
+       learned ([1, 2] when 1, 2 and 5 are learned: 3 and 4 are not yet); null if none, or all of them */
+    qLearnedRun(n, count) {
+      const l = [];
+      for (let v = 1; v <= count; v++) if (store.qStatus(n + ':' + v) !== 'new') l.push(v);
+      if (!l.length || l.length === count) return null;
+      let b = l[0];
+      while (l.includes(b + 1)) b++;
+      return [l[0], b];
+    },
     /* words missed on Iqra pages: added when a page is finished, gone after two right answers in a row */
     fixList() { return Object.keys((S.iqra && S.iqra.fix) || {}); },
     fixAdd(items) {

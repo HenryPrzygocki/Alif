@@ -946,13 +946,7 @@
     }
 
     /* "Verses: what I've learned": half-way through memorizing, play (and loop) only those */
-    function learnedRange() {
-      const l = doc.verses.filter(x => store().qStatus(x.key) !== 'new').map(x => x.n);
-      if (!l.length || l.length === count) return null;
-      let b = l[0];
-      while (l.includes(b + 1)) b++;   // the unbroken run from the first verse you learned
-      return [l[0], b];
-    }
+    const learnedRange = () => store().qLearnedRun(n, count);   // the same span Learn offers
     const range = () => (prefs().readRange === 'learned' && learnedRange()) || [1, count];
     // Play (not a tapped verse) starts inside the range: your place, or the range's first verse
     const startPos = () => { const [a, b] = range(); return pos < a || pos > b ? a : pos; };
