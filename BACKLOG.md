@@ -6,7 +6,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 | Angle | Last used |
 |---|---|
-| (a) asked for, got only in part | 2026-12-15 06:28 UTC |
+| (a) asked for, got only in part | 2026-12-15 07:48 UTC |
 | (b) wrong results | 2026-12-15 07:45 UTC |
 | (c) using it the owner's way, on the owner's screens | 2026-12-15 06:40 UTC |
 | (d) when something fails | 2026-12-15 06:59 UTC |
@@ -24,6 +24,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Done
 
+- 2026-12-15 · Two test screenshots (learn-span.png, surah-after-listen.png, 580 KB) committed by mistake with the verse links are removed, and .gitignore now keeps screenshots, recordings and .ics files at the top level out. Checked: git ls-files '*.png' outside img/ prints nothing; a new test-shot.png in the root leaves git status clean of it.
 - 2026-12-15 · Review (b) fixes: a reminder after 23:44 ended before it started (23:50 → DTEND 00:05 the same day), now the next day in the .ics and the Google link; a finish date in another year now shows the year. Checked: 23:50 → DTSTART 20261216T235000, DTEND 20261217T000500; 06:30 unchanged; Al-Baqarah 6 verses in 14 days → "done around Sep 29, 2028"; Al-Mulk → "Feb 9, 2027".
 - 2026-12-15 · Setup offers a daily reminder through the phone's calendar (the site cannot notify): a time, "Add to calendar" (an .ics: one daily event, alert at the start, link back to Learn) and "Google Calendar" (the same as a link, for Android); the time is saved and goes into backups. Checked in WebKit at iPhone size: the .ics reads DTSTART 06:30 tomorrow, RRULE FREQ=DAILY, VALARM PT0M; the Google link carries the same; after a reload 06:30, and in the backup.
 - 2026-12-15 · Learn's "Memorizing now" card gives your pace and a finish date once you have learned verses on two days or more ("6 of 30 verses memorized · about 3 verses a week · at this pace, done around Feb 9"); verses ticked in one tap do not count, and a pace is taken over a week at least. Checked: 6 Al-Mulk verses over 14 days give 3 a week and Feb 9 (24 left); 3 verses on one day and 4 marked verses show no pace.

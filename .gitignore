@@ -1,2 +1,7 @@
 __pycache__/
 ux2/
+# screenshots and recordings from test runs, never part of the site
+/*.png
+/*.jpg
+/*.webm
+/*.ics
