@@ -63,6 +63,7 @@
     },
     async has(key) { return (await Q.voice.keys()).has(key); },
     async save(key, blob) { await tx('readwrite', s => s.put(blob, key)); (await Q.voice.keys()).add(key); },
+    async get(key) { try { return (await tx('readonly', s => s.get(key))) || null; } catch (e) { return null; } },
     async remove(key) { await tx('readwrite', s => s.delete(key)); (await Q.voice.keys()).delete(key); },
     async play(key) {
       const blob = await tx('readonly', s => s.get(key));

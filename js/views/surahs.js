@@ -744,6 +744,7 @@
               nextLink(),
               Q.voice.canRecord ? [
                 hasKeep && !recording ? h('button', { class: 'btn sm', type: 'button', onclick: () => { Q.audio.stop(); Q.voice.play(keepKey); } }, '▶ Your recitation') : null,
+                hasKeep && !recording ? h('button', { class: 'btn sm ghost', type: 'button', onclick: async () => { Q.audio.stop(); Q.sendToTeacher(`${doc.name} (${n}), recited from memory`, await Q.voice.get(keepKey), `${Q.slug(doc.name)}-${n}`); } }, 'Send to my teacher') : null,
                 h('button', { class: 'btn sm' + (recording ? ' danger' : ' ghost'), type: 'button', onclick: toggleRecord },
                   recording ? [h('i', { class: 'rec-dot', 'aria-hidden': 'true' }), '■ Stop · ', h('span', { class: 'rec-time num' }, '0:00')] : hasKeep ? '● Record again' : '● Record your recitation')] : null))
           : h('div', { class: 'surah-progress' + (sum.mem + sum.learning ? '' : ' fresh') },
@@ -1530,7 +1531,7 @@
 
     function recorderBlock(v) {
       if (!rec) return null;
-      return rec.block(() => Q.audio.verse(n, v, prefs().reciter, (w, p) => highlightWord(stage, v, w, p)), 'verse ' + v, stopRun);
+      return rec.block(() => Q.audio.verse(n, v, prefs().reciter, (w, p) => highlightWord(stage, v, w, p)), { text: `${doc.name} ${n}:${v}, my recitation`, file: `${Q.slug(doc.name)}-${n}-${v}` }, stopRun);
     }
 
     function onKey(e) {
@@ -2104,7 +2105,7 @@
   /* ---------------- record yourself ---------------- */
   Q.recorder = function () {
     if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder)) return null;
-    let media = null, url = null, tick = null;
+    let media = null, url = null, tick = null, blob = null;
     const mine = new Audio();
     const playMine = () => new Promise(res => { if (!url) return res(); mine.src = url; mine.onended = res; mine.play().catch(res); });
     return {
@@ -2117,7 +2118,8 @@
               ? h('button', { class: 'btn danger rec-on', type: 'button', 'aria-label': 'Stop recording', onclick: stopRec }, h('i', { class: 'rec-dot', 'aria-hidden': 'true' }), '■ Stop · ', h('span', { class: 'rec-time num' }, '0:00'))
               : h('button', { class: 'btn', type: 'button', onclick: startRec }, url ? '● Record again' : '● Record yourself'),
             url && state !== 'rec' ? h('button', { class: 'btn', type: 'button', onclick: () => { stopOthers(); playMine(); } }, '▶ Mine') : null,
-            url && state !== 'rec' ? h('button', { class: 'btn', type: 'button', onclick: async () => { stopOthers(); try { await playReciter(); } catch (e) { if (!isStop(e)) audioProblem(e); return; } await playMine(); } }, '⇄ Reciter, then me') : null].filter(Boolean));
+            url && state !== 'rec' ? h('button', { class: 'btn', type: 'button', onclick: async () => { stopOthers(); try { await playReciter(); } catch (e) { if (!isStop(e)) audioProblem(e); return; } await playMine(); } }, '⇄ Reciter, then me') : null,
+            url && state !== 'rec' && label ? h('button', { class: 'btn ghost', type: 'button', onclick: () => { stopOthers(); Q.sendToTeacher(label.text, blob, label.file); } }, 'Send to my teacher') : null].filter(Boolean));
         };
         async function startRec() {
           stopOthers();
@@ -2139,14 +2141,14 @@
         async function stopRec() {
           clearInterval(tick);
           if (!media || !media.recording) return;
-          const blob = await media.stop(); media = null;
-          if (blob) { if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(blob); }
+          const got = await media.stop(); media = null;
+          if (got) { blob = got; if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(got); }
           draw(url ? 'ready' : 'idle');
         }
         draw(url ? 'ready' : 'idle');
         return wrap;
       },
-      reset() { mine.pause(); if (url) URL.revokeObjectURL(url); url = null; },
+      reset() { mine.pause(); if (url) URL.revokeObjectURL(url); url = null; blob = null; },
       dispose() {
         clearInterval(tick);
         if (media) { media.dispose(); media = null; }   // stops the microphone too

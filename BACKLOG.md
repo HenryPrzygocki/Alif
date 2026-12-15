@@ -16,9 +16,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-From review 48, angle (g), 2026-12-15 (after a look at Tarteel, Tasmi, Sadr, HeifzLoop, Al Mueen, Hifz Musaa'id, Quoranize, QuranEnc):
-
-1. **Send my recitation to my teacher from the surah pages.** The keepsake recitation and Memorize's "Record yourself" can only be played on the phone; the Iqra page already sends its recording through the share sheet (practice.js `sendToTeacher`). Done when "Send to my teacher" sits beside "▶ Your recitation" and "▶ Mine", sharing one audio file named for the surah (and verse) with a text, or the text alone where files can't be shared.
+Nothing open.
 
 ## Needs the owner
 
@@ -28,6 +26,7 @@ From review 48, angle (g), 2026-12-15 (after a look at Tarteel, Tasmi, Sadr, Hei
 
 ## Done
 
+- 2026-12-15 · **Send to my teacher from the surah pages**: beside "▶ Your recitation" (the keepsake of a surah you know) and beside "▶ Mine" after Memorize's "Record yourself", sharing the recording as one audio file named for the surah and verse (`al-mulk-67-1.webm`, `al-ikhlas-112.webm`) with a line of text; where a phone can't share files the text alone is shared, else copied. The Iqra page uses the same sharing (`Q.sendToTeacher`). Checked in Chromium at iPhone 13 size with a fake microphone and a stubbed share sheet: both share one file with "Al-Ikhlas (112), recited from memory" and "Al-Mulk 67:1, my recitation"; with files refused, the text alone; the Iqra performance card still sends "Iqra 2, page 5: 1 to fix — بَ ba"; check.js, the regression run and 8 old versions pass.
 - 2026-12-15 · **Meaning after each verse: Português**: the Helmi Nasr translation the page shows, read aloud per verse from QuranEnc (streamed, never kept); the option lists the translation you read first (Off / Português / English for Portuguese readers). Checked in Chromium at iPhone 13 size: Al-Mulk plays 67:1, portuguese_nasr/067001.mp3, then 67:2; English still plays Ibrahim Walk's 067001.mp3; with QuranEnc unreachable the meaning is skipped at once and 67:2 follows; QuranEnc answers for 1:1, 2:282, 9:129, 67:1 and 114:6. README names it in the credits.
 - 2026-12-15 · One definition each: the six Iqra books only in `Q.IQRA_BOOKS` (Setup reads it; `Q.IQRA` gone from data.js), the heavy letters only in quran-translit.js (`Q.HEAVY`, read by words.js), and the vowel-mark test only `Q.isMark` (both private copies gone; tools/check.js now loads translit.js too, as the page does). Checked: the transliteration of every practice word and all 114 surahs, in English and Portuguese, is byte-for-byte the same before and after; Setup still lists the six books and sets 30 pages for book 3; all 183 Iqra pages give the same rows; check.js, the regression run and 8 old versions pass.
 - 2026-12-15 · Iqra pages load only the data they draw from: book 1 (letters, pairs, names) none, book 2 (joined, long) only the word list, books 3–6 both, so a new user's first Alphabet page saves about 125 KB (444 KB raw) and book 1 works offline even before any data is cached. Checked: all 183 pages give the same rows as before (before/after compared); a fresh iPhone 13 profile requests nothing on Iqra 1 page 1, words.json on Iqra 2 pages 3 and 14, both on 3:1 and 6:28; iq4.js (770 items), check.js, the regression run and 8 old versions pass.

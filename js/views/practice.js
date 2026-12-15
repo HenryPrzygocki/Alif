@@ -169,20 +169,8 @@
     const teacherText = e => `Iqra ${e.b}, page ${e.p}: ` + (e.w
       ? `${e.w} to fix` + ((e.miss || []).length ? ' — ' + e.miss.map(([ar, t]) => `${ar} ${t}`).join(', ') : '')
       : 'fluent and correct');
-    async function sendToTeacher(e, rec) {
-      const text = teacherText(e);
-      // with the recording of the page, when there is one and the phone can share files (WhatsApp, Mail…)
-      if (rec && rec.blob) {
-        const type = rec.blob.type || 'audio/webm';
-        const ext = /mp4|aac|m4a/.test(type) ? 'm4a' : /ogg/.test(type) ? 'ogg' : /mpeg/.test(type) ? 'mp3' : 'webm';
-        const file = typeof File === 'function' ? new File([rec.blob], `iqra-${e.b}-${e.p}.${ext}`, { type }) : null;
-        if (file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
-          try { await navigator.share({ files: [file], text }); return; } catch (err) { if (err && err.name === 'AbortError') return; }
-        }
-      }
-      try { if (navigator.share) { await navigator.share({ text }); return; } } catch (err) { if (err && err.name === 'AbortError') return; }
-      try { await navigator.clipboard.writeText(text); Q.toast('Copied: paste it to your teacher'); } catch (err) { Q.toast(text); }
-    }
+    // with the recording of the page, when there is one and the phone can share files (WhatsApp, Mail…)
+    const sendToTeacher = (e, rec) => Q.sendToTeacher(teacherText(e), rec && rec.blob, `iqra-${e.b}-${e.p}`);
     /* reading the page aloud into the microphone, to send to the teacher with how it went.
        It belongs to the page, not to the screen: rows are drawn again as you go, the recording carries on. */
     const canRecord = () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
