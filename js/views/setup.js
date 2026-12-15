@@ -87,10 +87,10 @@
       const link = location.href.split('#')[0] + '#today';
       const title = 'Alif · a few verses today', about = 'Open Alif and carry on memorizing: ' + link;
       const ics = () => {
-        const [hh, mm] = at(), d = Q.addDays(new Date(), 1), end = new Date(2000, 0, 1, hh, mm + 15);
+        const [hh, mm] = at(), d = Q.addDays(new Date(), 1), end = new Date(d.getFullYear(), d.getMonth(), d.getDate(), hh, mm + 15);
         const now = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
         return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Alif//Daily reminder//EN', 'BEGIN:VEVENT',
-          `UID:alif-daily-${Date.now()}@alif`, `DTSTAMP:${now}`, `DTSTART:${stamp(d, hh, mm)}`, `DTEND:${stamp(d, end.getHours(), end.getMinutes())}`,
+          `UID:alif-daily-${Date.now()}@alif`, `DTSTAMP:${now}`, `DTSTART:${stamp(d, hh, mm)}`, `DTEND:${stamp(end, end.getHours(), end.getMinutes())}`,
           'RRULE:FREQ=DAILY', `SUMMARY:${title}`, `DESCRIPTION:${about}`, `URL:${link}`,
           'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${title}`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
       };
@@ -101,9 +101,9 @@
         setTimeout(() => URL.revokeObjectURL(a.href), 4000);
       };
       const google = () => {
-        const [hh, mm] = at(), d = Q.addDays(new Date(), 1), end = new Date(2000, 0, 1, hh, mm + 15);
+        const [hh, mm] = at(), d = Q.addDays(new Date(), 1), end = new Date(d.getFullYear(), d.getMonth(), d.getDate(), hh, mm + 15);
         return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(title)
-          + '&dates=' + stamp(d, hh, mm) + '/' + stamp(d, end.getHours(), end.getMinutes())
+          + '&dates=' + stamp(d, hh, mm) + '/' + stamp(end, end.getHours(), end.getMinutes())
           + '&recur=' + encodeURIComponent('RRULE:FREQ=DAILY') + '&details=' + encodeURIComponent(about);
       };
       const gBtn = h('a', { class: 'btn', href: google(), target: '_blank', rel: 'noopener', onclick: () => Q.store.setQPref('remindAt', time.value || '07:00') }, 'Google Calendar');

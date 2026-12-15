@@ -121,7 +121,7 @@
       if (!p) return '';
       const w = Math.round(p.perWeek);
       const rate = w >= 1 ? `about ${w} ${w === 1 ? 'verse' : 'verses'} a week` : `about one verse every ${Math.round(7 / p.perWeek)} days`;
-      return `${rate} · at this pace, done around ${Q.fmtDate(p.finish, { day: 'numeric', month: 'short' })}`;
+      return `${rate} · at this pace, done around ${Q.fmtDate(p.finish, p.finish.getFullYear() === new Date().getFullYear() ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' })}`;
     }
     /* the surah you are memorizing, on the phone for when there is no signal: one tap, or a tick once it is */
     function offlineLine(m) {
