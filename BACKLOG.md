@@ -9,14 +9,19 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | (a) asked for, got only in part | 2026-12-15 06:28 UTC |
 | (b) wrong results | 2026-12-15 06:16 UTC |
 | (c) using it the owner's way, on the owner's screens | 2026-12-15 06:40 UTC |
-| (d) when something fails | 2026-12-15 04:25 UTC |
+| (d) when something fails | 2026-12-15 06:59 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-15 04:44 UTC |
 | (f) what can go | 2026-12-15 04:52 UTC |
 | (g) new things worth most | 2026-12-15 04:55 UTC |
 
 ## Open
 
-(nothing; next review: angle d)
+1. **A download where one file never answers stays at "Downloading…" for good** (fetchInto and the size requests have no timeout and there is no Cancel: Al-Mulk with one stalled verse file reads "Downloading 0.7 of 4.6 MB…" after 60 s).
+   Done when: with a stalled file the toast and the Keep offline button come back within about 30 s, and the next tap carries on from the files already stored.
+2. **A failed or cut-off download leaves files that nothing shows or removes** (Al-Mulk cut after 4 s: 17 files, 2.5 MB in the audio cache, Setup lists nothing).
+   Done when: after a cut-off download Setup shows the unfinished download and Remove leaves 0 stray files; kept surahs keep theirs.
+3. **On a connection that hangs, the app opens to a blank screen** (sw.js waits for the network with no limit: 60 s blank with the server stalling; 59 ms with no connection at all).
+   Done when: with the server stalling, Learn shows within about 5 s from the cached copy; a normal online load still gets the newest files.
 
 ## Needs the owner
 
