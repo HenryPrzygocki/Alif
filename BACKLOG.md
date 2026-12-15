@@ -8,7 +8,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 |---|---|
 | (a) asked for, got only in part | 2026-12-15 03:48 UTC |
 | (b) wrong results | 2026-12-15 03:32 UTC |
-| (c) using it the owner's way, on the owner's screens | 2026-12-14 22:49 UTC |
+| (c) using it the owner's way, on the owner's screens | 2026-12-15 04:15 UTC |
 | (d) when something fails | 2026-12-14 23:10 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-14 23:21 UTC |
 | (f) what can go | 2026-12-14 23:29 UTC |
@@ -16,7 +16,20 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-(none)
+1. **Tapping the Quran search or the Iqra Book/Page pickers zooms the iPhone page** (iOS zooms into fields under 16 px: search 15 px, Iqra selects 14 px, Setup fields 15 px).
+   Done when: no visible input, select or textarea under 16 px on phones on Quran, Practice, Setup and the surah page.
+
+2. **Learn's "Back up" lands 3½ screens above the Save backup button.**
+   Done when: Back up on Learn saves the backup directly (the same share sheet as Setup) or lands with Save backup on screen.
+
+3. **Words missed on an Iqra page lead nowhere from the page.** "To fix" is only under Alphabet → Words.
+   Done when: a summary with missed single words offers "Practise these (N)", opening Words → To fix; Learn's Iqra card says "N words to fix" while any are left.
+
+4. **The Home Screen hint is near the bottom of Learn** (about 3 screens down).
+   Done when: in iPhone Safari with something learned, it appears right under the surah card; Not now still hides it.
+
+5. **In Join, only the first verse's cue is in view** (cues at y=231, 655, 1078 on a 664 px screen; big blank tiles).
+   Done when: joining Al-Mulk 4–6 at 390×664, all three cue words are above the action bar.
 
 ## Needs the owner
 
