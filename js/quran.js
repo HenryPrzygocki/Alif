@@ -661,8 +661,10 @@
       // one per verse (the same recitation twice); without them, each verse's own file
       const ch = await chapterTimings(n, rid);
       if (ch) urls.add(ch.url);
+      // a reciter whose verses are trimmed to their words keeps those precise word times too, for playing offline
+      const fine = Q.RECITER[rid] && Q.RECITER[rid].trimToWords ? await timings(n, rid).catch(() => null) : null;
       for (let v = 1; v <= doc.verses.length; v++) {
-        if (ch && ch.v[v]) { verses[v] = { src: ch.url, start: ch.v[v].start, end: ch.v[v].end, seg: ch.v[v].seg }; continue; }
+        if (ch && ch.v[v]) { verses[v] = { src: ch.url, start: ch.v[v].start, end: ch.v[v].end, seg: ch.v[v].seg }; if (fine && fine[v] && fine[v].seg) verses[v].fseg = fine[v].seg; continue; }
         const c = (await verseClips(n, v, rid))[0];
         if (!c) throw new Error('No recording for verse ' + v);
         verses[v] = strip(c); urls.add(c.src);
@@ -805,18 +807,23 @@
     return box;
   };
 
-  /* a verse clip from 80 ms before its first word to 300 ms after its last (word times in ms of the file); a clip
-     with no word times borrows them from the verse's own file, which is the same cut (EveryAyah's copy of Quran.com's) */
+  /* a verse clip from 30 ms before its first word to 120 ms after its last (word times in ms of the file). After his
+     last word each of his verse files keeps half a second of low sound, the edge of the next verse, so the margin is
+     short. A clip with no word times borrows them from the verse's own file (EveryAyah's copy is the same cut). */
   function tightClip(c, all, fileSeg) {
     const own = !c.start && c.end == null;
     let seg = c.seg || (own && ((all.find(x => x.seg && !x.start && x.end == null) || {}).seg || fileSeg));
     // cut from the whole surah: its word times there are coarse (each verse's last word runs on to the next verse),
-    // but the verse's own file starts where its first word does, so that file's precise times, shifted, fit it
-    if (!own && fileSeg && fileSeg.length && c.seg && c.seg.length) { const off = Math.min(...c.seg.map(x => x.start)); seg = fileSeg.map(x => ({ w: x.w, start: x.start + off, end: x.end + off })); }
+    // but the whole recording is the verse files joined end to end, so the verse's own file starts where this cut
+    // does, and that file's precise times, shifted by the cut's start, fit it
+    if (!own) {
+      if (!fileSeg || !fileSeg.length) return c;   // the coarse times alone would cut in the wrong place
+      const off = (c.start || 0) * 1000; seg = fileSeg.map(x => ({ w: x.w, start: x.start + off, end: x.end + off }));
+    }
     if (!seg || !seg.length) return c;
     const first = Math.min(...seg.map(x => x.start)), last = Math.max(...seg.map(x => x.end));
     if (!(last > first)) return c;
-    const start = Math.max(c.start || 0, (first - 80) / 1000), end = Math.min(c.end != null ? c.end : Infinity, (last + 300) / 1000);
+    const start = Math.max(c.start || 0, (first - 30) / 1000), end = Math.min(c.end != null ? c.end : Infinity, (last + 120) / 1000);
     return end > start ? Object.assign({}, c, { start, end, seg }) : c;
   }
 
@@ -859,8 +866,11 @@
       // into the breath and the edge of the verse after (and a cut from the whole surah caught a little of it). Played
       // on its own (not running straight into the next verse), it goes from just before its first word to just after its last.
       if (Q.RECITER[rid] && Q.RECITER[rid].trimToWords && !opts.part && !(opts.flow && opts.next && opts.next[1] !== v)) {
-        const t = await timings(n, rid).catch(() => null), fileSeg = t && t[v] && t[v].seg;
+        const t = await timings(n, rid).catch(() => null), fileSeg = (t && t[v] && t[v].seg) || (clips.find(c => c.fseg) || {}).fseg;
         clips = clips.map(c => tightClip(c, clips, fileSeg));
+        // its own file first: if the end is checked late (a locked phone checks a few times a second), all that
+        // can slip through is that file's own last breath, never the next verse of the whole recording
+        if (whole && clips.length > 1 && clips[1].seg && clips[1].end != null) { clips.push(clips.shift()); whole = false; }
       }
       // a few verses split words differently from Quran.com's timings: map its word numbers to ours
       const map = docs[n] && docs[n].verses[v - 1] && docs[n].verses[v - 1].qmap;
