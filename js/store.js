@@ -34,7 +34,7 @@
       list: [],        // surahs you are learning, most recent first
       v: {},           // "surah:verse" -> { s: stage 1-6, due: YYYY-MM-DD, n: reviews, miss: lapses, last }
       prefs: { text: 'translit', meaning: false, trans: true, reciter: 'husary', verseReciter: 'husary', speed: 1, repeat: 1, gap: false, loop: false, basmala: true, transLang: 'en', remind: false, arK: 1, trK: 1, tajweed: false, readRange: 'all',
-        reps: 3, join: 'prev', guideSeen: false },   // memorize: times to listen and repeat, join with the 2 verses before or all
+        reps: 3, join: 'prev' },   // memorize: times to listen and repeat, join with the 2 verses before or all
       done: {},        // surah -> { at } when you said "I've memorized this surah"
       last: null,      // { n, tab, verse }
     };
@@ -68,6 +68,7 @@
     if (!Array.isArray(out.quran.list)) out.quran.list = [];
     if (q.prefs && q.prefs.mushafScale && q.prefs.arK == null) out.quran.prefs.arK = q.prefs.mushafScale;
     if (out.quran.prefs.text === 'both') out.quran.prefs.text = 'translit';
+    delete out.quran.prefs.guideSeen;   // no longer used: the guide always starts folded
     // revision reminders are opt-in now: turn them off once for data saved before
     if (!out.quran.prefs.remindOptIn) { out.quran.prefs.remind = false; out.quran.prefs.remindOptIn = true; }
     out.quran.done = Object.assign({}, objOr(q.done));

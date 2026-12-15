@@ -1194,7 +1194,7 @@
      1 Listen and repeat (talqīn): the reciter says it, you say it back in the pause, 3–20 times
      2 Say it from memory: three rounds, more words hidden each time you get it right
      3 Join it to the verses before, so the surah stays in one piece
-     Then revision brings it back the next day, in a few days, a week, a month. */
+     Then revision brings it back the next day, then after 3 days, a week, 2 weeks, a month and 2 months. */
   const FADE = [
     null,
     { label: 'some words hidden', hide: i => (i % 2 === 1 ? 'cue' : 'show') },
@@ -1234,7 +1234,7 @@
         h('li', null, h('b', null, 'Listen and repeat. '), 'The reciter says the verse, you say it back in the pause. Copy his sounds and rhythm, not only the words.'),
         h('li', null, h('b', null, 'Say it from memory. '), `Three rounds: each time you get it right, more words hide. ${Q.tapWord} a hidden word if you need a peek.`),
         h('li', null, h('b', null, 'Join it to the verses before, '), 'so the surah stays in one piece.'),
-        store().remindOn() ? h('li', null, h('b', null, 'Revise. '), 'What you memorize comes back the next day, then after a few days, a week, a month. Reciting it in your prayers is the best revision.') : null));
+        store().remindOn() ? h('li', null, h('b', null, 'Revise. '), 'What you memorize comes back the next day, then after 3 days, a week, 2 weeks, a month and 2 months. Reciting it in your prayers is the best revision.') : null));
     const picker = h('div', { class: 'vpicker' });
     const steps = h('div', { class: 'lsteps' });
     const stage = h('div', { class: 'frame lstage' });
@@ -1407,7 +1407,6 @@
       const playing = btn => { btn.replaceChildren('■ Stop'); btn.classList.add('playing'); };
       const listenBtn = h('button', { class: 'btn lg' + (done ? '' : ' primary'), type: 'button', onclick: () => {
         if (run) { stopRun(); drawListen(); return; }
-        if (!prefs().guideSeen) store().setQPref('guideSeen', true);   // the guide starts folded next time
         const startAt = st.heard >= N ? 0 : st.heard;
         if (startAt === 0) st.heard = 0;
         playing(listenBtn);
