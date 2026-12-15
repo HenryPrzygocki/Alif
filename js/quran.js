@@ -399,6 +399,13 @@
   const practised = ms => { if (ms > 300 && Q.store && Q.store.qTime) Q.store.qTime(Math.min(ms, 15 * 60e3)); };
 
   const STALL_MS = 9000;
+  /* a host that failed to start a clip (it hung or refused) is tried last for 10 minutes,
+     so a blocked or dead mirror costs one wait per session, not one per verse and per repeat */
+  const badHost = new Map();          // host -> until (ms)
+  const hostOf = src => { try { const u = new URL(src, location.href); return /^https?:$/.test(u.protocol) && u.host !== location.host ? u.host : null; } catch (e) { return null; } };
+  const isBad = c => { const h = c && hostOf(c.src); return !!h && (badHost.get(h) || 0) > Date.now(); };
+  const markBad = c => { const h = c && hostOf(c.src); if (h && navigator.onLine !== false) badHost.set(h, Date.now() + 10 * 60e3); };
+  const goodFirst = clips => clips.filter(c => !isBad(c)).concat(clips.filter(isBad));
   /* "Loading the recitation…": shown only if starting takes more than a moment (slow mobile data) */
   let loadTimer = null, loadEl = null;
   function loading(on) {
@@ -445,7 +452,7 @@
 
   function play(clips, onWord = null, opts = {}) {
     clearTimeout(holdTimer);
-    clips = clips.map(asLocal);   // kept for offline: the copy on this device
+    clips = goodFirst(clips.map(asLocal));   // kept for offline: the copy on this device; a failing host last
     const first = clips[0];
     // carry straight on: this verse is the next stretch of the recording that is already playing
     if (!current && first && first.start != null && !audio.paused && sameSrc(audio, first.src) && Math.abs(audio.currentTime - first.start) < 0.4) {
@@ -468,7 +475,8 @@
         if (current !== mine) { done(); return; }
         if (i >= clips.length) { done(); silence(tried); current = null; reject(new Error('audio-unavailable')); return; }
         const my = ++attempt;
-        const fail = () => { if (my !== attempt || current !== mine) return; clearTimeout(stall); silence(tried); tryNext(); };
+        let began = false;
+        const fail = () => { if (my !== attempt || current !== mine) return; clearTimeout(stall); if (!began) markBad(clip); silence(tried); tryNext(); };
         clearTimeout(stall);
         stall = setTimeout(fail, STALL_MS);
         loading(true);
@@ -486,7 +494,7 @@
         const go = () => {
           if (current !== mine) return;
           try { if (Math.abs(el.currentTime - mine.start) > 0.05) el.currentTime = mine.start; } catch (e) { /* not seekable yet */ }
-          el.play().then(() => { if (my === attempt) { done(); mine.onStall = () => { if (current === mine) { mine.nudged = false; fail(); } }; } mine.raf = requestAnimationFrame(track); }).catch(err => {
+          el.play().then(() => { began = true; if (my === attempt) { done(); mine.onStall = () => { if (current === mine) { mine.nudged = false; fail(); } }; } mine.raf = requestAnimationFrame(track); }).catch(err => {
             if (current !== mine || my !== attempt) return;
             if (err && err.name === 'NotAllowedError' && swapped) {
               // this phone won't start the second element: play it on the first one instead
@@ -511,7 +519,7 @@
 
   /* load a clip's file on the spare element while the current one plays */
   function preload(clips) {
-    const c = asLocal(clips && clips[0]);
+    const c = clips && goodFirst(clips.map(asLocal))[0];
     if (!c || sameSrc(audio, c.src)) return;     // the same recording: nothing more to fetch
     const sp = spare();
     if (sameSrc(sp, c.src)) return;

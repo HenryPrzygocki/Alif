@@ -16,7 +16,8 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-(nothing; next review: angle d)
+1. **Keeping a surah offline does not ask the browser to keep the site's storage** (persist() is asked only after something is learned, js/app.js; a new user who keeps Al-Mulk has 5.1 MB stored and no request).
+   Done when: a successful keep calls persisted(), then persist() if needed (one call seen in a fresh profile), and not again once granted.
 
 ## Needs the owner
 
@@ -24,6 +25,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Done
 
+- 2026-12-15 · A hanging audio host is remembered for 10 minutes and tried last, so it costs one wait, not one per verse and repeat. Checked with mirrors.quranicaudio.com never answering: Al-Mulk verse 1 at 10.1 s, verses 2–4 at 0.5 s (were about 9.8 s each); repeat ×3 on 112:1, "2 of 3" at the end of the pause (23.0 s, was 32.1 s); nothing blocked: 0.5 s and 13.4 s as before.
 - 2026-12-15 · Join keeps every verse's cue in view: hidden words are thin bars and the verse number sits beside the line. Checked: Al-Mulk 4–6 at 390×664, cue tops at 79, 225, 371 with the action bar at 514; the whole join (418 px) fits on one screen.
 - 2026-12-14 · Iqra → Type in Portuguese accepts right answers without accents (masiro) and the English spelling; checked: 531 phrase items of books 3–6, 0 rejected in pt and en, typed plain or in the other spelling; rule mistakes and a changed vowel still rejected.
 - 2026-12-14 · 77:31 ٱللَّهَبِ and 62:11 ٱللَّهۡوِ no longer read as the name Allah: now "mina llahab", "mina llahwi" (a doubled lām is written ll, as in wallayli). Checked: a scan of all verses lists llāh only for Allāh / lillāh / Allāhumma forms; against the saved baseline 4 of 154,848 words changed, these two in en and pt. Not done: in Chromium the Hafs font still draws its Allah ligature over ٱللَّهَبِ; compare with a printed mushaf on the iPhone.
