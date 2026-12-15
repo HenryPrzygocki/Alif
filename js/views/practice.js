@@ -39,6 +39,15 @@
     const isQuiz = () => mode().kind === 'quiz';
     const isWords = () => mode().uses.includes('level');     // real words from the Quran (not the letter drills)
     let onlyWords = null;                                    // "practise the missed words"
+    let fixMode = false;                                     // Words: only the words missed on Iqra pages
+    const fixWords = () => store.fixList().map(ar => Q.words.wordOf(ar));
+    // after an answer: what is left to fix; all done, back to the usual words, and say so
+    function fixLeft() {
+      if (!fixMode) return;
+      onlyWords = fixWords();
+      if (!onlyWords.length) { fixMode = false; onlyWords = null; Q.toast('All the Iqra words fixed · Mā shāʾ Allāh'); }
+      renderModeBar();
+    }
     Q.quran.loadIndex().catch(() => {});                     // surah names for "from Al-Baqarah 2:30"
 
     /* ---------------- layout ---------------- */
@@ -66,7 +75,12 @@
       const level = isWords() ? h('label', { class: 'mode-level' }, h('span', { class: 'small muted' }, 'Level'),
         h('select', { class: 'input', 'aria-label': 'Word level', onchange: e => set('wLevel', Number(e.target.value), 'session') },
           Q.WORD_LEVELS.map(L => h('option', { value: L.n, selected: L.n === wordLevel() }, `${L.label} · ${L.sub}`)))) : null;
-      modeBar.replaceChildren(what, how, level, m.unit === 'iqra' ? iqraPicker() : null);
+      // the words you missed on Iqra pages: practise just those until each is right twice in a row
+      const nFix = m.unit === 'words' ? store.fixList().length : 0;
+      const fixChip = nFix || fixMode ? h('button', { class: 'btn sm fix-chip', type: 'button', 'aria-pressed': String(fixMode),
+        title: 'Words you missed on Iqra pages; each leaves the list after two right answers in a row',
+        onclick: () => { fixMode = !fixMode; onlyWords = fixMode ? fixWords() : null; renderModeBar(); startSession(); } }, nFix ? `To fix (${nFix})` : 'To fix ✓') : null;
+      modeBar.replaceChildren(what, how, level, fixChip, m.unit === 'iqra' ? iqraPicker() : null);
     }
 
     /* ---------------- Iqra book: page by page ---------------- */
@@ -425,6 +439,8 @@
       });
     }
     function scoreQuestion(wrong, item) {
+      store.fixAnswer(item.w.ar, !wrong);
+      fixLeft();
       const ms = performance.now() - round.shownAt;
       session.n++; session.ms += Math.min(ms, 60000);
       item.units.forEach(u => { if (u.letter) session.seen.add(u.letter); });
@@ -659,7 +675,11 @@
       session.n += round.units.length; session.w += wrong.length; session.ms += Math.min(activeMs, 90000);
       if (round.revealMs < 60000) { session.rMs += round.revealMs; session.rUnits += round.units.length; }
       wrong.forEach(u => { if (u.letter) session.missed.set(u.letter, (session.missed.get(u.letter) || 0) + 1); });
-      if (round.kind === 'words') round.words.forEach(it => { if (it.units.some(u => u.wrong) && !session.missedWords.includes(it.w)) session.missedWords.push(it.w); });
+      if (round.kind === 'words') round.words.forEach(it => {
+        if (it.units.some(u => u.wrong) && !session.missedWords.includes(it.w)) session.missedWords.push(it.w);
+        store.fixAnswer(it.w.ar, !it.units.some(u => u.wrong));
+      });
+      fixLeft();
       session.done.push(wrong.length ? 'miss' : 'done');
       advance();
     }
@@ -730,7 +750,7 @@
           h('span', { class: 'eyebrow' }, mode().label),
           h('span', { class: 'tag' + (isQuiz() ? ' auto' : '') }, isQuiz() ? 'Checked for you' : 'You mark yourself'),
           L ? h('span', { class: 'tag' }, L.label + ' · ' + cfg.wLen.replace('-', '–') + ' letters') : null,
-          onlyWords ? h('span', { class: 'tag streak' }, 'Missed words') : null,
+          onlyWords ? h('span', { class: 'tag streak' }, fixMode ? 'To fix from Iqra' : 'Missed words') : null,
           isWords() ? null : only ? h('span', { class: 'tag' }, 'Only ' + pool().map(id => Q.L[id].ch).join(' ')) : cfg.focus === 'weak' && focusIds() ? h('span', { class: 'tag streak' }, 'Weak spots') : null),
         h('div', { class: 'row' },
           isQuiz() && session.streak >= 3 ? h('span', { class: 'tag streak' }, session.streak + ' in a row') : null,
@@ -1100,6 +1120,7 @@
       if (!session.logged) {
         // what went wrong, kept with the page so it can go to the teacher: Arabic and its reading
         iqLog({ b: ls.book, p: ls.page, n: all.length, w: missed.length, miss: missed.slice(0, 12).map(it => [it.ar, it.text]) });
+        store.fixAdd(missed.map(it => [it.ar, it.text]));   // to practise in Words: "To fix" 
         session.logged = true; Q.storage.set('huruf.iqAt', null);
       }
       const fluent = missed.length === 0, close = missed.length <= 2;
@@ -1164,7 +1185,7 @@
         h('div', { class: 'row' },
           session.missedWords.length ? h('button', { class: 'btn', type: 'button', onclick: () => { onlyWords = session.missedWords.slice(); renderSetup(); startSession(); } }, 'Practise these words again')
             : missed.length && !Q.MODE[session.mode].uses.includes('level') ? h('button', { class: 'btn', type: 'button', onclick: () => { only = missed; renderSetup(); startSession(); } }, 'Practise the missed ones') : null,
-          h('button', { class: 'btn primary lg', type: 'button', onclick: () => { only = null; onlyWords = null; renderSetup(); startSession(); } }, 'New session', h('kbd', null, 'Space'))));
+          h('button', { class: 'btn primary lg', type: 'button', onclick: () => { only = null; onlyWords = null; fixMode = false; renderModeBar(); renderSetup(); startSession(); } }, 'New session', h('kbd', null, 'Space'))));
     }
 
     /* accuracy this session compared with the last 7 days before today */

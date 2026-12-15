@@ -62,7 +62,10 @@
     const si = saved.iqra || {}, fullLog = si.log || [];
     const pages = Object.assign({}, si.pages || {});
     if (!si.pages) fullLog.forEach(x => { const k = x.b + ':' + x.p, e = pages[k] || (pages[k] = { n: 0, fluent: false, at: 0 }); e.n++; e.fluent = e.fluent || !x.w; e.at = Math.max(e.at, x.at || 0); });
-    out.iqra = { log: fullLog.slice(-300), pages };
+    // words missed on Iqra pages, to practise until read right twice in a row: ar -> { t: reading, ok: right in a row }
+    const fix = Object.assign({}, si.fix || {});
+    if (!si.fix) fullLog.forEach(x => (x.miss || []).forEach(([ar, t]) => { if (ar && !/\s/.test(ar)) fix[ar] = { t, ok: 0 }; }));
+    out.iqra = { log: fullLog.slice(-300), pages, fix };
     // before line-by-line memorizing, a verse only counted after two spaced reviews; count what you already learned
     if (!out.quran.memV1) { Object.values(out.quran.v).forEach(r => { if (!r.mem) r.mem = r.last || Date.now(); }); out.quran.memV1 = true; }
     return out;
@@ -318,6 +321,19 @@
       return { learned: all.length, memorized: all.filter(r => r.mem || r.s >= 3).length, due: store.remindOn() ? store.qDue().length : 0 };
     },
 
+    /* words missed on Iqra pages: added when a page is finished, gone after two right answers in a row */
+    fixList() { return Object.keys((S.iqra && S.iqra.fix) || {}); },
+    fixAdd(items) {
+      const fix = S.iqra.fix || (S.iqra.fix = {});
+      items.forEach(([ar, t]) => { if (ar && !/\s/.test(ar)) fix[ar] = { t, ok: 0 }; });   // single words: phrases are read on their page
+      store.save();
+    },
+    fixAnswer(ar, right) {
+      const fix = (S.iqra && S.iqra.fix) || {}, e = fix[ar];
+      if (!e) return;
+      if (!right) e.ok = 0; else if (++e.ok >= 2) delete fix[ar];
+      store.save();
+    },
     /* time with the recitation (listening, repeating aloud) */
     qTime(ms) { const d = store._day(); d.qms = (d.qms || 0) + Math.round(ms); store.save(); },
     // a day counts: letters read, a verse practised, or a minute of reciting

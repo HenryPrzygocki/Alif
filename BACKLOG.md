@@ -16,8 +16,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-1. **Practise the words missed on Iqra pages.** Up to 12 missed words per page are saved (performance card) but no practice uses them. A "To fix (N)" choice in Words practice with exactly those words; a word leaves after two right answers in a row.
-   Done when: after a page with 3 marked mistakes, Words offers "To fix (3)" with those 3 words; two right answers on one make it "To fix (2)"; nothing missed, no chip.
+(none)
 
 ## Needs the owner
 
@@ -66,3 +65,4 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 - 2026-12-14 · Dead code removed (qRemove, qNextDue) and one parser (qdcChapter) for Quran.com's whole-surah timings instead of two. Checked: Dossary and Husary highlight every word of 112:1–2, verse by verse and back to back; gap test, Keep offline (Al-Mulk 5.1 MB, verse 12 cut) and regression pass.
 - 2026-12-14 · JetBrains Mono no longer loaded (31 KB): the small index numbers and key labels use the phone's own monospace font (ui-monospace). Checked: no request for it; page sizes on Practice, All letters, Keyboard, Quran and Progress identical at 320 and 390 px.
 - 2026-12-15 · An Iqra page can be recorded while you read it ("● Record yourself reading", up to 5 minutes, carries on row to row, stops when the page is done) and "Send to my teacher" shares the recording with the text (share sheet), the text alone where files cannot be shared. Checked with a fake microphone: recording through all 6 rows of 3:10, summary offers Listen / Record again, the share received iqra-3-10.webm with the text; letter Hear audio still off.
+- 2026-12-15 · Words practice has "To fix (N)": the single words missed on Iqra pages (kept with progress, also from earlier pages), practised until each is right twice in a row; then "All the Iqra words fixed". Checked: 3 marked on 3:10 → To fix (3), the round asks only those, two right each empties it; an old save gives To fix (1) (phrases left out); nothing missed, no chip; 8 old saves still load.

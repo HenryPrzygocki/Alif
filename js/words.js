@@ -45,6 +45,14 @@
     return loading;
   }
 
+  /* a word as practice uses it: the one in the list (with its meaning and verse), or made from the Arabic alone */
+  function wordOf(ar) {
+    const hit = list && list.find(w => w.ar === ar);
+    if (hit) return hit;
+    const ids = [...ar].filter(ch => !isMark(ch) && LETTER[ch]).map(ch => LETTER[ch]);
+    return { ar, lv: 6, ref: '', f: 0, m: '', n: ids.length, ids: new Set(ids) };
+  }
+
   /* level: words up to this level, most of them from the level itself · len: '3-4' · allowed: Set of letter ids */
   function pool({ level = 3, len = '3-4', allowed = null } = {}) {
     if (!list) return [];
@@ -209,5 +217,5 @@
     return Q.shuffle(opts);
   }
 
-  Q.words = { load, pool, read, check, options, norm, LETTER, get list() { return list; } };
+  Q.words = { load, pool, read, check, options, norm, wordOf, LETTER, get list() { return list; } };
 })(window.Q = window.Q || {});
