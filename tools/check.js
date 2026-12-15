@@ -114,8 +114,23 @@ function check(name, problems) {
     }
   }
   if (Q.words.check('قِبَلَ', 'qibaala', { length: true }).ok) lenWrong.push('قِبَلَ "qibaala" accepted');
-  if (Q.words.check('كَالَ', 'kala', { length: true }).ok) lenWrong.push('كَالَ "kala" accepted');
-  check(`length pages: a short vowel typed long is wrong, and a long one typed short (${lenCases} cases, en and pt)`, lenWrong);
+  check(`length pages: a short vowel typed long is wrong (${lenCases} cases, en and pt)`, lenWrong);
+  // and the other way: the first long vowel typed short (ā → a) is wrong, the reading as shown right
+  const shortWrong = [];
+  let shortCases = 0;
+  const toShort = { ā: 'a', ī: 'i', ū: 'u', á: 'a', í: 'i', ú: 'u', ó: 'o' };
+  for (const sc of ['en', 'pt']) {
+    Q.SCHEME = sc;
+    for (const w of list.filter(x => x.lv <= 4 && Q.words.read(x.ar, sc).tokens.some(t => t.long))) {   // levels 1–4: no shadda, as on Iqra 2–4
+      const t = Q.words.read(w.ar, sc).text, shorter = t.replace(/[āīūáíúó]/, m => toShort[m]);
+      if (shorter === t) continue;
+      shortCases++;
+      if (!Q.words.check(w.ar, t, { length: true }).ok) shortWrong.push(`${sc} ${w.ar} "${t}" refused`);
+      if (Q.words.check(w.ar, shorter, { length: true }).ok) shortWrong.push(`${sc} ${w.ar} "${shorter}" accepted`);
+    }
+  }
+  if (Q.words.check('كَالَ', 'kala', { length: true }).ok) shortWrong.push('كَالَ "kala" accepted');
+  check(`length pages: a long vowel typed short is wrong (${shortCases} cases, en and pt)`, shortWrong);
   // the letters that open some surahs (حمٓ, الٓمٓ, الٓرۡ) have no short vowel and are read by name ("ḥā-mīm"),
   // so a word reading gets them wrong ("ḥm", "ālm"): none in the practice words
   check('practice words: none of the opening letters (every word has a short vowel)', list
