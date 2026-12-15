@@ -43,7 +43,7 @@
         h('span', { class: 'small' }, Q.store.state.backupAt ? 'Your last backup is over a month old.' : 'Your progress is only on this phone.'),
         h('span', { class: 'row', style: { gap: '6px', flexWrap: 'nowrap' } },
           h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { Q.storage.set('alif.backupSnooze', Date.now() + 14 * 864e5); backup.remove(); } }, 'Not now'),
-          h('a', { class: 'btn sm', href: '#setup' }, 'Back up')));
+          h('button', { class: 'btn sm', type: 'button', onclick: async () => { if (await Q.saveBackup()) { backup.remove(); Q.toast('Backup saved'); } } }, 'Back up')));
     }
 
     // on an iPhone in Safari: from the Home Screen, Safari keeps your progress and offline surahs

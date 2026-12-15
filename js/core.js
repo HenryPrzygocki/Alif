@@ -220,6 +220,23 @@
     Q.toast._t = setTimeout(hide, action ? 7000 : 2200);
   };
 
+  /* Save a backup of the progress: on a phone the share sheet (Save to Files, WhatsApp…), the date only once the
+     file went somewhere (cancelled, nothing is recorded); elsewhere a download. Resolves true when saved. */
+  Q.saveBackup = async function () {
+    const name = `alif-backup-${Q.dayKey()}.json`;
+    const blob = new Blob([Q.store.exportJSON()], { type: 'application/json' });
+    const file = typeof File === 'function' ? new File([blob], name, { type: 'application/json' }) : null;
+    if (Q.touch && file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: 'Alif backup' }); Q.store.markBackup(); return true; }
+      catch (err) { if (!err || err.name !== 'AbortError') Q.toast('Could not share the backup.'); return false; }
+    }
+    const a = Q.h('a', { href: URL.createObjectURL(blob), download: name });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    Q.store.markBackup();
+    return true;
+  };
+
   /* Copy to clipboard, with a select-text fallback */
   Q.copy = async function (text, fallbackEl) {
     try { await navigator.clipboard.writeText(text); Q.toast('Copied'); }

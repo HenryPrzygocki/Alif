@@ -16,16 +16,13 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-1. **Learn's "Back up" lands 3½ screens above the Save backup button.**
-   Done when: Back up on Learn saves the backup directly (the same share sheet as Setup) or lands with Save backup on screen.
-
-2. **Words missed on an Iqra page lead nowhere from the page.** "To fix" is only under Alphabet → Words.
+1. **Words missed on an Iqra page lead nowhere from the page.** "To fix" is only under Alphabet → Words.
    Done when: a summary with missed single words offers "Practise these (N)", opening Words → To fix; Learn's Iqra card says "N words to fix" while any are left.
 
-3. **The Home Screen hint is near the bottom of Learn** (about 3 screens down).
+2. **The Home Screen hint is near the bottom of Learn** (about 3 screens down).
    Done when: in iPhone Safari with something learned, it appears right under the surah card; Not now still hides it.
 
-4. **In Join, only the first verse's cue is in view** (cues at y=231, 655, 1078 on a 664 px screen; big blank tiles).
+3. **In Join, only the first verse's cue is in view** (cues at y=231, 655, 1078 on a 664 px screen; big blank tiles).
    Done when: joining Al-Mulk 4–6 at 390×664, all three cue words are above the action bar.
 
 ## Needs the owner
@@ -82,3 +79,4 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 - 2026-12-15 · On an iPhone in a Safari tab, once something is learned or kept, Learn suggests adding Alif to the Home Screen (Safari clears a tab's data after a week away; Home Screen apps keep it), with Not now (30 days); kept surahs say they stay for good from the Home Screen. Checked in WebKit: iPhone Safari shows it, Not now holds over a reload; Home Screen app, laptop and Android show nothing.
 - 2026-12-15 · Long verses in parts: in Memorize → Listen, a verse of 20+ words with pause marks offers "In parts: Whole · 1 · 2 …" (split at the marks, pieces under 4 words joined); a part plays from its first word to its last only, the other words faded. Shown only where the reciter has word timings. Checked on 2:255 with Al-Ḥuṣarī: 8 parts; part 2 highlights words 6–10 only, part 5 words 25–31 only; the whole verse all 50; verses under 20 words unchanged.
 - 2026-12-15 · No field under 16 px on phones, so tapping the Quran search, the Iqra book/page pickers, the word level or Setup's fields no longer zooms the iPhone page. Checked in WebKit at iPhone size: 10 visible fields on Quran, Practice (Iqra and Words), Setup and a surah's options, none under 16 px; no sideways scroll.
+- 2026-12-15 · Learn's backup reminder saves the backup itself ("Back up" opens the share sheet on a phone, the same as Setup's button), and goes away once it is saved. Checked: shared → reminder gone, date set; cancelled → reminder stays, no date; Setup's button unchanged (cancel, share, laptop download).
