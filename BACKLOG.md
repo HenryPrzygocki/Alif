@@ -12,11 +12,14 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | (d) when something fails | 2026-12-15 13:39 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-15 13:54 UTC |
 | (f) what can go | 2026-12-15 15:14 UTC |
-| (g) new things worth most | 2026-12-15 12:47 UTC |
+| (g) new things worth most | 2026-12-15 15:30 UTC |
 
 ## Open
 
-(nothing open)
+From review 48, angle (g), 2026-12-15 (after a look at Tarteel, Tasmi, Sadr, HeifzLoop, Al Mueen, Hifz Musaa'id, Quoranize, QuranEnc):
+
+1. **Hear the meaning in Portuguese after each verse.** "Meaning after each verse" offers Off / English only, but QuranEnc has the Helmi Nasr translation the app already shows read aloud per verse (d.quranenc.com/data/audio/portuguese_nasr/067001.mp3: 200, 6.53 s; plays through the app's player). Done when the option offers Português, Al-Mulk plays 67:1, then portuguese_nasr/067001.mp3, then 67:2, offline the meaning is skipped, and README credits QuranEnc.
+2. **Send my recitation to my teacher from the surah pages.** The keepsake recitation and Memorize's "Record yourself" can only be played on the phone; the Iqra page already sends its recording through the share sheet (practice.js `sendToTeacher`). Done when "Send to my teacher" sits beside "▶ Your recitation" and "▶ Mine", sharing one audio file named for the surah (and verse) with a text, or the text alone where files can't be shared.
 
 ## Needs the owner
 
