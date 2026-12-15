@@ -383,13 +383,17 @@
   const norm = x => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\u0600-\u06ff]/g, '');
   const matches = (m, f) => { const q = norm(f); return !q || [m.name, m.en, m.pt, m.ar, ...(ALIASES[m.n] || [])].some(t => norm(t).includes(q)) || String(m.n) === f.trim(); };
   // other names people use
-  const ALIASES = { 1: ['alhamd', 'fatiha'], 9: ['baraah'], 17: ['bani israil'], 36: ['yasin'], 40: ['mumin'], 67: ['tabarak'], 78: ['amma'], 94: ['inshirah', 'alam nashrah'], 111: ['lahab', 'tabbat'], 112: ['tawhid', 'qul huwa'] };
+  const ALIASES = { 1: ['alhamd', 'fatiha'], 9: ['baraah'], 17: ['bani israil'], 36: ['yasin'], 40: ['mumin'], 67: ['tabarak'], 76: ['dahr', 'ad-dahr'], 78: ['amma'], 94: ['inshirah', 'alam nashrah'], 111: ['lahab', 'tabbat'], 112: ['tawhid', 'qul huwa'] };
   /* the same name spelled another way: "ikhlass", "falak", "yaseen", "kauthar", "rehman". Compare the consonants:
      no article, th/dh/kh/gh/sh/q folded, vowels and doubled letters dropped */
-  const skel = x => norm(x).replace(/^(al|an|ar|as|ash|at|ad|az|adh)(?=[a-z]{3})/, '')
-    .replace(/th/g, 's').replace(/dh/g, 'z').replace(/kh/g, 'k').replace(/gh/g, 'g').replace(/sh/g, 's').replace(/q/g, 'k').replace(/ph/g, 'f')
+  const ARTICLE = /^(al|an|ar|as|ash|at|ad|az|adh)(?=[a-z]{3})/;
+  const fold = x => x.replace(/th/g, 's').replace(/dh/g, 'z').replace(/kh/g, 'k').replace(/gh/g, 'g').replace(/sh/g, 's').replace(/q/g, 'k').replace(/ph/g, 'f')
     .replace(/[aeiouwy]/g, '').replace(/(.)\1+/g, '$1');
-  const bare = x => norm(x).replace(/^(al|an|ar|as|ash|at|ad|az|adh)(?=[a-z]{3})/, '');
+  const skel = x => fold(norm(x).replace(ARTICLE, ''));
+  const bare = x => norm(x).replace(ARTICLE, '');
+  // a leading an-/as- may be the name's own letters ("anbiya", "ashams"), not the article: try both
+  const skels = x => [...new Set([skel(x), fold(norm(x))])];
+  const bares = x => [...new Set([bare(x), norm(x)])];
   // best first: the name itself, then a name that contains it, then a meaning that does
   const rank = (m, f) => { const q = bare(f); return bare(m.name) === q ? 0 : norm(m.name).includes(norm(f)) ? 1 : 2; };
   function lev(a, b) {
@@ -400,8 +404,8 @@
     }
     return d[b.length];
   }
-  const dist = (m, f) => Math.min(...[m.name, ...(ALIASES[m.n] || [])].map(t => lev(bare(t), bare(f))));
-  const near = (m, f) => { const q = skel(f); return q.length >= 2 && /[a-z]/.test(f) && [m.name, ...(ALIASES[m.n] || [])].some(t => skel(t).startsWith(q)); };
+  const dist = (m, f) => Math.min(...[m.name, ...(ALIASES[m.n] || [])].flatMap(t => bares(t).flatMap(a => bares(f).map(b => lev(a, b)))));
+  const near = (m, f) => /[a-z]/.test(f) && skels(f).some(q => q.length >= 2 && [m.name, ...(ALIASES[m.n] || [])].some(t => skels(t).some(k => k.startsWith(q))));
   function knownPicker(index, onDone) {
     const list = [1, ...Array.from({ length: 37 }, (_, i) => 114 - i), 67, 36, 55, 56, 18, 32, 76, 62, 63, 2].map(n => index.find(m => m.n === n)).filter(Boolean);
     const others = index.filter(m => isKnown(m.n) && !list.includes(m));
@@ -554,7 +558,12 @@
         const said = filter.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
         const named = /^(?:surah|surat|sura|soorah|surata?)\b\.?\s*/.test(said);
         const f = named ? said.replace(/^(?:surah|surat|sura|soorah|surata?)\b\.?\s*/, '') : filter.trim().toLowerCase();
-        if (f) { const exact = items.filter(x => matches(x, f)); items = exact.length ? exact.sort((a, b) => rank(a, f) - rank(b, f)) : items.filter(x => near(x, f)).sort((a, b) => dist(a, f) - dist(b, f)); }
+        if (f) {
+          const exact = items.filter(x => matches(x, f)).sort((a, b) => rank(a, f) - rank(b, f));
+          const close = items.filter(x => near(x, f)).sort((a, b) => dist(a, f) - dist(b, f));
+          // found as typed: those first, then a name one letter away ("saff": As-Saffat, then As-Saf)
+          items = exact.length ? [...exact, ...close.filter(x => !exact.includes(x) && dist(x, f) <= 1)] : close;
+        }
         const learned = items.filter(m => isKnown(m.n)).length;
         if (hideLearned) items = items.filter(m => !isKnown(m.n));
         hiddenNote.textContent = hideLearned && learned ? `${learned} memorized ${learned === 1 ? 'surah' : 'surahs'} hidden` : '';

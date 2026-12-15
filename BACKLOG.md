@@ -16,8 +16,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-1. **Quran search misses some spellings:** anbiya, ankaboot, aal imran, ashams (no match); anfaal (Al-Anfal missing); saff (As-Saf missing); dahr (Al-Insan's other name). A leading an/as is stripped from the query as if it were the article.
-   Done when: each puts the right surah first (saff: As-Saf with As-Saffat), the earlier queries unchanged.
+(none)
 
 ## Needs the owner
 
@@ -69,3 +68,4 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 - 2026-12-15 · Words practice has "To fix (N)": the single words missed on Iqra pages (kept with progress, also from earlier pages), practised until each is right twice in a row; then "All the Iqra words fixed". Checked: 3 marked on 3:10 → To fix (3), the round asks only those, two right each empties it; an old save gives To fix (1) (phrases left out); nothing missed, no chip; 8 old saves still load.
 - 2026-12-15 · Learn's "Listen to verses …" and the surah page's "what I've learned" use one function (the unbroken run from the first learned verse). Checked: 67:1, 2 and 5 learned → Learn offers 1–2 and playback stops at verse 2.
 - 2026-12-15 · ٱسۡمُ reads "ismu" (ism joins ibn, imra' among the nouns whose hamzat al-waṣl is read with i): Words level 6 and Iqra 5:22 ("ismu llāh"); "ismu" accepted, "usmu" rejected; no verse reading changed; tools/check.js has the case and fails without the fix.
+- 2026-12-15 · Quran search: a leading an-/as- is tried both as the article and as the name's own letters, a name one letter away follows the exact matches, and Al-Insan answers to "dahr". Checked: anbiya, ankaboot, anfaal, saff (As-Saffat, As-Saf), dahr, aal imran, ashams all right first; 34 earlier queries unchanged.
