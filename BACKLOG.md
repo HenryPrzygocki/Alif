@@ -16,9 +16,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-1. **The look-alike note names a weaker match and can leave out the identical verse** (build_similar.py keeps the first 3 by surah order: 59:1 lists 2:284, 4:131, 42:4 but not the identical 61:1; 95:6 shows 26:227 (26% shared) not 84:25 (89%); in 450 of 744 verses the marked match is not the closest).
-   Done when: matches sorted by words shared; 59:1 → 61:1 first, 2:173 → 16:115, 95:6 → 84:25; tools/check.js asserts 59:1 ↔ 61:1; an identical verse says "Word for word the same as As-Saff 1".
-2. **"Recited today" for a surah only marked as known** (qMemorizeSurah stores last: now, n: 0; Revise shows "recited today", and the surah drops down the revise order).
+1. **"Recited today" for a surah only marked as known** (qMemorizeSurah stores last: now, n: 0; Revise shows "recited today", and the surah drops down the revise order).
    Done when: marking Al-Ikhlas shows "Memorized" with no "recited …"; after one Revise run "recited today"; old saves with marked and n 0 show no date.
 3. **Long verses with no pause mark are memorized whole** (121 verses of 20+ words get no parts, e.g. 2:164 with 43 words, 36:47, 62:2; 47 keep a part of 25+ words).
    Done when: a part over about 16 words is split again near its middle; 2:164 and 62:2 show parts of at most 16 words; 2:255 and 112:1 unchanged.
@@ -29,6 +27,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Done
 
+- 2026-12-15 · Look-alike verses are ranked by words shared (closest first), and an identical verse says "Word for word the same as …". Checked: 59:1 → 61:1, 2:173 → 16:115, 95:6 → 84:25, 39:52 ↔ 30:37; As-Saff 1 shows "Word for word the same as Al-Hashr 1; also like Al-Jumu'ah 1, Al-Hadid 1"; tools/check.js asserts 59:1 → 61:1 and 95:6 → 84:25.
 - 2026-12-15 · The look-alike note shows the other verse around the shared words, the words that differ marked, long shared stretches shortened to …. Checked in Memorize and Revise: 18:2 → Al-Isra 9 marks هِيَ أَقۡوَمُ and كَبِيرٗا; 36:10 → Al-Baqarah 6 marks كَفَرُواْ سَوَآءٌ; 81:27, 98:1 likewise; 18:1 shows nothing; light and dark.
 - 2026-12-15 · Memorize (Listen) shows the same look-alike note under the verse. Checked: Al-Kahf 2 says "Looks like Al-Isra 9", Al-Kahf 1 shows nothing (no empty space).
 - 2026-12-15 · Revise names look-alike verses (mutashābihāt) once a verse is revealed: "Looks like Al-Isra 9: take care not to slip into it." data/similar.json (35 KB, 1,511 verses sharing 5+ words with another surah, stock phrases found in 7+ verses left out) is built by tools/build_similar.py. Checked: 18:2 shows Al-Isra 9, 18:1 and 112:1 show nothing; tools/check.js checks 18:2 ↔ 17:9, 36:10 ↔ 2:6 and none for 112:1.

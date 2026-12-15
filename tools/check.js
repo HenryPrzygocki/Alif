@@ -106,7 +106,8 @@ function check(name, problems) {
 
   // look-alike verses (tools/build_similar.py): a known pair is there, a verse with none has none
   const sim = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'data', 'similar.json'), 'utf8'));
-  check('look-alike verses: 18:2 with 17:9 and 36:10 with 2:6, none for 112:1', [
+  check('look-alike verses: 18:2 with 17:9 and 36:10 with 2:6, the closest first (59:1 → 61:1, 95:6 → 84:25), none for 112:1', [
+    (sim['59:1'] || [])[0] !== '61:1' && '59:1 does not start with 61:1', (sim['95:6'] || [])[0] !== '84:25' && '95:6 does not start with 84:25',
     !(sim['18:2'] || []).includes('17:9') && '18:2 lacks 17:9', !(sim['36:10'] || []).includes('2:6') && '36:10 lacks 2:6', sim['112:1'] && '112:1 has some'].filter(Boolean));
 
   console.log(failed ? `${failed} check${failed > 1 ? 's' : ''} failed` : 'all checks passed');

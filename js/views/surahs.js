@@ -1758,7 +1758,12 @@
       // the first look-alike, with the words where the two verses part marked
       const [n1, v1] = list[0].split(':').map(Number);
       const [a, b] = await Promise.all([Q.quran.load(n0), Q.quran.load(n1)]);
-      const line = similarLine(a.verses[v0 - 1].words, b.verses[v1 - 1].words);
+      const mine = a.verses[v0 - 1].words, other = b.verses[v1 - 1].words;
+      if (mine.map(bareAr).join(' ') === other.map(bareAr).join(' ')) {
+        el.firstChild.textContent = 'Word for word the same as ' + name(list[0]) + (list.length > 1 ? '; also like ' + list.slice(1).map(name).join(', ') : '') + '.';
+        return;
+      }
+      const line = similarLine(mine, other);
       if (line) el.append(h('p', { class: 'similar-label' }, name(list[0]) + ', the words that differ marked:'), line);
     })).catch(() => {});
     return el;
