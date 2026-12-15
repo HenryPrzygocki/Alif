@@ -93,6 +93,13 @@
   /* Safe localStorage */
   // "Tap" on phones, "Click" with a mouse
   Q.touch = !!(window.matchMedia && matchMedia('(hover: none)').matches);
+  // an iPhone or iPad in a Safari tab, not the app added to the Home Screen: Safari clears what a site saved after
+  // 7 days without a visit (Home Screen apps keep it)
+  Q.iosTab = () => {
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const home = navigator.standalone === true || !!(window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+    return ios && !home;
+  };
   Q.tapWord = Q.touch ? 'Tap' : 'Click';
   /* Space or Enter on a control you reached with the keyboard (Tab) belongs to that control, not to a page shortcut */
   Q.keyForControl = e => {

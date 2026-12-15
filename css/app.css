@@ -1464,3 +1464,5 @@ dialog.sheet::backdrop { background: rgba(10, 25, 20, .45); }
 .offline-line { margin-top: 6px; } .offline-line .btn.sm { padding-left: 0; }
 .offline-control { display: inline-flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
 .iq-rec { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; justify-content: center; margin-top: 6px; } .iq-rec:empty { display: none; }
+.home-hint { align-items: flex-start; } .home-hint .small { line-height: 1.45; }
+.home-hint .btn { white-space: nowrap; }

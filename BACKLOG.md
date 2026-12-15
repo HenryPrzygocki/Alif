@@ -16,10 +16,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-1. **On an iPhone in a Safari tab, kept surahs and progress last only while Safari keeps the site's data (it clears it after 7 days without a visit; Home Screen apps are exempt), and the app never says so.** `persist()` returns false in WebKit.
-   Done when: on an iPhone in Safari (not from the Home Screen), once something is learned or kept, Learn shows one line "Add Alif to your Home Screen (Share → Add to Home Screen) so Safari keeps your progress and offline surahs" with Not now (stays dismissed); nothing from the Home Screen or on a laptop.
-
-2. **Long verses in parts (the README's one open idea).** 2:255 has 50 words and 8 pause marks; Memorize repeats a long verse whole.
+1. **Long verses in parts (the README's one open idea).** 2:255 has 50 words and 8 pause marks; Memorize repeats a long verse whole.
    Done when: in Memorize, a verse of 20+ words with pause marks offers parts split at them; repeating a part plays from its first word to its last only; shorter verses unchanged.
 
 ## Needs the owner
@@ -73,3 +70,4 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 - 2026-12-15 · Learn's "Listen to verses …" and the surah page's "what I've learned" use one function (the unbroken run from the first learned verse). Checked: 67:1, 2 and 5 learned → Learn offers 1–2 and playback stops at verse 2.
 - 2026-12-15 · ٱسۡمُ reads "ismu" (ism joins ibn, imra' among the nouns whose hamzat al-waṣl is read with i): Words level 6 and Iqra 5:22 ("ismu llāh"); "ismu" accepted, "usmu" rejected; no verse reading changed; tools/check.js has the case and fails without the fix.
 - 2026-12-15 · Quran search: a leading an-/as- is tried both as the article and as the name's own letters, a name one letter away follows the exact matches, and Al-Insan answers to "dahr". Checked: anbiya, ankaboot, anfaal, saff (As-Saffat, As-Saf), dahr, aal imran, ashams all right first; 34 earlier queries unchanged.
+- 2026-12-15 · On an iPhone in a Safari tab, once something is learned or kept, Learn suggests adding Alif to the Home Screen (Safari clears a tab's data after a week away; Home Screen apps keep it), with Not now (30 days); kept surahs say they stay for good from the Home Screen. Checked in WebKit: iPhone Safari shows it, Not now holds over a reload; Home Screen app, laptop and Android show nothing.

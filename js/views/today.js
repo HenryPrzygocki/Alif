@@ -46,7 +46,15 @@
           h('a', { class: 'btn sm', href: '#setup' }, 'Back up')));
     }
 
-    root.append(h('div', { class: 'page learn-page' }, head, revise, hero, iqraCard, shelf, upNext, tools, backup));
+    // on an iPhone in Safari: from the Home Screen, Safari keeps your progress and offline surahs
+    let homeHint = null;
+    if (Q.iosTab() && (Q.store.learnedSomething() || (Q.offline && Q.offline.list().length)) && !(Number(Q.storage.get('alif.homeHintSnooze', 0)) > Date.now())) {
+      homeHint = h('section', { class: 'card review-cta slim home-hint' },
+        h('span', { class: 'small' }, 'Add Alif to your Home Screen (the Share button → Add to Home Screen), so Safari keeps your progress and offline surahs. In a Safari tab it clears them after a week away.'),
+        h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { Q.storage.set('alif.homeHintSnooze', Date.now() + 30 * 864e5); homeHint.remove(); } }, 'Not now'));
+    }
+
+    root.append(h('div', { class: 'page learn-page' }, head, revise, hero, iqraCard, shelf, upNext, tools, homeHint, backup));
 
     const lib = () => Q.surahLib;
     const sumOf = m => Q.store.qSummary(m.n, m.verses);
