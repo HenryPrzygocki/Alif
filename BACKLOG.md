@@ -9,14 +9,16 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | (a) asked for, got only in part | 2026-12-15 13:23 UTC |
 | (b) wrong results | 2026-12-15 13:08 UTC |
 | (c) using it the owner's way, on the owner's screens | 2026-12-15 13:33 UTC |
-| (d) when something fails | 2026-12-15 11:45 UTC |
+| (d) when something fails | 2026-12-15 13:39 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-15 12:14 UTC |
 | (f) what can go | 2026-12-15 12:26 UTC |
 | (g) new things worth most | 2026-12-15 12:47 UTC |
 
 ## Open
 
-(nothing open)
+From review 45, angle (d), 2026-12-15 (odd backups and no network held up):
+
+1. **A saved progress that can't be read is wiped at the next save**, though store.js says it is kept aside: `Q.storage.get` swallows the JSON error and returns {}, so the catch that keeps it under `huruf.v1.unread` never runs. Case (review45/t1.js): mark Al-Ikhlāṣ, cut 5 characters off `huruf.v1`, reload → Learn empty, no `huruf.v1.unread`, and after one save the old progress is gone. Done when t1.js shows the damaged text kept under `huruf.v1.unread` across a save and a reload, and a normal save loads as before.
 
 ## Needs the owner
 
@@ -26,6 +28,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Done
 
+- 2026-12-15 · **Mishārī al-ʿAfāsī: a verse played on its own is only that verse** (you asked: "it always gets a bit of the aya before and after, even in other apps"). The cause is in Quran.com's data, which other apps use too: its cuts for him fall exactly where the next verse's first word begins, so each verse file ends with about a second of the breath and echo, and a verse cut from the whole-surah recording ran to the edge of the next verse's first word. Now, when a verse plays by itself (Memorize, a repeat, a pause after it, Test), it plays from 80 ms before its first word to 300 ms after its last, using the precise word times of his per-verse files (shifted onto the whole-surah recording when that is what plays, kept copies included); verses running straight into the next still play uncut, so nothing is lost between them. Checked in Chromium: 67:2 from its file now stops at 13.29 s (file 13.85 s, last word ends 12.98 s); cut from the whole surah it stops at 24.02 s instead of 24.69 s (67:3 begins at about 24.6 s); repeating it is trimmed the same; playing on into 67:3 is unchanged; check.js, the regression run, 8 old versions and offline playback pass. Other reciters are unchanged.
 - 2026-12-15 · Review 44 (angle (c), ten pages at iPhone 13 size: no errors, nothing wider than the screen): Undo on "marked as memorized" tapped after you have moved to another page now redraws that page, so Learn no longer shows ✓ for a surah just un-marked. Checked with review 44's t3.js: mark Al-Ikhlāṣ, go to Learn, Undo → Learn shows "START HERE" at once, the same as after a reload (before: "1 by heart … ✓ Al-Ikhlas" until a reload); check.js, the regression run and 8 old versions pass.
 - 2026-12-15 · Review 43 (angle (a)): offline audio for the surah being memorized checked again and working (⤓ Keep offline on Learn, then offline Memorize plays the kept copy). The Pages failure email of 11:39 UTC was GitHub's server error, not the app (above, under Needs the owner). The main checkout's remote now points at the renamed repository (HenryPrzygocki/Alif), so `gh run list` works from it again and each deploy is checked after the push. README's Learn row names **⤓ Keep offline**. The two space questions below stay with you: they change what you hear and what code is kept.
 - 2026-12-15 · What does it mean? no longer offers two choices that mean the same: meanings are compared without case, bracketed words or a leading the / a / and / so / then, so "(to) the path" and "(The) path" (Al-Fātiḥah) or "And not" and "Not" (Al-Ikhlāṣ) can't both be offered; meanings that are only brackets ("[in it]") are neither asked nor offered. And in both choice tests Space now moves on after an answer is clicked (Next takes the focus). Checked: review 42's t3.js (60 Al-Fātiḥah rounds) finds no pair; Yā-Sīn has no bracket-only meaning; every surah still has at least 4 meanings; t6.js moves to question 2 on all four lines; check.js and the regression run pass.

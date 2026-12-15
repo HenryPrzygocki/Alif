@@ -29,7 +29,7 @@
     { id: 'muaiqly', group: 'teacher', label: 'Māhir al-Muʿayqlī', sub: 'imam of the Grand Mosque, Makkah · easy to follow, good to copy', everyayah: 'MaherAlMuaiqly128kbps' },
     { id: 'dukhain', group: 'teacher', label: 'Haytham ad-Dukhayn', sub: 'easy to follow, good to copy', mq: [273, 'haitham-dukhain/r1'], snapped: true },
     { id: 'badr-turki', group: 'teacher', label: 'Badr at-Turkī', sub: 'easy to follow, deep voice · whole surahs', verse: 'muaiqly', chapter: ['https://cdn.mp3quran.net/audio/badr-turki/r1/{n}.mp3', 'https://download.quranicaudio.com/quran/badr_al_turki/mp3/{n}.mp3'] },
-    { id: 'afasy', group: 'teacher', label: 'Mishārī al-ʿAfāsī', sub: 'easy to follow, good to copy', everyayah: 'Alafasy_128kbps', qcom: 7, mq: [123, 'mishary-alafasy/r1'], qdcChapter: true },
+    { id: 'afasy', group: 'teacher', label: 'Mishārī al-ʿAfāsī', sub: 'easy to follow, good to copy', everyayah: 'Alafasy_128kbps', qcom: 7, mq: [123, 'mishary-alafasy/r1'], qdcChapter: true, trimToWords: true },
     { id: 'luhaidan', group: 'teacher', label: 'Muḥammad al-Luḥaydān', sub: 'a style of his own, harder to copy · whole surahs', verse: 'muaiqly', chapter: ['https://cdn.mp3quran.net/audio/muhammad-luhaidan/r1/{n}.mp3', 'https://download.quranicaudio.com/quran/muhammad_alhaidan/{n}.mp3'] },
     { id: 'baleela', group: 'teacher', label: 'Bandar Balīlah', sub: 'imam of the Grand Mosque, Makkah · a style of his own', mq: [217, 'bandar-baleela/r1'], snapped: true },
     { id: 'abkar', group: 'teacher', label: 'Idrīs Abkar', sub: 'murattal', mq: [12, 'idrees-abkar/r1'], snapped: true },
@@ -805,6 +805,21 @@
     return box;
   };
 
+  /* a verse clip from 80 ms before its first word to 300 ms after its last (word times in ms of the file); a clip
+     with no word times borrows them from the verse's own file, which is the same cut (EveryAyah's copy of Quran.com's) */
+  function tightClip(c, all, fileSeg) {
+    const own = !c.start && c.end == null;
+    let seg = c.seg || (own && ((all.find(x => x.seg && !x.start && x.end == null) || {}).seg || fileSeg));
+    // cut from the whole surah: its word times there are coarse (each verse's last word runs on to the next verse),
+    // but the verse's own file starts where its first word does, so that file's precise times, shifted, fit it
+    if (!own && fileSeg && fileSeg.length && c.seg && c.seg.length) { const off = Math.min(...c.seg.map(x => x.start)); seg = fileSeg.map(x => ({ w: x.w, start: x.start + off, end: x.end + off })); }
+    if (!seg || !seg.length) return c;
+    const first = Math.min(...seg.map(x => x.start)), last = Math.max(...seg.map(x => x.end));
+    if (!(last > first)) return c;
+    const start = Math.max(c.start || 0, (first - 80) / 1000), end = Math.min(c.end != null ? c.end : Infinity, (last + 300) / 1000);
+    return end > start ? Object.assign({}, c, { start, end, seg }) : c;
+  }
+
   Q.audio = {
     get el() { return audio; },
     setRate(r) { rate = r; els.forEach(a => { a.playbackRate = r; }); },
@@ -839,6 +854,13 @@
           clips.unshift({ src: ch.url, start: ch.v[v].start, end: ch.v[v].end, seg: ch.v[v].seg, est });
           whole = true;
         }
+      }
+      // ʿAfāsī: Quran.com's cuts fall exactly where the next verse's first word begins, so a verse on its own ran on
+      // into the breath and the edge of the verse after (and a cut from the whole surah caught a little of it). Played
+      // on its own (not running straight into the next verse), it goes from just before its first word to just after its last.
+      if (Q.RECITER[rid] && Q.RECITER[rid].trimToWords && !opts.part && !(opts.flow && opts.next && opts.next[1] !== v)) {
+        const t = await timings(n, rid).catch(() => null), fileSeg = t && t[v] && t[v].seg;
+        clips = clips.map(c => tightClip(c, clips, fileSeg));
       }
       // a few verses split words differently from Quran.com's timings: map its word numbers to ours
       const map = docs[n] && docs[n].verses[v - 1] && docs[n].verses[v - 1].qmap;
