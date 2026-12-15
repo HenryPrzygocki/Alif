@@ -2034,8 +2034,7 @@
       reset() { mine.pause(); if (url) URL.revokeObjectURL(url); url = null; },
       dispose() {
         clearInterval(tick);
-        try { if (media && media.state === 'recording') media.stop(); } catch (e) { /* ignore */ }
-        if (stream) stream.getTracks().forEach(t => t.stop());
+        if (media) { media.dispose(); media = null; }   // stops the microphone too
         mine.pause();
         if (url) URL.revokeObjectURL(url);
       },
