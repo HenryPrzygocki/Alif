@@ -22,7 +22,11 @@
   ];
   // pages that live under a nav item: #surah-112 → Surahs
   const SUB_ROUTES = [
-    { re: /^surah-(\d+)$/, parent: 'surahs', view: m => root => Q.views.surah(root, Number(m[1])), title: () => 'Surah' },
+    // #surah-2-255 (one verse) and #surah-67-1-5 (a range) open Read there: links a teacher can send
+    { re: /^surah-(\d+)(?:-(\d+)(?:-(\d+))?)?$/, parent: 'surahs', view: m => root => {
+      if (m[2]) { Q.store.qSetLast({ n: Number(m[1]), tab: 'listen' }); Q.readAt = { n: Number(m[1]), v: Number(m[2]), to: m[3] ? Number(m[3]) : null, link: true }; }
+      return Q.views.surah(root, Number(m[1]));
+    }, title: () => 'Surah' },
   ];
 
   const nav = Q.$('#nav');

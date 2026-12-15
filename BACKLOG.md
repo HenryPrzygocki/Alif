@@ -16,11 +16,9 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-1. **Links to one verse or a range** (only #surah-N opens a surah; #surah-2-255 shows Learn; a teacher cannot send "Al-Mulk 1–5" as a link).
-   Done when: #surah-2-255 opens Al-Baqarah at 255, marked; #surah-67-1-5 opens Al-Mulk with Verses 1–5; #surah-2-300 opens the surah and says it has 286 verses; #surah-N links still work.
-2. **A pace and finish date for the surah being memorized** (Learn shows dots per verse but not "about 3 verses a week · done around …"; the data is there: r.mem per verse, marked ones left out).
+1. **A pace and finish date for the surah being memorized** (Learn shows dots per verse but not "about 3 verses a week · done around …"; the data is there: r.mem per verse, marked ones left out).
    Done when: 6 Al-Mulk verses learned over 14 days show a pace and a date on Learn's card; under 2 learning days, nothing; one-tap marked surahs do not count.
-3. **A daily reminder through the phone's calendar** (no reminder of any kind; a static site cannot notify, but an .ics with a daily alarm, or a Google Calendar link, can).
+2. **A daily reminder through the phone's calendar** (no reminder of any kind; a static site cannot notify, but an .ics with a daily alarm, or a Google Calendar link, can).
    Done when: Setup offers "Add to calendar" (.ics, daily, alert, link back) and a Google Calendar link at a chosen time, saved in prefs.
 
 ## Needs the owner
@@ -29,6 +27,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Done
 
+- 2026-12-15 · Links to a verse or a range: #surah-2-255 opens Read at 255, marked and in view; #surah-67-1-5 opens Al-Mulk with "1–5 · from the link" chosen under Verses; a verse past the end says "Al-Baqarah has 286 verses". Checked in Chromium at phone size; Play from the 1–5 link went Bismillah, 1 … 5 and stopped at the end of verse 5 (118.9 s), back to verse 1; #surah-112 opens as before.
 - 2026-12-15 · Review (e) found the texts, numbers and tests true (29 reciters, text sizes, word lengths and levels, keyboard a–z, offline sizes within "about", version stamps); one README line fixed: Revise comes back after 1, 3, 7, 14, 30 and 60 days, as js/store.js INTERVALS says.
 - 2026-12-15 · On a connection that hangs, the app opens from the last visit's copy after 3.5 s (only the very same file versions, so old and new never mix); the network's answer still updates the copy. Checked with a server that waits 40 s per answer: Learn shows after 3.5 s (was blank past 60 s); offline it opens in 67 ms as before; normal runs, offline pages and offline playback unchanged.
 - 2026-12-15 · Setup lists the files an unfinished download left ("Unfinished download · 2.4 MB (Keep offline again carries on from it)") with Remove, and counts them in the total. Checked: Al-Ikhlas kept (3 files), then Al-Mulk cut off after 4 s (20 files): Setup shows both rows; Remove leaves the 3 files of Al-Ikhlas and nothing else.

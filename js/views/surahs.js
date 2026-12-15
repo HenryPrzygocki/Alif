@@ -819,6 +819,7 @@
   const readState = {};    // per surah: { pos, resumeAt } so Read → Memorize → Read keeps your place
 
 
+  const linkRange = {};   // surah -> [from, to], opened from a link like #surah-67-1-5
   function listenTab(doc, body, setRun) {
     const n = doc.n, count = doc.verses.length;
     const p = prefs();
@@ -827,8 +828,14 @@
     let turnEl = null;
     const layout = () => (prefs().layout === 'mushaf' ? 'mushaf' : 'words');
     // "Continue reading" opens a surah at the verse where you stopped
-    let jumpTo = Q.readAt && Q.readAt.n === n ? Q.readAt.v : null;
+    const at = Q.readAt && Q.readAt.n === n ? Q.readAt : null;
+    let jumpTo = at ? at.v : null;
     Q.readAt = null;
+    if (at && at.link) {
+      // from a link: a verse past the end opens the surah's start and says so; a range becomes the verses played
+      if (!(jumpTo >= 1 && jumpTo <= count)) { jumpTo = null; Q.toast(`${doc.name} has ${count} verses`); }
+      else if (at.to && at.to > jumpTo) { linkRange[n] = [jumpTo, Math.min(count, at.to)]; store().setQPref('readRange', 'link'); }
+    }
     if (jumpTo) pos = Math.min(count, Math.max(1, jumpTo));
     else if (readState[n] && readState[n].pos > 1) { pos = readState[n].pos; jumpTo = pos; }
 
@@ -957,7 +964,7 @@
 
     /* "Verses: what I've learned": half-way through memorizing, play (and loop) only those */
     const learnedRange = () => store().qLearnedRun(n, count);   // the same span Learn offers
-    const range = () => (prefs().readRange === 'learned' && learnedRange()) || [1, count];
+    const range = () => (prefs().readRange === 'link' && linkRange[n]) || (prefs().readRange === 'learned' && learnedRange()) || [1, count];
     // Play (not a tapped verse) starts inside the range: your place, or the range's first verse
     const startPos = () => { const [a, b] = range(); return pos < a || pos > b ? a : pos; };
     async function playFrom(start, end) {
@@ -1097,7 +1104,9 @@
       wholeNote,
       h('div', { class: 'row' }, prevBtn, playBtn, nextBtn, status, followNote, optsBtn),
       h('div', { class: 'row qplayer-opts', hidden: !optsOpen },
-        learnedRange() ? opt('Verses', 'readRange', [['all', 'Whole surah'], ['learned', `${learnedRange()[0]}–${learnedRange()[1]} · what I’ve learned`]]) : null,
+        learnedRange() || linkRange[n] ? opt('Verses', 'readRange', [['all', 'Whole surah'],
+          ...(linkRange[n] ? [['link', `${linkRange[n][0]}–${linkRange[n][1]} · from the link`]] : []),
+          ...(learnedRange() ? [['learned', `${learnedRange()[0]}–${learnedRange()[1]} · what I’ve learned`]] : [])]) : null,
         opt('Each verse', 'repeat', [[1, '1×'], [2, '2×'], [3, '3×'], [5, '5×']]),
         opt('Pause for you to repeat', 'gap', [[false, 'Off'], [true, 'On']]),
         opt('When it ends', 'loop', [[false, 'Stop'], [true, 'Start again'], ['next', 'Next surah']]),
