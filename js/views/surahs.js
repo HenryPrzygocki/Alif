@@ -661,6 +661,14 @@
 
   /* ---------------- one surah ---------------- */
   Q.views.surah = function (root, n) {
+    // a mistyped link (#surah-115): say so, rather than blame the connection
+    if (!(n >= 1 && n <= 114)) {
+      root.replaceChildren(h('div', { class: 'page' }, h('div', { class: 'card stack' },
+        h('h2', null, `There is no surah ${n}`),
+        h('p', { class: 'muted' }, 'The Quran has 114 surahs. The link may have a typing mistake.'),
+        h('div', { class: 'row' }, h('a', { class: 'btn primary', href: '#surahs' }, 'All surahs')))));
+      return;
+    }
     loading(root);
     let alive = true;
     let cleanup = [];

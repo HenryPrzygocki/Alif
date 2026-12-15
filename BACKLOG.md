@@ -19,7 +19,6 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 From review 32, angle (e), 2026-12-15:
 
 2. **Nothing in the app makes a verse link**, though links are "for a teacher to send": the format is only in the README. Done when choosing 1–5 on Al-Mulk offers a share/copy of …/Alif/#surah-67-1-5, and opening it shows "1–5 · from the link".
-3. **A mistyped link blames the connection:** #surah-115 or #surah-0 says "Could not load this surah. The connection may be slow…" (a 404 really). Done when it says "There is no surah 115: the Quran has 114" with a way to the list.
 4. **Two Setup texts are untrue:** revision "after a few days, then a week, then a month" (really the next day, 3 days, a week, 2 weeks, a month, 2 months); "Recordings (yours and your teacher's)" though teacher recording is switched off. Done when both match the README.
 
 ## Needs the owner
@@ -28,6 +27,7 @@ From review 32, angle (e), 2026-12-15:
 
 ## Done
 
+- 2026-12-15 · A mistyped link (#surah-115, #surah-0) says "There is no surah 115 · The Quran has 114 surahs. The link may have a typing mistake." with a button to All surahs, instead of blaming the connection; a bad link with a verse (#surah-115-2) no longer becomes the "last place" on Learn. Checked in Chromium at phone size: 115, 0 and 115-2 show the message, the button opens the list, #surah-112 and #surah-67-3 open as before.
 - 2026-12-15 · A damaged save can no longer break Progress or Setup (where Restore and Reset are): a single entry of the wrong shape inside the tallies (a day of null, a session of null, an Iqra page of null…) is dropped instead of read. Checked: the review's 14 bad shapes open Learn, Progress, Setup, Practice, Quran and Al-Mulk with no error (day null and session null broke Progress and Setup before); the earlier 10 shapes still open Learn; check.js and the regression run pass.
 - 2026-12-15 · Review 32 (angle e): the Open note no longer names a next angle; the table alone decides.
 - 2026-12-15 · A damaged or hand-edited save no longer leaves the app blank: parts of the wrong shape become empty ones, and if a save still cannot be read the app starts fresh and keeps it aside under huruf.v1.unread. Checked: 10 kinds of bad data (quran.v null, iqra.log an object, the whole save null or [], …) all open Learn (2 were blank before); a backup with quran.v null restores its readable parts; saves from 8 old versions load with no errors.
