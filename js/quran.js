@@ -414,7 +414,8 @@
   const badHost = new Map();          // host -> until (ms)
   const hostOf = src => { try { const u = new URL(src, location.href); return /^https?:$/.test(u.protocol) && u.host !== location.host ? u.host : null; } catch (e) { return null; } };
   const isBad = c => { const h = c && hostOf(c.src); return !!h && (badHost.get(h) || 0) > Date.now(); };
-  const markBad = c => { const h = c && hostOf(c.src); if (h && navigator.onLine !== false) badHost.set(h, Date.now() + 10 * 60e3); };
+  // a "free" clip (the meaning in English) failing says nothing about the host's recitations
+  const markBad = c => { const h = c && !c.free && hostOf(c.src); if (h && navigator.onLine !== false) badHost.set(h, Date.now() + 10 * 60e3); };
   const goodFirst = clips => clips.filter(c => !isBad(c)).concat(clips.filter(isBad));
   /* "Loading the recitation…": shown only if starting takes more than a moment (slow mobile data) */
   let loadTimer = null, loadEl = null;
@@ -860,6 +861,15 @@
       return true;
     },
     /* fetch the whole-surah timings ahead, so pressing play starts at once */
+    /* the verse's meaning read in English (the Saheeh International translation the page shows, read by
+       Ibrahim Walk, from EveryAyah): streamed, never kept, so it costs no space on the phone */
+    meaningUrl(n, v) { return `https://everyayah.com/data/English/Sahih_Intnl_Ibrahim_Walk_192kbps/${pad(n)}${pad(v)}.mp3`; },
+    loadMeaning(n, v) { preload([{ src: Q.audio.meaningUrl(n, v), free: true }]); },
+    meaning(n, v, opts = {}) {
+      const p = play([{ src: Q.audio.meaningUrl(n, v), free: true }]);
+      if (opts.next) Q.audio.ahead(opts.next[0], opts.next[1], opts.reciter);
+      return p;
+    },
     prepareFlow(n, reciterId) { return chapterTimings(n, Q.verseReciter(reciterId)).catch(() => null); },
     /* load a verse ahead, so it starts the moment the one playing ends */
     ahead(n, v, reciterId, continuous) {
