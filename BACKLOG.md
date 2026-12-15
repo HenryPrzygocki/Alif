@@ -9,7 +9,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | (a) asked for, got only in part | 2026-12-15 03:48 UTC |
 | (b) wrong results | 2026-12-15 03:32 UTC |
 | (c) using it the owner's way, on the owner's screens | 2026-12-15 04:15 UTC |
-| (d) when something fails | 2026-12-14 23:10 UTC |
+| (d) when something fails | 2026-12-15 04:25 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-14 23:21 UTC |
 | (f) what can go | 2026-12-14 23:29 UTC |
 | (g) new things worth most | 2026-12-14 23:37 UTC |
