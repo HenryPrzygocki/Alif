@@ -8,7 +8,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 |---|---|
 | (a) asked for, got only in part | 2026-12-15 07:48 UTC |
 | (b) wrong results | 2026-12-15 07:45 UTC |
-| (c) using it the owner's way, on the owner's screens | 2026-12-15 06:40 UTC |
+| (c) using it the owner's way, on the owner's screens | 2026-12-15 07:49 UTC |
 | (d) when something fails | 2026-12-15 06:59 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-15 07:23 UTC |
 | (f) what can go | 2026-12-15 07:25 UTC |
@@ -24,6 +24,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Done
 
+- 2026-12-15 · On phones the "54 days to Ramadan" link in the top bar is 44 px tall to tap (was 20 px), with nothing moving (header 54 px, heading at 107 px, as before). Checked in Chromium at iPhone 13 size.
 - 2026-12-15 · Two test screenshots (learn-span.png, surah-after-listen.png, 580 KB) committed by mistake with the verse links are removed, and .gitignore now keeps screenshots, recordings and .ics files at the top level out. Checked: git ls-files '*.png' outside img/ prints nothing; a new test-shot.png in the root leaves git status clean of it.
 - 2026-12-15 · Review (b) fixes: a reminder after 23:44 ended before it started (23:50 → DTEND 00:05 the same day), now the next day in the .ics and the Google link; a finish date in another year now shows the year. Checked: 23:50 → DTSTART 20261216T235000, DTEND 20261217T000500; 06:30 unchanged; Al-Baqarah 6 verses in 14 days → "done around Sep 29, 2028"; Al-Mulk → "Feb 9, 2027".
 - 2026-12-15 · Setup offers a daily reminder through the phone's calendar (the site cannot notify): a time, "Add to calendar" (an .ics: one daily event, alert at the start, link back to Learn) and "Google Calendar" (the same as a link, for Android); the time is saved and goes into backups. Checked in WebKit at iPhone size: the .ics reads DTSTART 06:30 tomorrow, RRULE FREQ=DAILY, VALARM PT0M; the Google link carries the same; after a reload 06:30, and in the backup.

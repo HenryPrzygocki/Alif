@@ -546,7 +546,7 @@ kbd.key {
   .phone-head .brand { padding: 0; gap: 10px; }
   .phone-head .brand b { font-size: 18px; }
   .phone-head .mark { width: 34px; height: 34px; font-size: 21px; }
-  .phone-count { color: var(--rail-gold); text-decoration: none; font-size: 13px; font-weight: 600; }
+  .phone-count { color: var(--rail-gold); text-decoration: none; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; min-height: 44px; margin-block: -12px; padding-inline: 6px; }
   .rail {
     position: fixed; top: auto; bottom: 0; left: 0; right: 0; height: auto; z-index: 40;
     flex-direction: row; gap: 0; border-top: 1px solid var(--rail-active);
