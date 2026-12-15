@@ -876,8 +876,9 @@
       }
       // ʿAfāsī: Quran.com's cuts fall exactly where the next verse's first word begins, so a verse on its own ran on
       // into the breath and the edge of the verse after (and a cut from the whole surah caught a little of it). Played
-      // on its own (not running straight into the next verse), it goes from just before its first word to just after its last.
-      if (Q.RECITER[rid] && Q.RECITER[rid].trimToWords && !opts.part && !(opts.flow && opts.next && opts.next[1] !== v)) {
+      // on its own (not running straight into the next verse: a repeat, or a loop going back to its first verse, is on its
+      // own too), it goes from just before its first word to just after its last.
+      if (Q.RECITER[rid] && Q.RECITER[rid].trimToWords && !opts.part && !(opts.flow && opts.next && +opts.next[0] === +n && +opts.next[1] === +v + 1)) {
         const t = await timings(n, rid).catch(() => null), fileSeg = (t && t[v] && t[v].seg) || (clips.find(c => c.fseg) || {}).fseg;
         const ed = await edgesOf(Q.RECITER[rid]), edge = ed && ed[n] && ed[n][v];
         clips = clips.map(c => tightClip(c, clips, fileSeg, edge));
