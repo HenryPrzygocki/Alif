@@ -42,36 +42,51 @@
   // days until the next review, by stage
   const INTERVALS = [0, 1, 3, 7, 14, 30, 60];
 
+  // a damaged or hand-edited save must not stop the app: a part of the wrong shape becomes an empty one
+  const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
+  const objOr = x => (isObj(x) ? x : {});
   function merge(base, saved) {
+    saved = objOr(saved);
+    const f = fresh();
     const out = Object.assign(base, saved);
+    Object.keys(f).forEach(k => { if (isObj(f[k]) && !isObj(out[k])) out[k] = f[k]; else if (Array.isArray(f[k]) && !Array.isArray(out[k])) out[k] = f[k]; });
     out.settings = Object.assign(fresh().settings, saved.settings || {});
     out.practice = Object.assign(fresh().practice, saved.practice || {});
     // keyboard keys in answers ("ʿAyn · g") read like sounds to a beginner: off once for everyone, on again in Settings
     if (/^i-/.test(out.practice.mode) && out.settings.iqraBook === 0) out.practice.mode = 'sounds';   // no Iqra book: letters
     if (!out.practice.keysOff1) { out.practice.showKeys = false; out.practice.keysOff1 = true; }
-    const q = saved.quran || {};
+    const q = objOr(saved.quran);
     out.quran = Object.assign(freshQuran(), q);
-    out.quran.prefs = Object.assign(freshQuran().prefs, q.prefs || {});
+    out.quran.prefs = Object.assign(freshQuran().prefs, objOr(q.prefs));
+    out.quran.v = objOr(out.quran.v);
+    Object.keys(out.quran.v).forEach(k => { if (!isObj(out.quran.v[k])) delete out.quran.v[k]; });
+    if (!Array.isArray(out.quran.list)) out.quran.list = [];
     if (q.prefs && q.prefs.mushafScale && q.prefs.arK == null) out.quran.prefs.arK = q.prefs.mushafScale;
     if (out.quran.prefs.text === 'both') out.quran.prefs.text = 'translit';
     // revision reminders are opt-in now: turn them off once for data saved before
     if (!out.quran.prefs.remindOptIn) { out.quran.prefs.remind = false; out.quran.prefs.remindOptIn = true; }
-    out.quran.done = Object.assign({}, q.done || {});
+    out.quran.done = Object.assign({}, objOr(q.done));
     // the pages you have read, one entry each, kept apart from the log (which keeps only the last 300 readings):
     // "book:page" -> { n: times read, fluent: once with no mistakes, at }; built from the log the first time
-    const si = saved.iqra || {}, fullLog = si.log || [];
-    const pages = Object.assign({}, si.pages || {});
-    if (!si.pages) fullLog.forEach(x => { const k = x.b + ':' + x.p, e = pages[k] || (pages[k] = { n: 0, fluent: false, at: 0 }); e.n++; e.fluent = e.fluent || !x.w; e.at = Math.max(e.at, x.at || 0); });
+    const si = objOr(saved.iqra), fullLog = (Array.isArray(si.log) ? si.log : []).filter(isObj);
+    const pages = Object.assign({}, objOr(si.pages));
+    if (!isObj(si.pages)) fullLog.forEach(x => { const k = x.b + ':' + x.p, e = pages[k] || (pages[k] = { n: 0, fluent: false, at: 0 }); e.n++; e.fluent = e.fluent || !x.w; e.at = Math.max(e.at, x.at || 0); });
     // words missed on Iqra pages, to practise until read right twice in a row: ar -> { t: reading, ok: right in a row }
-    const fix = Object.assign({}, si.fix || {});
-    if (!si.fix) fullLog.forEach(x => (x.miss || []).forEach(([ar, t]) => { if (ar && !/\s/.test(ar)) fix[ar] = { t, ok: 0 }; }));
+    const fix = Object.assign({}, objOr(si.fix));
+    if (!isObj(si.fix)) fullLog.forEach(x => (Array.isArray(x.miss) ? x.miss : []).filter(Array.isArray).forEach(([ar, t]) => { if (ar && !/\s/.test(ar)) fix[ar] = { t, ok: 0 }; }));
     out.iqra = { log: fullLog.slice(-300), pages, fix };
     // before line-by-line memorizing, a verse only counted after two spaced reviews; count what you already learned
     if (!out.quran.memV1) { Object.values(out.quran.v).forEach(r => { if (!r.mem) r.mem = r.last || Date.now(); }); out.quran.memV1 = true; }
     return out;
   }
 
-  let S = merge(fresh(), Q.storage.get(KEY, {}) || {});
+  let S;
+  try { S = merge(fresh(), Q.storage.get(KEY, {}) || {}); }
+  catch (e) {
+    // a save this version cannot read: start fresh, but keep it aside (not lost) under a spare key
+    try { localStorage.setItem(KEY + '.unread', localStorage.getItem(KEY) || ''); } catch (e2) { /* full */ }
+    S = merge(fresh(), {});
+  }
   let saveTimer = null;
   // another tab may save too (on a phone, each link opened from a chat is a new tab): keep in step with it
   const raw = () => { try { return localStorage.getItem(KEY); } catch (e) { return null; } };

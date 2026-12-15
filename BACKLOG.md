@@ -9,7 +9,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | (a) asked for, got only in part | 2026-12-15 07:48 UTC |
 | (b) wrong results | 2026-12-15 07:45 UTC |
 | (c) using it the owner's way, on the owner's screens | 2026-12-15 07:49 UTC |
-| (d) when something fails | 2026-12-15 06:59 UTC |
+| (d) when something fails | 2026-12-15 07:53 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-15 07:23 UTC |
 | (f) what can go | 2026-12-15 07:25 UTC |
 | (g) new things worth most | 2026-12-15 07:28 UTC |
@@ -24,6 +24,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Done
 
+- 2026-12-15 · A damaged or hand-edited save no longer leaves the app blank: parts of the wrong shape become empty ones, and if a save still cannot be read the app starts fresh and keeps it aside under huruf.v1.unread. Checked: 10 kinds of bad data (quran.v null, iqra.log an object, the whole save null or [], …) all open Learn (2 were blank before); a backup with quran.v null restores its readable parts; saves from 8 old versions load with no errors.
 - 2026-12-15 · On phones the "54 days to Ramadan" link in the top bar is 44 px tall to tap (was 20 px), with nothing moving (header 54 px, heading at 107 px, as before). Checked in Chromium at iPhone 13 size.
 - 2026-12-15 · Two test screenshots (learn-span.png, surah-after-listen.png, 580 KB) committed by mistake with the verse links are removed, and .gitignore now keeps screenshots, recordings and .ics files at the top level out. Checked: git ls-files '*.png' outside img/ prints nothing; a new test-shot.png in the root leaves git status clean of it.
 - 2026-12-15 · Review (b) fixes: a reminder after 23:44 ended before it started (23:50 → DTEND 00:05 the same day), now the next day in the .ics and the Google link; a finish date in another year now shows the year. Checked: 23:50 → DTSTART 20261216T235000, DTEND 20261217T000500; 06:30 unchanged; Al-Baqarah 6 verses in 14 days → "done around Sep 29, 2028"; Al-Mulk → "Feb 9, 2027".
