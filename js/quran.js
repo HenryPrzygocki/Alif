@@ -550,13 +550,23 @@
   async function fetchInto(cache, u, job, tell) {
     const hit = await cache.match(u);
     if (hit) { const b = await hit.blob(); job.got += b.size; tell(); return b.size; }
-    const res = await fetch(u, { mode: 'cors' });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const parts = [];
-    if (res.body && res.body.getReader) {
-      const rd = res.body.getReader();
-      for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); job.got += value.length; tell(); }
-    } else { const b = await res.blob(); parts.push(b); job.got += b.size; tell(); }
+    // a file that sends nothing for 20 s is given up on (a stalled connection), so the download fails and says so
+    const ctl = window.AbortController ? new AbortController() : null;
+    let idle = null;
+    const quiet = () => { clearTimeout(idle); if (ctl) idle = setTimeout(() => ctl.abort(), 20000); };
+    quiet();
+    const parts = [], got0 = job.got;
+    let res;
+    try {
+      res = await fetch(u, { mode: 'cors', signal: ctl ? ctl.signal : undefined });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      quiet();
+      if (res.body && res.body.getReader) {
+        const rd = res.body.getReader();
+        for (;;) { const { done, value } = await rd.read(); if (done) break; quiet(); parts.push(value); job.got += value.length; tell(); }
+      } else { const b = await res.blob(); parts.push(b); job.got += b.size; tell(); }
+    } catch (e) { job.got = got0; tell(); throw e; }
+    finally { clearTimeout(idle); }
     const blob = new Blob(parts, { type: res.headers.get('content-type') || 'audio/mpeg' });
     await cache.put(u, new Response(blob, { headers: { 'Content-Type': blob.type } }));
     return blob.size;
@@ -630,7 +640,10 @@
     /* the download's size before it starts (from the servers' Content-Length; many small files: estimated) */
     async size(n, reciterId) {
       const pl = await Q.offline.plan(n, reciterId);
-      const head = async u => { try { const r = await fetch(u, { method: 'HEAD', mode: 'cors' }); return Number(r.headers.get('content-length')) || 0; } catch (e) { return 0; } };
+      const head = async u => {
+        const ctl = window.AbortController ? new AbortController() : null, t = ctl && setTimeout(() => ctl.abort(), 5000);   // a size that does not come in 5 s: left out
+        try { const r = await fetch(u, { method: 'HEAD', mode: 'cors', signal: ctl ? ctl.signal : undefined }); return Number(r.headers.get('content-length')) || 0; } catch (e) { return 0; } finally { clearTimeout(t); }
+      };
       const sum = a => a.reduce((x, y) => x + y, 0);
       const own = Object.keys(pl.verses).map(Number).filter(v => pl.verses[v].src !== (pl.ch && pl.ch.url));
       let bytes, estimated = false;
