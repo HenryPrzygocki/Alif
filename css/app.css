@@ -660,7 +660,7 @@ hr.soft { border: 0; border-top: 1px dashed var(--line); margin: 6px 0; width: 1
 .qverse.current { background: var(--sheet); border-color: var(--line); box-shadow: inset 3px 0 0 var(--gold); }
 .qverse.basmala { grid-template-columns: minmax(0, 1fr); justify-items: center; }
 .qverse.basmala .qline { justify-content: center; }
-.qverse-main { display: grid; gap: 6px; min-width: 0; }
+.qverse-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; }   /* one wide word must not widen the verse */
 .qtrans { font-size: 14px; color: var(--ink-2); max-width: 75ch; }
 .vbadge {
   width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--frame); background: var(--sheet); color: var(--ink-2);
@@ -687,7 +687,10 @@ hr.soft { border: 0; border-top: 1px dashed var(--line); margin: 6px 0; width: 1
 .qw.static { cursor: default; }
 .qw:hover:not(.static) { background: var(--line-2); }
 .qw-ar { font-size: calc(var(--ar) * var(--ar-k, 1)); line-height: 1.75; direction: rtl; }
-.qw-tr { font-family: var(--f-display); font-size: calc(var(--tr) * var(--tr-k, 1)); line-height: 1.3; white-space: nowrap; direction: ltr; unicode-bidi: isolate; }
+.qw-tr { font-family: var(--f-display); font-size: calc(var(--tr) * var(--tr-k, 1)); line-height: 1.3; direction: ltr; unicode-bidi: isolate; }
+/* a word wider than the whole line (large text, narrow phone) may use the verse's padding (12px), and beyond that breaks rather than run off the screen */
+.qw { max-width: calc(100% + 12px); flex-shrink: 0; }
+.qw-tr { overflow-wrap: anywhere; }
 .qw-m { font-size: 11.5px; color: var(--ink-3); max-width: 16ch; text-align: center; line-height: 1.25; }
 .mode-translit .qw-ar { color: var(--ink-2); }
 .mode-translit .qw-tr { font-weight: 500; }
