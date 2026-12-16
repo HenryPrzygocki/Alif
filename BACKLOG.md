@@ -6,7 +6,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 | Angle | Last used |
 |---|---|
-| (a) asked for, got only in part | 2026-12-15 16:24 UTC |
+| (a) asked for, got only in part | 2026-12-16 01:40 UTC |
 | (b) wrong results | 2026-12-16 01:21 UTC |
 | (c) using it the owner's way, on the owner's screens | 2026-12-15 16:35 UTC |
 | (d) when something fails | 2026-12-15 16:41 UTC |
@@ -16,7 +16,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-Nothing open. Review 56, angle (b), 2026-12-16: two wrong results in Memorize's parts of long verses, both done (below).
+Nothing open. Review 57, angle (a), 2026-12-16, found nothing to list: every place a verse is played trims ʿAfāsī (67:5 0.07–19.25 s, 67:1 0–9.83 s with his voice ending at 9.70; kept Al-Ikhlāṣ offline plays 112:2 as online), the Pages deploys all succeed, and the space questions are the two under Needs the owner. Review 56, angle (b), 2026-12-16: two wrong results in Memorize's parts of long verses, both done (below).
 
 ## Needs the owner
 
