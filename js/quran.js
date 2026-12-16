@@ -392,11 +392,26 @@
     c.reject(new Error('audio-unavailable'));
     return true;
   }
+  /* a plain timer, not animation frames (those stop while the screen is locked): it notices a frozen stream,
+     and it ends the clip on time, waking right at the clip's end instead of on the next quarter-second timeupdate */
+  let ticker = 0;
+  function tick() {
+    clearTimeout(ticker); ticker = 0;
+    const c = current;
+    if (!c || watchFrozen(c)) return;
+    let wait = 1000;
+    if (c.end != null && !audio.paused) {
+      const left = (c.end - audio.currentTime) * 1000 / (audio.playbackRate || 1);
+      if (left <= 0) { endClip(); return; }
+      wait = Math.max(10, Math.min(wait, left));
+    }
+    ticker = setTimeout(tick, wait);
+  }
+  /* start watching the clip: the word sweep on screen, the timer for the rest */
+  function watch(c) { c.raf = requestAnimationFrame(track); tick(); }
   function track() {
     if (!current) return;
-    if (watchFrozen(current)) return;
     const t = audio.currentTime * 1000;
-    if (current.end != null && audio.currentTime >= current.end) { endClip(); return; }
     let seg = current.seg;
     // no timings: spread the words over the clip by their length, so the sweep still moves word by word
     if (!seg && current.est && current.onWord && isFinite(audio.duration) && audio.duration > 0) {
@@ -491,7 +506,7 @@
     if (!current && first && first.start != null && !audio.paused && sameSrc(audio, first.src) && Math.abs(audio.currentTime - first.start) < 0.4) {
       return new Promise((resolve, reject) => {
         current = Object.assign(newCurrent(resolve, reject, onWord, opts), { start: first.start, end: first.end != null ? first.end : null, seg: first.seg || null, est: first.est || null });
-        current.raf = requestAnimationFrame(track);
+        watch(current);
       });
     }
     stop();
@@ -527,12 +542,12 @@
         const go = () => {
           if (current !== mine) return;
           try { if (Math.abs(el.currentTime - mine.start) > 0.05) el.currentTime = mine.start; } catch (e) { /* not seekable yet */ }
-          el.play().then(() => { began = true; if (my === attempt) { done(); mine.onStall = () => { if (current === mine) { mine.nudged = false; fail(); } }; } mine.raf = requestAnimationFrame(track); }).catch(err => {
+          el.play().then(() => { began = true; if (my === attempt) { done(); mine.onStall = () => { if (current === mine) { mine.nudged = false; fail(); } }; } watch(mine); }).catch(err => {
             if (current !== mine || my !== attempt) return;
             if (err && err.name === 'NotAllowedError' && swapped) {
               // this phone won't start the second element: play it on the first one instead
               swapped = false; audio = spare(); tried = audio; audio.src = clip.src; audio.playbackRate = rate; audio.onerror = () => fail();
-              audio.play().then(() => { if (my === attempt) done(); mine.raf = requestAnimationFrame(track); }).catch(e2 => { if (current !== mine || my !== attempt) return; done(); current = null; reject(e2); });
+              audio.play().then(() => { if (my === attempt) done(); watch(mine); }).catch(e2 => { if (current !== mine || my !== attempt) return; done(); current = null; reject(e2); });
             } else if (err && err.name === 'NotAllowedError') { done(); current = null; reject(err); }
             else fail();
           });
@@ -870,7 +885,7 @@
 
   Q.audio = {
     get el() { return audio; },
-    setRate(r) { rate = r; els.forEach(a => { a.playbackRate = r; }); },
+    setRate(r) { rate = r; els.forEach(a => { a.playbackRate = r; }); if (current) tick(); },
     stop,
     get playing() { return !!current && !audio.paused; },
     /* play one verse; onWord(index, progress 0–1 inside the word) fires as words are recited.
