@@ -855,13 +855,22 @@
       let clips = await verseClips(n, v, reciterId);
       // a part of a long verse: [first word, last word], cut by the word timings (clips without them are left out)
       if (opts.part) {
-        const [a, b] = opts.part;
+        const vd = docs[n] && docs[n].verses[v - 1], last = vd ? vd.words.length - 1 : -1;
+        // the timings count words as Quran.com does: where it splits one of ours in two (41:47), go through the map
+        const map = vd && vd.qmap;
+        const a = map ? map.indexOf(opts.part[0]) : opts.part[0], b = map ? map.lastIndexOf(opts.part[1]) : opts.part[1];
+        // where those times end the verse early or start it late, the measured edges of the voice (as for the whole verse)
+        const r = Q.RECITER[Q.verseReciter(reciterId)], ed = r && r.edges ? await edgesOf(r) : null, edge = ed && ed[n] && ed[n][v];
         const cut = clips.map(c => {
-          const sa = c.seg && c.seg.find(x => x.w === a), sb = c.seg && [...c.seg].reverse().find(x => x.w === b);
+          const sa = a >= 0 && c.seg && c.seg.find(x => x.w === a), sb = b >= 0 && c.seg && [...c.seg].reverse().find(x => x.w === b);
           if (!sa || !sb) return null;
           // a little air either side, but never into the word before or after
           const before = c.seg.filter(x => x.w === a - 1).pop(), after = c.seg.find(x => x.w === b + 1);
-          const start = Math.max(sa.start - 60, before ? before.end : 0), end = Math.min(sb.end + 150, after ? after.start - 40 : Infinity);
+          const off = !c.start && c.end == null ? 0 : (c.start || 0) * 1000;
+          let first = sa.start, end0 = sb.end;
+          if (edge && edge[0] != null && opts.part[0] === 0) first = Math.min(first, edge[0] + off);
+          if (edge && edge[1] != null && opts.part[1] === last) end0 = Math.max(end0, edge[1] + off);
+          const start = Math.max(first - 60, before ? before.end : 0), end = Math.min(end0 + 150, after ? after.start - 40 : Infinity);
           return Object.assign({}, c, { start: Math.max(c.start || 0, start / 1000), end: end / 1000 });
         }).filter(Boolean);
         if (cut.length) { clips = cut; opts = Object.assign({}, opts, { flow: false, continuous: false, next: null }); }
