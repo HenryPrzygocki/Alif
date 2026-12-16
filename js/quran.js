@@ -511,7 +511,7 @@
         let began = false;
         const fail = () => { if (my !== attempt || current !== mine) return; clearTimeout(stall); if (!began) markBad(clip); silence(tried); tryNext(); };
         clearTimeout(stall);
-        stall = setTimeout(fail, STALL_MS);
+        stall = setTimeout(fail, document.hidden ? 3 * STALL_MS : STALL_MS);   // the screen locked: the network can be slower to wake
         loading(true);
         const clip = clips[i++];
         Object.assign(mine, { start: clip.start || 0, end: clip.end != null ? clip.end : null, seg: clip.seg || null, est: clip.est || null, movedAt: Date.now(), lastCT: -1, nudged: false });
@@ -1030,7 +1030,18 @@
       return hasSeg(t) ? 'word' : 'verse';
     },
     lastDuration() { return lastClip || (isFinite(audio.duration) ? audio.duration : 0); },
+    /* while verses play one after another (a surah on repeat, Memorize's rounds): a silent recording runs underneath
+       on a loop. With the screen locked, a phone keeps a page alive while it plays sound; between two short verse
+       files, and in the pauses for you to repeat, nothing played, so the page could be put to sleep (or its timers
+       slowed to once a minute) and the next verse never started. */
+    keepAlive(on) {
+      if (on) {
+        if (!keeper) { keeper = new Audio(Q.asset('audio/silence.mp3')); keeper.loop = true; keeper.preload = 'auto'; }
+        if (keeper.paused) keeper.play().catch(() => { /* not allowed yet: the recitation itself still plays */ });
+      } else if (keeper && !keeper.paused) keeper.pause();
+    },
   };
+  let keeper = null;
 
   /* cancellable pause, e.g. "your turn to repeat" */
   Q.wait = function (ms, token) {   // the pauses to repeat aloud: practice time too

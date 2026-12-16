@@ -802,15 +802,16 @@
 
       let tabCleanup = null;
       function renderBody(keepState) {
-        if (run) { run.cancel(); run = null; }
+        if (run) { run.cancel(); run = null; Q.audio.keepAlive(false); }
         if (tabCleanup) tabCleanup(keepState);
         tabCleanup = null;
         body.replaceChildren();
         // the screen stays on while you memorize or test yourself, and in Read while it recites
         Q.keepAwake(tab !== 'listen');
-        if (tab === 'listen') tabCleanup = listenTab(doc, body, r => { run = r; Q.keepAwake(!!r); });
-        else if (tab === 'learn') tabCleanup = learnTab(doc, body, r => { run = r; }, keepState, () => renderHead());
-        else tabCleanup = testTab(doc, body, r => { run = r; }, () => { renderHead(); });
+        // and while something plays, a silent loop under it keeps a locked phone from putting the page to sleep
+        if (tab === 'listen') tabCleanup = listenTab(doc, body, r => { run = r; Q.keepAwake(!!r); Q.audio.keepAlive(!!r); });
+        else if (tab === 'learn') tabCleanup = learnTab(doc, body, r => { run = r; Q.audio.keepAlive(!!r); }, keepState, () => renderHead());
+        else tabCleanup = testTab(doc, body, r => { run = r; Q.audio.keepAlive(!!r); }, () => { renderHead(); });
         renderHead();
       }
 
@@ -823,7 +824,7 @@
       cleanup.push(() => { if (run) run.cancel(); if (tabCleanup) tabCleanup(); });
     }
 
-    return () => { alive = false; cleanup.forEach(fn => fn()); Q.audio.stop(); Q.keepAwake(false); };
+    return () => { alive = false; cleanup.forEach(fn => fn()); Q.audio.stop(); Q.keepAwake(false); Q.audio.keepAlive(false); };
   };
 
   /* ---------- 1 Listen ---------- */
