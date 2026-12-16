@@ -911,6 +911,16 @@
       list.replaceChildren(page, surahNav());
       mark(pos, false);
     }
+    /* the verse number in Word by word: play from there, or just that verse (a second tap closes the choice) */
+    function verseChoice(el, v) {
+      const open = el && el.querySelector('.vchoice');
+      list.querySelectorAll('.vchoice').forEach(x => x.remove());
+      if (!el || open) return;
+      const go = to => () => { list.querySelectorAll('.vchoice').forEach(x => x.remove()); playFrom(v, to); };
+      el.querySelector('.qverse-main').prepend(h('div', { class: 'row vchoice' },
+        h('button', { class: 'btn sm primary', type: 'button', onclick: go() }, '▶ Play from here'),
+        h('button', { class: 'btn sm', type: 'button', onclick: go(v) }, '▶ Just this verse')));
+    }
     /* tap a verse in the mushaf: its meaning, and play from there */
     function tapVerse(v) {
       const verse = doc.verses[v - 1];
@@ -921,12 +931,13 @@
       vcard.replaceChildren(
         h('div', { class: 'vcard-head' }, h('b', null, `${doc.name} ${n}:${v}`),
           h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': 'Close', onclick: () => { vcard.hidden = true; } }, '✕')),
-        h('p', { class: 'vcard-tr' }, Q.quran.translit(doc, v).join(' ')),
-        h('p', { class: 'vcard-trans' }, Q.quran.translation(verse)),
-        sajdahNote(verse),
+        // the buttons first: the card scrolls inside itself, and a long verse would push them out of sight
         whole() ? null : h('div', { class: 'row' },
           h('button', { class: 'btn sm primary', type: 'button', onclick: () => { vcard.hidden = true; playFrom(v); } }, '▶ Play from here'),
-          h('button', { class: 'btn sm', type: 'button', onclick: () => { vcard.hidden = true; playFrom(v, v); } }, '▶ Just this verse')));
+          h('button', { class: 'btn sm', type: 'button', onclick: () => { vcard.hidden = true; playFrom(v, v); } }, '▶ Just this verse')),
+        h('p', { class: 'vcard-tr' }, Q.quran.translit(doc, v).join(' ')),
+        h('p', { class: 'vcard-trans' }, Q.quran.translation(verse)),
+        sajdahNote(verse));
     }
     /* the surahs before and after, to keep reading */
     function surahNav() {
@@ -950,7 +961,7 @@
       doc.verses.forEach(verse => {
         if (starts.has(verse.n)) list.append(pageMark(starts.get(verse.n), juzAt.get(verse.n)));
         list.append(h('div', { class: 'qverse', 'data-verse': verse.n },
-          verseBadge(verse.n, { onclick: () => whole() ? Q.toast(whole().label + ' is recorded as whole surahs only. Press play.') : playFrom(verse.n), title: 'Play from verse ' + verse.n }),
+          verseBadge(verse.n, { onclick: e => whole() ? Q.toast(whole().label + ' is recorded as whole surahs only. Press play.') : verseChoice(e.currentTarget.closest('.qverse'), verse.n), title: 'Play verse ' + verse.n }),
           h('div', { class: 'qverse-main' },
             wordLine(doc, verse.n, { onWord: i => { stopRun(); focus.show(verse.n, i); } }),
             prefs().trans ? h('p', { class: 'qtrans' }, Q.quran.translation(verse)) : null,
