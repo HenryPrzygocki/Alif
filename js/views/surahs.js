@@ -888,6 +888,11 @@
     }
     if (jumpTo) pos = Math.min(count, Math.max(1, jumpTo));
     else if (readState[n] && readState[n].pos > 1) { pos = readState[n].pos; jumpTo = pos; }
+    else {
+      // after a reload (a phone drops a page left in the background) the place saved for "Continue reading"
+      const r = store().state.quran.read;
+      if (r && r.n === n && r.v > 1 && r.v <= count) { pos = r.v; jumpTo = pos; }
+    }
 
     const list = h('div', { class: 'qverses' });
     const status = h('span', { class: 'small muted', 'aria-live': 'polite' });
@@ -1013,7 +1018,7 @@
       list.querySelectorAll('.qverse.current').forEach(x => x.classList.remove('current'));
       const el = list.querySelector(`[data-verse="${v}"]`);
       if (el) { el.classList.add('current'); if (scroll) showVerse(el, true); }
-      if (run && v > 0) lockScreen();
+      if (run && v > 0) { lockScreen(); store().qSetRead(n, v, pageOf(doc, v)); }   // the verse being recited is where you are, screen on or off
       status.textContent = v ? `Verse ${v} of ${count}` : 'Bismillah';
     }
     function yourTurn(v, ms) {
@@ -1232,7 +1237,7 @@
       if (readTimer) return;
       readTimer = setTimeout(() => {
         readTimer = null;
-        if (!list.isConnected) return;
+        if (!list.isConnected || run) return;   // while playing, the verse being recited is the place
         for (const el of list.querySelectorAll('[data-verse]')) {
           const b = el.getBoundingClientRect();
           if (b.bottom > 90) { const v = Number(el.dataset.verse); if (v > 0) store().qSetRead(n, v, pageOf(doc, v)); break; }
