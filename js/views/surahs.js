@@ -1286,6 +1286,9 @@
     let run = null;
     let peek = new Set();
     let checked = false;
+    /* the lock screen's ▶ (and headphones'): it does what the screen offers now, or nothing.
+       Left unset, the phone would just resume the bare recording, which runs on past the verse */
+    let resume = null, resumeOnce = false;
     const rec = Q.recorder ? Q.recorder() : null;
     const reps = () => (REPS.includes(prefs().reps) ? prefs().reps : 3);
     const reciter = () => Q.RECITER[Q.verseReciter(prefs().reciter)];
@@ -1347,7 +1350,7 @@
       }));
       // long surahs: one scrolling row on phones, kept on the verse you are on
       requestAnimationFrame(() => { const on = picker.querySelector('.vdot.on'); if (on && picker.scrollWidth > picker.clientWidth) picker.scrollLeft = on.offsetLeft - picker.clientWidth / 2; });
-      if (st.step === 'done') { steps.replaceChildren(); drawDone(); return; }
+      if (st.step === 'done') { resume = null; steps.replaceChildren(); drawDone(); return; }
       const list = [['listen', ['Listen', h('span', { class: 'lstep-more' }, ' and repeat')]], ['recall', 'From memory']];
       if (st.v > 1) list.push(['connect', 'Join']);
       const at = list.findIndex(x => x[0] === st.step);
@@ -1384,7 +1387,7 @@
         ms.metadata = new MediaMetadata({ title: `${doc.name} · ${from === to ? 'verse ' + from : 'verses ' + from + '–' + to}`, artist: 'Memorizing', album: 'Alif', artwork: [{ src: 'img/icon-512.png', sizes: '512x512', type: 'image/png' }] });
         ms.playbackState = 'playing';
         ms.setActionHandler('pause', () => { stopRun(); draw(); });
-        ms.setActionHandler('play', null);
+        ms.setActionHandler('play', () => { if (!run && resume) resume(); });
       } catch (e) { /* lock-screen controls are a nicety */ }
       const kids = !!reciter().repeats;
       try {
@@ -1477,6 +1480,7 @@
       const playing = btn => { btn.replaceChildren('■ Stop'); btn.classList.add('playing'); };
       const listenBtn = h('button', { class: 'btn lg' + (done ? '' : ' primary'), type: 'button', onclick: () => {
         if (run) { stopRun(); drawListen(); return; }
+        resumeOnce = false;
         const startAt = st.heard >= N ? 0 : st.heard;
         if (startAt === 0) st.heard = 0;
         playing(listenBtn);
@@ -1489,10 +1493,12 @@
       } }, done ? `↻ Again ×${N}` : st.heard ? `▶ Keep going (${st.heard}/${N})` : `▶ Listen and repeat ×${N}`, done ? null : h('kbd', null, 'Space'));
       const onceBtn = h('button', { class: 'btn', type: 'button', onclick: () => {
         if (run) { stopRun(); drawListen(); return; }
+        resumeOnce = true;
         playing(onceBtn);
         playVerses(v, v, { part, onDone: () => drawListen() });
       } }, 'Play once');
       const nextBtn = h('button', { class: 'btn primary lg', type: 'button', onclick: () => go(v, 'recall') }, 'Next: from memory →');
+      resume = () => (resumeOnce ? onceBtn : listenBtn).click();
       const times = h('div', { class: 'field inline' }, h('span', { class: 'label' }, 'Times'),
         h('div', { class: 'seg' }, REPS.map(x => h('button', { type: 'button', 'aria-pressed': String(N === x), onclick: () => { store().setQPref('reps', x); drawListen(); } }, x))));
       setControls(
@@ -1516,6 +1522,7 @@
         h('span', { class: 'rep-dots', 'aria-hidden': 'true' }, [1, 2, 3].map(k => h('i', { class: k < st.level ? 'done' : k === st.level ? 'now' : '' }))),
         h('span', { class: 'small muted' }, `Round ${st.level} of 3: ${lvl.label}`));
       stage.replaceChildren(h('div', { class: 'eyebrow' }, `Verse ${v} of ${count}`), rounds, verseBlock(v, hide, 'xl'));
+      resume = checked ? () => playVerses(v, v) : null;
       setControls(
         h('p', { class: 'muted' }, checked ? 'How did it go?' : `Say the whole verse out loud. ${Q.tapWord} a hidden word if you need a peek.`),
         checked
@@ -1541,6 +1548,7 @@
       const all = prefs().join === 'all';
       const from = all ? 1 : Math.max(1, v - 2);
       const blocks = [];
+      resume = checked ? () => playVerses(from, v) : null;
       for (let x = from; x <= v; x++) blocks.push(verseBlock(x, i => (checked || peek.has(x + ':' + i)) ? 'show' : (i === 0 ? 'cue' : 'blank'), 'lg'));
       // the hidden words as short bars, so the first word of each verse (the cue) stays in view while you recite
       stage.replaceChildren(h('div', { class: 'eyebrow' }, from === v - 1 ? `Verses ${from} and ${v}, joined` : `Verses ${from} to ${v}, joined`), h('div', { class: 'join-blocks' }, ...blocks));
@@ -1600,7 +1608,8 @@
     if (!store().state.quran.list.includes(n)) store().qAdd(n);
     draw();
     inView(false);
-    const cleanup = () => { document.removeEventListener('keydown', onKey); stopRun(); if (rec) rec.dispose(); };
+    const cleanup = () => { document.removeEventListener('keydown', onKey); stopRun(); if (rec) rec.dispose(); resume = null;
+      if (navigator.mediaSession) for (const k of ['play', 'pause']) try { navigator.mediaSession.setActionHandler(k, null); } catch (e) { /* */ } };
     cleanup.redraw = () => { draw(); focus.redraw(); };
     return cleanup;
   }

@@ -357,6 +357,9 @@
     a.preload = 'auto';
     a.addEventListener('ended', () => { if (a === audio) finish(true); });
     a.addEventListener('timeupdate', () => { if (a === audio && current && current.end != null && a.currentTime >= current.end) endClip(); });
+    // started by something other than the app (the lock screen's or headphones' ▶ with no handler of the page's):
+    // it would run on from wherever it stopped, past the verse, so it stays quiet
+    a.addEventListener('play', () => { if (a.src !== SILENCE && (!current || a !== audio)) a.pause(); });
   });
 
   /* phones only let an audio element play after a tap that started it: on the first tap, start both */
