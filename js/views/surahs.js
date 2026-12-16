@@ -409,7 +409,8 @@
     return d[b.length];
   }
   const dist = (m, f) => Math.min(...[m.name, ...(ALIASES[m.n] || [])].flatMap(t => bares(t).flatMap(a => bares(f).map(b => lev(a, b)))));
-  const near = (m, f) => /[a-z]/.test(f) && skels(f).some(q => q.length >= 2 && [m.name, ...(ALIASES[m.n] || [])].some(t => skels(t).some(k => k.startsWith(q))));
+  // two letters left of a long word ("Moses" → "ms") are too few to guess from: they matched Al-Masad
+  const near = (m, f) => /[a-z]/.test(f) && skels(f).some(q => q.length >= 2 && (q.length >= 3 || norm(f).length <= 4) && [m.name, ...(ALIASES[m.n] || [])].some(t => skels(t).some(k => k.startsWith(q))));
   function knownPicker(index, onDone) {
     const list = [1, ...Array.from({ length: 37 }, (_, i) => 114 - i), 67, 36, 55, 56, 18, 32, 76, 62, 63, 2].map(n => index.find(m => m.n === n)).filter(Boolean);
     const others = index.filter(m => isKnown(m.n) && !list.includes(m));
@@ -625,8 +626,42 @@
           if (/^\d+$/.test(filter.trim())) rows.append(row); else rows.prepend(row);   // a bare number is a surah first
         }
         if (!items.length && !pm && !jm && !vm) rows.append(h('p', { class: 'empty' }, 'No surah matches “' + filter + '”.'));
+        verseSearch(rows, pm || jm || vm ? '' : filter, items.length > 0);
       };
-      const search = h('input', { id: 'surah-search', class: 'input', type: 'search', placeholder: 'Find a surah, or a page: “page 50”', value: filter, oninput: e => { filter = e.target.value; renderRows(); } });
+      /* a word or two ("patience", "parents"): the verses whose English meaning mentions it, from alquran.cloud's search
+         of Saheeh International, the translation these pages show. Asked only after you stop typing. */
+      let vsTimer = null, vsAsked = 0;
+      function verseSearch(rows, q, named) {
+        clearTimeout(vsTimer); const my = ++vsAsked;
+        q = q.trim();
+        if (q.length < 3 || !/^[a-z' -]+$/i.test(q)) return;
+        const box = h('div', { class: 'verse-hits' }, h('p', { class: 'small muted' }, `Looking for verses that mention “${q}”…`));
+        rows.append(box);
+        vsTimer = setTimeout(async () => {
+          let d = null;
+          try {
+            const res = await fetch(`https://api.alquran.cloud/v1/search/${encodeURIComponent(q)}/all/en.sahih`);
+            d = res.ok ? await res.json() : (res.status === 404 ? { data: { count: 0, matches: [] } } : null);
+          } catch (e) { d = null; }
+          if (my !== vsAsked || !box.isConnected) return;
+          const m = d && d.data && Array.isArray(d.data.matches) ? d.data.matches : null;
+          if (!m) { box.replaceChildren(h('p', { class: 'small muted' }, navigator.onLine === false ? 'Searching the verses needs a connection.' : 'The verse search did not answer. Try again in a moment.')); return; }
+          if (!m.length && named) { box.remove(); return; }   // a surah's name: no need to say no verse says it
+          if (!m.length) { box.replaceChildren(h('p', { class: 'small muted' }, `No verse mentions “${q}” in the English meaning.`)); return; }
+          const name = n => (index.find(x => x.n === n) || {}).name || 'Surah ' + n;
+          box.replaceChildren(h('p', { class: 'eyebrow' }, `Verses that mention “${q}” · ${m.length}${m.length > 30 ? ', the first 30' : ''}`),
+            ...m.slice(0, 30).map(x => {
+              const n = x.surah && x.surah.number, v = x.numberInSurah;
+              return h('a', { class: 'srow page-row verse-hit', href: `#surah-${n}-${v}`, onclick: e => {
+                e.preventDefault(); store().qSetLast({ n, tab: 'listen' }); Q.readAt = { n, v }; Q.go('surah-' + n);
+              } },
+                h('span', { class: 'snum' }, '۝'),
+                h('span', { class: 'srow-name' }, h('b', null, `${name(n)} ${n}:${v}`), h('span', { class: 'small muted' }, String(x.text || ''))),
+                h('span'), h('span'), h('span'));
+            }));
+        }, 600);
+      }
+      const search = h('input', { id: 'surah-search', class: 'input', type: 'search', placeholder: 'Find a surah, a page (“page 50”) or a word (“patience”)', value: filter, oninput: e => { filter = e.target.value; renderRows(); } });
       const sortSeg = h('div', { class: 'seg' }, [['mushaf', 'Mushaf order'], ['short', 'Shortest first']].map(([val, label]) =>
         h('button', { type: 'button', 'aria-pressed': String(sort === val), onclick: e => { sort = val; Q.storage.set('huruf.surahSort2', val); sortSeg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget))); renderRows(); } }, label)));
       const hideToggle = knownCount ? h('label', { class: 'toggle hide-learned' },
