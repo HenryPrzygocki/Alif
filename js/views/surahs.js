@@ -640,7 +640,7 @@
         vsTimer = setTimeout(async () => {
           let d = null;
           try {
-            const res = await fetch(`https://api.alquran.cloud/v1/search/${encodeURIComponent(q)}/all/en.sahih`);
+            const res = await fetch(`https://api.alquran.cloud/v1/search/${encodeURIComponent(q)}/all/en.sahih`, { signal: window.AbortSignal && AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined });   // a service that never answers gets an answer from us
             d = res.ok ? await res.json() : (res.status === 404 ? { data: { count: 0, matches: [] } } : null);
           } catch (e) { d = null; }
           if (my !== vsAsked || !box.isConnected) return;
