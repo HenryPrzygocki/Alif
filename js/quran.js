@@ -450,17 +450,27 @@
   const recMem = {};                // "rid:n" -> record, once loaded
   const kept = () => Q.storage.get('alif.offline', {}) || {};
   const asLocal = c => (c && blobs.has(c.src) ? Object.assign({}, c, { src: blobs.get(c.src) }) : c);
-  async function warm(n, rid) {
+  /* a kept surah's record (its clips and the files they come from), or null when it is not kept */
+  async function readRec(n, rid) {
     const key = rid + ':' + n;
     if (recMem[key] !== undefined) return recMem[key];
     if (!kept()[key] || !window.caches) return (recMem[key] = null);
     try {
-      const cache = await caches.open(AUDIO_CACHE);
-      const res = await cache.match(recUrl(n, rid));
-      const rec = res ? await res.json() : null;
-      if (rec) await Promise.all(rec.urls.map(async u => { if (blobs.has(u)) return; const r = await cache.match(u); if (r) blobs.set(u, URL.createObjectURL(await r.blob())); }));
-      return (recMem[key] = rec);
+      const res = await (await caches.open(AUDIO_CACHE)).match(recUrl(n, rid));
+      return (recMem[key] = res ? await res.json() : null);
     } catch (e) { return (recMem[key] = null); }
+  }
+  /* ready to play: the record, and its files read from the cache into blob URLs (only when it is about to be played:
+     Setup, keeping and removing need just the record, not megabytes of audio read into memory) */
+  async function warm(n, rid) {
+    const rec = await readRec(n, rid);
+    if (rec && rec.urls.some(u => !blobs.has(u))) {
+      try {
+        const cache = await caches.open(AUDIO_CACHE);
+        await Promise.all(rec.urls.map(async u => { if (blobs.has(u)) return; const r = await cache.match(u); if (r) blobs.set(u, URL.createObjectURL(await r.blob())); }));
+      } catch (e) { /* played from the network then */ }
+    }
+    return rec;
   }
 
   /* no connection, and this reciter is not kept: another reciter's copy of the surah, if there is one */
@@ -622,7 +632,7 @@
     tell();
     const cache = await caches.open(AUDIO_CACHE);
     // a file another kept surah already holds (the Bismillah) is not fetched or counted again
-    const others = await Promise.all(Object.keys(kept()).filter(k => k !== key).map(k => { const [r, m] = k.split(':'); return warm(Number(m), r); }));
+    const others = await Promise.all(Object.keys(kept()).filter(k => k !== key).map(k => { const [r, m] = k.split(':'); return readRec(Number(m), r); }));
     const shared = new Set(others.filter(Boolean).flatMap(x => x.urls));
     let bytes = 0;
     for (const u of pl.urls) {
@@ -633,7 +643,7 @@
     await cache.put(recUrl(n, rid), new Response(JSON.stringify(rec), { headers: { 'Content-Type': 'application/json' } }));
     const all = kept(); all[key] = { at: rec.at, bytes }; Q.storage.set('alif.offline', all);
     delete recMem[key];   // looked up (as not kept) while the clips were gathered: read the record now
-    await warm(n, rid);
+    await readRec(n, rid);
     if (pl.whole) {
       const wkey = reciterId + ':' + n;
       let got = null;
@@ -641,7 +651,7 @@
       if (!got) throw new Error('Could not download the whole-surah recording');
       await cache.put(recUrl(n, reciterId), new Response(JSON.stringify({ n, rid: reciterId, at: Date.now(), verses: {}, whole: got[0], urls: [got[0]] }), { headers: { 'Content-Type': 'application/json' } }));
       const a2 = kept(); a2[wkey] = { at: Date.now(), bytes: got[1] }; Q.storage.set('alif.offline', a2);
-      delete recMem[wkey]; await warm(n, reciterId);
+      delete recMem[wkey]; await readRec(n, reciterId);
       bytes += got[1];
     }
     Q.keepStorage();   // kept for offline: ask the browser to keep it
@@ -752,7 +762,7 @@
       if (!window.caches || Object.keys(jobs).length) return { urls: [], bytes: 0 };   // one downloading now: its files are not strays
       const cache = await caches.open(AUDIO_CACHE);
       const all = Object.keys(kept());
-      const recs = await Promise.all(all.map(k => { const [r, m] = k.split(':'); return warm(Number(m), r); }));
+      const recs = await Promise.all(all.map(k => { const [r, m] = k.split(':'); return readRec(Number(m), r); }));
       const inUse = new Set(recs.filter(Boolean).flatMap(x => x.urls).concat(all.map(k => { const [r, m] = k.split(':'); return recUrl(Number(m), r); })));
       const urls = (await cache.keys()).map(r => r.url).filter(u => !inUse.has(u));
       let bytes = 0;
@@ -767,13 +777,13 @@
     },
     async dropOne(n, rid) {
       const key = rid + ':' + n;
-      const rec = await warm(n, rid);
+      const rec = await readRec(n, rid);
       const all = kept(); delete all[key]; Q.storage.set('alif.offline', all);
       recMem[key] = null;
       if (!window.caches) return;
       const cache = await caches.open(AUDIO_CACHE);
       // a file another kept surah still uses (the Bismillah) stays
-      const others = await Promise.all(Object.keys(all).map(k => { const [r, m] = k.split(':'); return warm(Number(m), r); }));
+      const others = await Promise.all(Object.keys(all).map(k => { const [r, m] = k.split(':'); return readRec(Number(m), r); }));
       const inUse = new Set(others.filter(Boolean).flatMap(x => x.urls));
       for (const u of (rec && rec.urls) || []) {
         if (inUse.has(u)) continue;
