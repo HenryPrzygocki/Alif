@@ -29,7 +29,7 @@
     { id: 'muaiqly', group: 'teacher', label: 'Māhir al-Muʿayqlī', sub: 'imam of the Grand Mosque, Makkah · easy to follow, good to copy', everyayah: 'MaherAlMuaiqly128kbps' },
     { id: 'dukhain', group: 'teacher', label: 'Haytham ad-Dukhayn', sub: 'easy to follow, good to copy', mq: [273, 'haitham-dukhain/r1'], snapped: true },
     { id: 'badr-turki', group: 'teacher', label: 'Badr at-Turkī', sub: 'easy to follow, deep voice · whole surahs', verse: 'muaiqly', chapter: ['https://cdn.mp3quran.net/audio/badr-turki/r1/{n}.mp3', 'https://download.quranicaudio.com/quran/badr_al_turki/mp3/{n}.mp3'] },
-    { id: 'afasy', group: 'teacher', label: 'Mishārī al-ʿAfāsī', sub: 'easy to follow, good to copy', everyayah: 'Alafasy_128kbps', qcom: 7, mq: [123, 'mishary-alafasy/r1'], qdcChapter: true, trimToWords: true, edges: true },
+    { id: 'afasy', group: 'teacher', label: 'Mishārī al-ʿAfāsī', sub: 'easy to follow, good to copy', everyayah: 'Alafasy_128kbps', qcom: 7, mq: [123, 'mishary-alafasy/r1'], qdcChapter: true, trimToWords: true, voice: true },
     { id: 'luhaidan', group: 'teacher', label: 'Muḥammad al-Luḥaydān', sub: 'a style of his own, harder to copy · whole surahs', verse: 'muaiqly', chapter: ['https://cdn.mp3quran.net/audio/muhammad-luhaidan/r1/{n}.mp3', 'https://download.quranicaudio.com/quran/muhammad_alhaidan/{n}.mp3'] },
     { id: 'baleela', group: 'teacher', label: 'Bandar Balīlah', sub: 'imam of the Grand Mosque, Makkah · a style of his own', mq: [217, 'bandar-baleela/r1'], snapped: true },
     { id: 'abkar', group: 'teacher', label: 'Idrīs Abkar', sub: 'murattal', mq: [12, 'idrees-abkar/r1'], snapped: true },
@@ -192,6 +192,16 @@
   }
   async function fetchTimings(r, n, key) {
     let d = null;
+    // the newer service is asked too once the first is slow, and all the waiting ends after 5 s (one after the other,
+    // a hanging connection kept a verse silent for 10 s)
+    const until = Date.now() + 5000;
+    let other = null;
+    const ask = () => other || (other = qdcChapter(r, n).then(c => {
+      if (!c) return null;
+      const q = {}; Object.entries(c.v).forEach(([k, x]) => { q[k] = Object.assign({ url: c.url }, x); });
+      return hasSeg(q) ? q : null;
+    }, () => null));
+    const slow = setTimeout(ask, 1200);
     try {
       if (r.qdc) throw new Error('newer service only');
       const json = await fetchJSON(`https://api.quran.com/api/v4/recitations/${r.qcom}/by_chapter/${n}?per_page=300&fields=segments`);
@@ -205,11 +215,10 @@
       });
       if (!Object.keys(d).length) d = null;
     } catch (e) { d = null; }
+    clearTimeout(slow);
     if (!hasSeg(d)) {
-      try {
-        const c = await qdcChapter(r, n);
-        if (c) { const q = {}; Object.entries(c.v).forEach(([k, x]) => { q[k] = Object.assign({ url: c.url }, x); }); if (hasSeg(q)) d = q; }
-      } catch (e) { /* not reachable: keep what we have */ }
+      const q = await Promise.race([ask(), new Promise(res => setTimeout(res, Math.max(0, until - Date.now()), null))]);
+      if (q) d = q;
     }
     timingMem[key] = d;
     if (hasSeg(d)) Q.storage.set(key, { t: Date.now(), d });
@@ -662,11 +671,14 @@
       const verses = {}, urls = new Set();
       // with timings for the whole-surah recording, each verse is cut from it: one file, not that file plus
       // one per verse (the same recitation twice); without them, each verse's own file
-      const ch = await chapterTimings(n, rid);
+      let ch = await chapterTimings(n, rid);
+      // a reciter trimmed to his voice: only Quran.com's whole recording is his verse files joined exactly, so with
+      // only mp3quran's (Quran.com not answering) his verse files are kept instead, each trimmed by his voice times
+      if (ch && Q.RECITER[rid] && Q.RECITER[rid].trimToWords && !/\/qdc\//.test(ch.url)) ch = null;
       if (ch) urls.add(ch.url);
       // a reciter whose verses are trimmed to their words keeps those precise word times too, for playing offline
       const fine = Q.RECITER[rid] && Q.RECITER[rid].trimToWords ? await timings(n, rid).catch(() => null) : null;
-      if (fine) edgesOf(Q.RECITER[rid]);   // and the corrected edges, so the app's own copy of that file is there offline
+      voiceOf(Q.RECITER[rid], n);   // and where his voice starts and ends, so the site's own copy of that file is there offline
       for (let v = 1; v <= doc.verses.length; v++) {
         if (ch && ch.v[v]) { verses[v] = { src: ch.url, start: ch.v[v].start, end: ch.v[v].end, seg: ch.v[v].seg }; if (fine && fine[v] && fine[v].seg) verses[v].fseg = fine[v].seg; continue; }
         const c = (await verseClips(n, v, rid))[0];
@@ -814,29 +826,33 @@
   /* a verse clip from 30 ms before its first word to 120 ms after its last (word times in ms of the file). After his
      last word each of his verse files keeps half a second of low sound, the edge of the next verse, so the margin is
      short. A clip with no word times borrows them from the verse's own file (EveryAyah's copy is the same cut). */
-  /* where Quran.com's word times end a verse early or start it late (55:40 stops inside its last word), the voice's
-     real edges, measured once from the verse files by tools/afasy_edges.py: {surah: {verse: [start_ms|null, end_ms|null]}} */
-  const edgesWait = {};
-  function edgesOf(r) {
-    if (!r.edges) return Promise.resolve(null);
-    return edgesWait[r.id] || (edgesWait[r.id] = fetch(Q.asset(`data/timings/${r.id}-edges.json`))
-      .then(res => res.ok ? res.json() : null).then(d => d || {}, () => { delete edgesWait[r.id]; return null; }));
+  /* where his voice starts and ends in each verse file, ms ([[start, end], …] by verse): Quran.com's first and last word,
+     widened where those times end a verse early or start it late (55:40 stopped inside its last word), measured once
+     from the files by tools/afasy_edges.py. From this site, so a verse is trimmed with no answer from Quran.com. */
+  const voiceMem = {};
+  function voiceOf(r, n) {
+    if (!r || !r.voice) return Promise.resolve(null);
+    const k = r.id + n;
+    return voiceMem[k] || (voiceMem[k] = fetch(Q.asset(`data/timings/${r.id}-voice/${n}.json`))
+      .then(res => res.ok ? res.json() : null).then(d => Array.isArray(d) ? d : null).then(d => { if (!d) delete voiceMem[k]; return d; }, () => { delete voiceMem[k]; return null; }));
   }
-  function tightClip(c, all, fileSeg, edge) {
+  function tightClip(c, all, fileSeg, vo) {
     const own = !c.start && c.end == null;
     const off = own ? 0 : (c.start || 0) * 1000;   // where the verse's own file starts in this clip's recording, ms
     let seg = c.seg || (own && ((all.find(x => x.seg && !x.start && x.end == null) || {}).seg || fileSeg));
     // cut from the whole surah: its word times there are coarse (each verse's last word runs on to the next verse),
-    // but the whole recording is the verse files joined end to end, so the verse's own file starts where this cut
-    // does, and that file's precise times, shifted by the cut's start, fit it
+    // but Quran.com's whole recording is the verse files joined end to end, so the verse's own file starts where this
+    // cut does, and that file's times, shifted by the cut's start, fit it (mp3quran's cuts are not that exact)
     if (!own) {
-      if (!fileSeg || !fileSeg.length) return c;   // the coarse times alone would cut in the wrong place
-      seg = fileSeg.map(x => ({ w: x.w, start: x.start + off, end: x.end + off }));
+      if (!/\/qdc\//.test(c.src || '') || !((fileSeg && fileSeg.length) || vo)) return c;
+      seg = fileSeg && fileSeg.length ? fileSeg.map(x => ({ w: x.w, start: x.start + off, end: x.end + off })) : c.seg;
     }
-    if (!seg || !seg.length) return c;
-    let first = Math.min(...seg.map(x => x.start)), last = Math.max(...seg.map(x => x.end));
-    if (edge && edge[0] != null) first = Math.min(first, edge[0] + off);
-    if (edge && edge[1] != null) last = Math.max(last, edge[1] + off);
+    let first, last;
+    if (vo) { first = vo[0] + off; last = vo[1] + off; }
+    else {
+      if (!seg || !seg.length) return c;
+      first = Math.min(...seg.map(x => x.start)); last = Math.max(...seg.map(x => x.end));
+    }
     if (!(last > first)) return c;
     const start = Math.max(c.start || 0, (first - 30) / 1000), end = Math.min(c.end != null ? c.end : Infinity, (last + 120) / 1000);
     return end > start ? Object.assign({}, c, { start, end, seg }) : c;
@@ -859,8 +875,8 @@
         // the timings count words as Quran.com does: where it splits one of ours in two (41:47), go through the map
         const map = vd && vd.qmap;
         const a = map ? map.indexOf(opts.part[0]) : opts.part[0], b = map ? map.lastIndexOf(opts.part[1]) : opts.part[1];
-        // where those times end the verse early or start it late, the measured edges of the voice (as for the whole verse)
-        const r = Q.RECITER[Q.verseReciter(reciterId)], ed = r && r.edges ? await edgesOf(r) : null, edge = ed && ed[n] && ed[n][v];
+        // where those times end the verse early or start it late, where the voice really starts and ends (as for the whole verse)
+        const vs = await voiceOf(Q.RECITER[Q.verseReciter(reciterId)], n), vo = vs && vs[v - 1];
         const cut = clips.map(c => {
           const sa = a >= 0 && c.seg && c.seg.find(x => x.w === a), sb = b >= 0 && c.seg && [...c.seg].reverse().find(x => x.w === b);
           if (!sa || !sb) return null;
@@ -868,8 +884,8 @@
           const before = c.seg.filter(x => x.w === a - 1).pop(), after = c.seg.find(x => x.w === b + 1);
           const off = !c.start && c.end == null ? 0 : (c.start || 0) * 1000;
           let first = sa.start, end0 = sb.end;
-          if (edge && edge[0] != null && opts.part[0] === 0) first = Math.min(first, edge[0] + off);
-          if (edge && edge[1] != null && opts.part[1] === last) end0 = Math.max(end0, edge[1] + off);
+          if (vo && opts.part[0] === 0) first = Math.min(first, vo[0] + off);
+          if (vo && opts.part[1] === last) end0 = Math.max(end0, vo[1] + off);
           const start = Math.max(first - 60, before ? before.end : 0), end = Math.min(end0 + 150, after ? after.start - 40 : Infinity);
           return Object.assign({}, c, { start: Math.max(c.start || 0, start / 1000), end: end / 1000 });
         }).filter(Boolean);
@@ -892,11 +908,11 @@
       // own too), it goes from just before its first word to just after its last.
       if (Q.RECITER[rid] && Q.RECITER[rid].trimToWords && !opts.part && !(opts.flow && opts.next && +opts.next[0] === +n && +opts.next[1] === +v + 1)) {
         const t = await timings(n, rid).catch(() => null), fileSeg = (t && t[v] && t[v].seg) || (clips.find(c => c.fseg) || {}).fseg;
-        const ed = await edgesOf(Q.RECITER[rid]), edge = ed && ed[n] && ed[n][v];
-        clips = clips.map(c => tightClip(c, clips, fileSeg, edge));
+        const vs = await voiceOf(Q.RECITER[rid], n), vo = vs && vs[v - 1];
+        clips = clips.map(c => tightClip(c, clips, fileSeg, vo));
         // its own file first: if the end is checked late (a locked phone checks a few times a second), all that
         // can slip through is that file's own last breath, never the next verse of the whole recording
-        if (whole && clips.length > 1 && clips[1].seg && clips[1].end != null) { clips.push(clips.shift()); whole = false; }
+        if (whole && clips.length > 1 && clips[1].end != null) { clips.push(clips.shift()); whole = false; }
       }
       // a few verses split words differently from Quran.com's timings: map its word numbers to ours
       const map = docs[n] && docs[n].verses[v - 1] && docs[n].verses[v - 1].qmap;
