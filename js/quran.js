@@ -657,7 +657,7 @@
     Q.keepStorage();   // kept for offline: ask the browser to keep it
     // and the files the surah page needs that this browser may not have fetched yet (kept from Learn, page never opened)
     if (navigator.serviceWorker && navigator.serviceWorker.ready) navigator.serviceWorker.ready.then(reg => {
-      const files = ['fonts/uthmanic-hafs.woff2', 'fonts/translit-marks-500.woff2', 'fonts/translit-marks-600.woff2', Q.asset('data/similar.json'), Q.asset(`data/quran/${n}.json`)]
+      const files = ['fonts/uthmanic-hafs.woff2', 'fonts/translit-marks-500.woff2', 'fonts/translit-marks-600.woff2', Q.asset('data/similar.json'), Q.asset(`data/quran/${n}.json`), Q.asset('audio/silence.mp3')]
         .concat(Q.quran.lang() === 'pt' ? [Q.asset(`data/quran/pt/${n}.json`)] : []);
       if (reg.active) reg.active.postMessage({ cache: files.map(u => new URL(u, location.href).href) });
     }).catch(() => {});
@@ -1035,13 +1035,15 @@
        files, and in the pauses for you to repeat, nothing played, so the page could be put to sleep (or its timers
        slowed to once a minute) and the next verse never started. */
     keepAlive(on) {
+      clearTimeout(keeperOff);
       if (on) {
         if (!keeper) { keeper = new Audio(Q.asset('audio/silence.mp3')); keeper.loop = true; keeper.preload = 'auto'; }
         if (keeper.paused) keeper.play().catch(() => { /* not allowed yet: the recitation itself still plays */ });
-      } else if (keeper && !keeper.paused) keeper.pause();
+      // not at once: "My surahs" moves on to the next surah's page, which starts it again
+      } else if (keeper && !keeper.paused) keeperOff = setTimeout(() => keeper.pause(), 1500);
     },
   };
-  let keeper = null;
+  let keeper = null, keeperOff = null;
 
   /* cancellable pause, e.g. "your turn to repeat" */
   Q.wait = function (ms, token) {   // the pauses to repeat aloud: practice time too

@@ -644,7 +644,9 @@
             d = res.ok ? await res.json() : (res.status === 404 ? { data: { count: 0, matches: [] } } : null);
           } catch (e) { d = null; }
           if (my !== vsAsked || !box.isConnected) return;
-          const m = d && d.data && Array.isArray(d.data.matches) ? d.data.matches : null;
+          // the search matches inside words ("ant" in servant, "fig" in fight): keep the verses with the word itself
+          const word = new RegExp(`\\b${q.replace(/[^a-z' -]/gi, '').replace(/\s+/g, '\\s+')}(s|es)?\\b`, 'i');
+          const m = d && d.data && Array.isArray(d.data.matches) ? d.data.matches.filter(x => word.test(String(x.text || ''))) : null;
           if (!m) { box.replaceChildren(h('p', { class: 'small muted' }, navigator.onLine === false ? 'Searching the verses needs a connection.' : 'The verse search did not answer. Try again in a moment.')); return; }
           if (!m.length && named) { box.remove(); return; }   // a surah's name: no need to say no verse says it
           if (!m.length) { box.replaceChildren(h('p', { class: 'small muted' }, `No verse mentions “${q}” in the English meaning.`)); return; }
