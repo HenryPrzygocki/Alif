@@ -96,7 +96,7 @@ data/timings/       verse timings in the breath between verses, for reciters cut
 data/words.json     practice words (tools/build_words.py)
 data/similar.json   look-alike verses in other surahs, shown in Revise (tools/build_similar.py)
 data/iqra.json      words for the Iqra pages of books 3-6, each with where it is (surah:verse:word) (tools/build_iqra.py)
-tools/iqra_audio.py keeps an Iqra row's place only where al-Ḥuṣarī reads it as the row teaches (after build_iqra.py)
+tools/iqra_audio.py gives each Iqra row its word place, only where al-Ḥuṣarī reads it as the row teaches (after build_iqra.py)
 tools/check.js      checks the data and readings (run before releasing)
 tools/play-check.js checks playback, Keep offline and old saved progress in a browser (run before releasing)
 tools/fixtures/     progress saved by earlier versions, for play-check.js
