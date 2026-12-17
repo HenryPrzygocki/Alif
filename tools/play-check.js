@@ -8,6 +8,8 @@
      2. progress saved by eight earlier versions opens with nothing lost (tools/fixtures/old-saves.json)
      3. a kept surah plays with no connection
      4. a download the connection cuts carries on where it stopped (a stand-in server stalls it)
+     5. a verse that can't load with no connection, while verses play one after another, waits and then plays
+        (the owner's complaint: "when i lock the screen the audio eventually stops")
    Prints ok / FAIL for each and exits 1 if any failed. */
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 let chromium, devices;
@@ -131,6 +133,27 @@ async function playAlone(p, n, v) {
       `cut at 4.5 of 6 MB, it ${typeof kept === 'number' ? 'carried on' : kept}`, `asked ${asked.join(', ')}; ${same ? 'same bytes' : 'different bytes'}; ${got.pieces} pieces left`);
     await p.evaluate(() => Q.offline.drop(67, 'afasy'));
     await ctx.close(); host.close();
+  }
+
+  // 5. the connection lost while verses play one after another: the verse waits for it, then plays
+  console.log('A lost connection');
+  {
+    const ctx = await phone(), p = await ctx.newPage();
+    await p.goto(base + '#surah-112'); await p.waitForFunction(() => window.Q && Q.audio && Q.quran);
+    await p.evaluate(() => Q.quran.load(112));
+    await ctx.setOffline(true);
+    const alone = await p.evaluate(() => Q.audio.verse(112, 3, 'afasy').then(() => 'played', e => e.message));
+    report(alone === 'audio-unavailable', `a verse played alone with no connection: ${alone}`, 'should say at once it cannot play');
+    await p.evaluate(() => { Q.audio.keepAlive(true); window.__got = 'waiting'; Q.audio.verse(112, 3, 'afasy').then(() => { window.__got = 'played'; }, e => { window.__got = e.message; }); });
+    await p.waitForTimeout(5000);
+    const during = await p.evaluate(() => window.__got);
+    await ctx.setOffline(false);
+    const t0 = Date.now();
+    await p.waitForFunction(() => window.__got !== 'waiting', null, { timeout: 30000 }).catch(() => {});
+    const after = await p.evaluate(() => window.__got), secs = r2((Date.now() - t0) / 1000);
+    report(during === 'waiting' && after === 'played', `in a run, 112:3 ${during} with no connection, then ${after} ${secs} s after it came back`, 'should wait, then play');
+    await p.evaluate(() => Q.audio.keepAlive(false));
+    await ctx.close();
   }
 
   await browser.close(); app.close();
