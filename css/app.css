@@ -937,6 +937,7 @@ hr.soft { border: 0; border-top: 1px dashed var(--line); margin: 6px 0; width: 1
 .whear:hover { text-decoration: underline; }
 .iq-hear { margin: 2px 0 0; text-align: center; }
 .iq-ar.tap { cursor: pointer; }
+.ar-inline { font-family: var(--f-arabic); font-size: 1.35em; line-height: 1; }
 .quiz .prompt .glyph.wglyph { font-size: min(100px, calc((100vw - 64px) / 4.2)); line-height: 1.7; }
 .wopts .nm.translit { font-size: 22px; overflow-wrap: anywhere; }
 .wtype { display: flex; gap: 10px; width: 100%; max-width: 420px; }

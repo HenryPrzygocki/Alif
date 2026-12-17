@@ -852,7 +852,11 @@
         if (state === 'now' && round.revealed) {
           const firstWrong = round.units.find(u => u.wrong);
           el.append(h('div', { class: 'iq-hint' + (firstWrong ? ' on' : '') }, firstWrong ? iqHint(firstWrong) : `${Q.tapWord} what you read wrong, then go on.`));
-          if (items.some(canHear)) el.append(h('div', { class: 'iq-hear' }, h('button', { class: 'whear', type: 'button', onclick: () => hearRow(items.filter(canHear)) }, '▶ Hear the row'), h('span', { class: 'small muted' }, ' · or tap a word')));
+          // the whole row only when every item in it can be heard; otherwise name the ones that can (book 2's few
+          // real words among its drills, a row with a word al-Ḥuṣarī reads otherwise): nothing skipped without a word
+          const can = items.filter(canHear);
+          if (can.length === items.length) el.append(h('div', { class: 'iq-hear' }, h('button', { class: 'whear', type: 'button', onclick: () => hearRow(items) }, '▶ Hear the row'), h('span', { class: 'small muted' }, ' · or tap a word')));
+          else if (can.length) el.append(h('div', { class: 'iq-hear small muted' }, 'Tap ', [...new Set(can.map(it => it.ar))].map((ar, i) => [i ? ' or ' : null, h('span', { lang: 'ar', class: 'ar-inline' }, ar)]), ' to hear it'));
         }
         return el;
       });
@@ -904,7 +908,7 @@
     const hearWord = (sn, vn, wn) => heard(Q.audio.wordAt(sn, vn, wn - 1, Q.store.qPrefs().reciter));
     /* an Iqra item read aloud: a word by Quran.com's recording of it; words read together, or a word read with
        the pause at a verse's end, as the reciter reads them in the verse (one at a time would lose the joining);
-       a whole verse as a verse. Books 1–2 (made-up syllables) have nothing to play. */
+       a whole verse as a verse. Made-up syllables (books 1–2's drills) have nothing to play. */
     const canHear = it => !!(it && it.ref && (it.verse || it.ref.split(':').length === 3));
     function hearIq(it) {
       const [sn, vn, wn] = it.ref.split(':').map(Number);
