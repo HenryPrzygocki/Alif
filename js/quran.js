@@ -1149,7 +1149,9 @@
     /* while verses play one after another (a surah on repeat, Memorize's rounds): a silent recording runs underneath
        on a loop. With the screen locked, a phone keeps a page alive while it plays sound; between two short verse
        files, and in the pauses for you to repeat, nothing played, so the page could be put to sleep (or its timers
-       slowed to once a minute) and the next verse never started. */
+       slowed to once a minute) and the next verse never started. The recording is not digital silence: the browser
+       counts a page as playing sound only above about -72 dB, so it is a 30 Hz hum at -57 dB, far below hearing
+       (phone speakers can't make 30 Hz; earbuds at full volume, about 45 dB SPL against a threshold near 60). */
     keepAlive(on) {
       clearTimeout(keeperOff);
       keeping = !!on;

@@ -845,7 +845,7 @@
         body.replaceChildren();
         // the screen stays on while you memorize or test yourself, and in Read while it recites
         Q.keepAwake(tab !== 'listen');
-        // and while something plays, a silent loop under it keeps a locked phone from putting the page to sleep
+        // and while something plays, an unheard loop under it keeps a locked phone from putting the page to sleep
         if (tab === 'listen') tabCleanup = listenTab(doc, body, r => { run = r; Q.keepAwake(!!r); Q.audio.keepAlive(!!r); });
         else if (tab === 'learn') tabCleanup = learnTab(doc, body, r => { run = r; Q.audio.keepAlive(!!r); }, keepState, () => renderHead());
         else tabCleanup = testTab(doc, body, r => { run = r; Q.audio.keepAlive(!!r); }, () => { renderHead(); });
