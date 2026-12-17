@@ -147,7 +147,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .brand { display: flex; align-items: center; gap: 12px; padding: 0 8px; text-decoration: none; color: inherit; }
 .brand .mark {
-  font-family: 'Uthmanic Hafs', 'Amiri Quran', serif; font-size: 30px; line-height: 1;
   width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%;
   border: 1px solid color-mix(in srgb, var(--frame) 70%, transparent); color: var(--rail-gold);
 }
@@ -545,7 +544,7 @@ kbd.key {
   }
   .phone-head .brand { padding: 0; gap: 10px; }
   .phone-head .brand b { font-size: 18px; }
-  .phone-head .mark { width: 34px; height: 34px; font-size: 21px; }
+  .phone-head .mark { width: 34px; height: 34px; }
   .phone-count { color: var(--rail-gold); text-decoration: none; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; min-height: 44px; margin-block: -12px; padding-inline: 6px; }
   .rail {
     position: fixed; top: auto; bottom: 0; left: 0; right: 0; height: auto; z-index: 40;

@@ -219,11 +219,6 @@
         .slice(0, n);
     },
 
-    accuracy(id) {
-      const r = S.letters[id];
-      return r && r.n ? 1 - r.w / r.n : null;
-    },
-
     totals() {
       let n = 0, w = 0, ms = 0, rMs = 0, rUnits = 0, days = 0;
       for (const d of Object.values(S.days)) {

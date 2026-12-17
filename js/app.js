@@ -66,7 +66,7 @@
   };
   function render() {
     const id = (location.hash || '').replace(/^#/, '') || 'today';
-    let route = ROUTES.find(r => r.id === id && !r.group);
+    let route = ROUTES.find(r => r.id === id);
     let viewFn, navId, title;
     if (route) { viewFn = route.view(); navId = route.parent || route.id; title = route.label; }
     if (route && !viewFn) {
