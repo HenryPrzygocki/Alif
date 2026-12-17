@@ -106,6 +106,19 @@
     const home = navigator.standalone === true || !!(window.matchMedia && matchMedia('(display-mode: standalone)').matches);
     return ios && !home;
   };
+  /* Chrome (Android, Linux, desktop) offers to install the site as an app: full screen, its own icon, and its storage
+     kept for good. Its offer is kept for Learn's Install button (Q.install), which comes back as 'alif-installable' */
+  Q.installOffer = null;
+  Q.persisted = null;   // the browser keeps this site's storage for good (null: not known yet)
+  try { navigator.storage.persisted().then(v => { Q.persisted = v; }, () => {}); } catch (e) { /* not in this browser */ }
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); Q.installOffer = e; window.dispatchEvent(new Event('alif-installable')); });
+  window.addEventListener('appinstalled', () => { Q.installOffer = null; Q.keepStorage().then(v => { Q.persisted = v; }); window.dispatchEvent(new Event('alif-installable')); });
+  Q.install = async () => {
+    const e = Q.installOffer;
+    if (!e) return false;
+    Q.installOffer = null;   // an offer can be shown once
+    try { e.prompt(); const c = await e.userChoice; return !!(c && c.outcome === 'accepted'); } catch (err) { return false; }
+  };
   Q.tapWord = Q.touch ? 'Tap' : 'Click';
   /* Space or Enter on a control you reached with the keyboard (Tab) belongs to that control, not to a page shortcut */
   Q.keyForControl = e => {

@@ -908,7 +908,7 @@
       const k = Q.offline.isKept(n, reciterId);
       if (k) {
         box.replaceChildren(h('span', { class: 'small' + (opts.remove ? '' : ' muted') }, `✓ ${opts.keptLabel || 'Kept offline'} · ${mbText(k.bytes)} MB`,
-            Q.iosTab && Q.iosTab() ? ' · kept for good once Alif is on your Home Screen' : ''),
+            Q.iosTab && Q.iosTab() ? ' · kept for good once Alif is on your Home Screen' : Q.installOffer && Q.persisted === false ? ' · kept for good once Alif is installed' : ''),
           opts.remove ? h('button', { class: 'btn ghost sm', type: 'button', onclick: async () => { await Q.offline.drop(n, reciterId); Q.toast('Removed from this device'); draw(); } }, 'Remove') : null);
         return;
       }

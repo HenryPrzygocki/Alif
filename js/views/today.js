@@ -46,12 +46,34 @@
           h('button', { class: 'btn sm', type: 'button', onclick: async () => { if (await Q.saveBackup()) { backup.remove(); Q.toast('Backup saved'); } } }, 'Back up')));
     }
 
-    // on an iPhone in Safari: from the Home Screen, Safari keeps your progress and offline surahs
+    // Alif as an app, once there is something to keep: on an iPhone in Safari, added to the Home Screen (Safari keeps
+    // your progress and offline surahs); where Chrome offers it (Android, Linux), installed in one tap
     let homeHint = null;
-    if (Q.iosTab() && (Q.store.learnedSomething() || (Q.offline && Q.offline.list().length)) && !(Number(Q.storage.get('alif.homeHintSnooze', 0)) > Date.now())) {
-      homeHint = h('section', { class: 'card review-cta slim home-hint' },
-        h('span', { class: 'small' }, 'Add Alif to your Home Screen (the Share button → Add to Home Screen), so Safari keeps your progress and offline surahs. In a Safari tab it clears them after a week away.'),
-        h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { Q.storage.set('alif.homeHintSnooze', Date.now() + 30 * 864e5); homeHint.remove(); } }, 'Not now'));
+    const worthKeeping = Q.store.learnedSomething() || (Q.offline && Q.offline.list().length);
+    const snooze = () => { Q.storage.set('alif.homeHintSnooze', Date.now() + 30 * 864e5); if (homeHint) homeHint.remove(); };
+    const installHint = () => {
+      const el = h('section', { class: 'card review-cta slim home-hint' },
+        h('span', { class: 'small' }, 'Install Alif as an app: full screen, its own icon, and your progress and offline surahs kept for good.'),
+        h('span', { class: 'row', style: { gap: '6px', flexWrap: 'nowrap' } },
+          h('button', { class: 'btn ghost sm', type: 'button', onclick: snooze }, 'Not now'),
+          h('button', { class: 'btn sm', type: 'button', onclick: async () => { el.remove(); if (await Q.install()) Q.toast('Installed: Alif is with your apps'); } }, 'Install')));
+      return el;
+    };
+    if (worthKeeping && !(Number(Q.storage.get('alif.homeHintSnooze', 0)) > Date.now())) {
+      if (Q.iosTab()) {
+        homeHint = h('section', { class: 'card review-cta slim home-hint' },
+          h('span', { class: 'small' }, 'Add Alif to your Home Screen (the Share button → Add to Home Screen), so Safari keeps your progress and offline surahs. In a Safari tab it clears them after a week away.'),
+          h('button', { class: 'btn ghost sm', type: 'button', onclick: snooze }, 'Not now'));
+      } else if (Q.installOffer) homeHint = installHint();
+      else {
+        // Chrome makes its offer a moment after the page loads: the tip joins Learn when it comes
+        const later = () => {
+          window.removeEventListener('alif-installable', later);
+          if (!hero.isConnected || homeHint || !Q.installOffer) return;
+          homeHint = installHint(); hero.after(homeHint);
+        };
+        window.addEventListener('alif-installable', later);
+      }
     }
 
     // the Home Screen tip right under the surah card: it is the one that keeps everything from being cleared
