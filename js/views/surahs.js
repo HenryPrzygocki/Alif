@@ -1225,22 +1225,28 @@
     drawViewBar();
     drawVerses();
     drawMode();
-    if (jumpTo) requestAnimationFrame(() => { const el = list.querySelector(`[data-verse="${pos}"]`); if (el) { showVerse(el, false); holdVerse(el); } });
+    if (jumpTo) { store().qSetRead(n, pos, pageOf(doc, pos)); requestAnimationFrame(() => { const el = list.querySelector(`[data-verse="${pos}"]`); if (el) { showVerse(el, false); holdVerse(el); } }); }   // opened at a verse: you are there
     if (Q.autoPlay === n) {
       const r = Q.autoPlayRange; Q.autoPlay = null; Q.autoPlayRange = null;   // from Learn: "Listen to verses 1–5"
       setTimeout(() => { if (list.isConnected) whole() ? playWhole() : r ? playFrom(r[0], r[1]) : playFrom(1); }, 400);
     }
 
-    /* where you are reading, so "Continue reading" can bring you back */
-    let readTimer = null;
+    /* where you are reading, so "Continue reading" can bring you back. Only once you move: the page placed for you
+       (opened at your verse) must not move your place. And it is the verse at the middle of the screen, where
+       opening at a verse puts it, so leaving and coming back keeps the same verse */
+    let readTimer = null, moved = false;
+    const youMoved = () => { moved = true; };
+    const moveEvents = ['wheel', 'touchstart', 'keydown', 'pointerdown'];
+    moveEvents.forEach(e => window.addEventListener(e, youMoved, { capture: true, passive: true }));
     function onScroll() {
-      if (readTimer) return;
+      if (readTimer || !moved) return;
       readTimer = setTimeout(() => {
         readTimer = null;
         if (!list.isConnected || run) return;   // while playing, the verse being recited is the place
+        const mid = window.innerHeight / 2;
         for (const el of list.querySelectorAll('[data-verse]')) {
           const b = el.getBoundingClientRect();
-          if (b.bottom > 90) { const v = Number(el.dataset.verse); if (v > 0) store().qSetRead(n, v, pageOf(doc, v)); break; }
+          if (b.bottom > mid) { const v = Number(el.dataset.verse); if (v > 0) store().qSetRead(n, v, pageOf(doc, v)); break; }
         }
       }, 700);
     }
@@ -1257,6 +1263,7 @@
     }
     document.addEventListener('keydown', onKey);
     const cleanup = () => { document.removeEventListener('keydown', onKey); window.removeEventListener('scroll', onScroll); clearTimeout(readTimer);
+      moveEvents.forEach(e => window.removeEventListener(e, youMoved, { capture: true }));
       if (run && whole()) resumeAt = Q.audio.position().t || resumeAt;
       stopRun(); readState[n] = { pos, resumeAt };
       if (navigator.mediaSession) for (const k of ['play', 'pause', 'previoustrack', 'nexttrack']) try { navigator.mediaSession.setActionHandler(k, null); } catch (e) { /* */ } };
