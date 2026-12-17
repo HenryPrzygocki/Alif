@@ -250,33 +250,18 @@ kbd.key {
 
 /* ---------- today ---------- */
 
-.countdown { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 26px; align-items: center; }
 
-.countdown h2 { font-size: 24px; }
-.countdown .sub { color: var(--ink-2); margin-top: 6px; }
-.bar { height: 8px; background: var(--line-2); border-radius: 999px; overflow: hidden; }
-.bar > i { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
 
 .stat { display: grid; gap: 2px; }
 .stat .v { font-family: var(--f-display); font-size: 30px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .stat .v small { font-size: 15px; color: var(--ink-3); font-weight: 500; margin-left: 2px; }
 .stat .k { font-size: 13px; color: var(--ink-3); }
 
-.quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.quick a {
-  display: grid; gap: 2px; padding: 14px; border: 1px solid var(--line); border-radius: var(--r-sm);
-  text-decoration: none; color: var(--ink); background: var(--sheet);
-}
-.quick a:hover { border-color: var(--accent); }
-.quick a b { font-size: 14.5px; }
-.quick a span { font-size: 13px; color: var(--ink-3); }
-.quick a.rec { border-color: var(--accent); background: var(--accent-soft); }
 
 /* ---------- practice ---------- */
 .practice { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 22px; align-items: start; }
 .setup { display: grid; gap: 18px; position: sticky; top: calc(20px + env(safe-area-inset-top, 0px)); }
 .setup .field + .field { margin-top: 2px; }
-.setup .desc { font-size: 13px; color: var(--ink-3); }
 .mode-list { display: grid; gap: 6px; }
 .mode-group-label { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); margin-top: 6px; }
 .mode-group-label:first-child { margin-top: 0; }
@@ -448,11 +433,6 @@ kbd.key {
 .keycap .k { unicode-bidi: isolate; font: 12px var(--f-mono); color: var(--accent); font-weight: 600; }
 .keycap .nm { font-size: 10px; color: var(--ink-3); }
 .keycap.wide { grid-column: span 2; }
-.keycap .plus { color: var(--ink-3); }
-.rules { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-.rules td, .rules th { padding: 6px 8px; border-bottom: 1px solid var(--line-2); text-align: left; vertical-align: middle; }
-.rules th { font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; }
-.rules .ar { font-size: 26px; line-height: 1.5; }
 .table-wrap { overflow-x: auto; }
 .cheat { display: grid; gap: 0; }
 .cheat-sec { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line-2); align-items: start; }
@@ -498,9 +478,6 @@ kbd.key {
 .heat i.ramadan { background: var(--gold); }
 .heat i.pad { visibility: hidden; }
 .conf-list { display: grid; gap: 8px; }
-.conf { display: grid; grid-template-columns: auto auto auto minmax(0, 1fr) auto; gap: 10px; align-items: center; }
-.conf .ar { font-size: 32px; line-height: 1.4; }
-.conf .arrow { color: var(--ink-3); }
 .mode-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .mode-table td.n, .mode-table td.when { white-space: nowrap; }
 .mode-table th, .mode-table td { padding: 8px 6px; border-bottom: 1px solid var(--line-2); text-align: left; }
@@ -565,7 +542,6 @@ kbd.key {
   main.view { padding-block: 20px calc(90px + env(safe-area-inset-bottom, 0px)); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
   h1 { font-size: 25px; }
   .cols-2, .cols-3 { grid-template-columns: minmax(0, 1fr); }
-  .countdown { grid-template-columns: minmax(0, 1fr); justify-items: start; }
 
   .options { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   /* a phone: the letter and all four answers above the action bar, without scrolling */
@@ -584,7 +560,6 @@ kbd.key {
   .lt .ar { font-size: 38px; }
   .group-row { gap: 6px; grid-template-columns: 18px minmax(0, 1fr); }
   .forms { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .quick { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -810,9 +785,6 @@ hr.soft { border: 0; border-top: 1px dashed var(--line); margin: 6px 0; width: 1
 .btn.grade.hard { color: var(--gold); }
 .btn.grade.good { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 
-.page > .card .quick { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-@media (max-width: 980px) { .page > .card .quick { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 760px) { .page > .card .quick { grid-template-columns: minmax(0, 1fr); } }
 
 @media (max-width: 980px) {
   .tcards { grid-template-columns: minmax(0, 1fr); }
@@ -844,11 +816,6 @@ hr.soft { border: 0; border-top: 1px dashed var(--line); margin: 6px 0; width: 1
 .vowel-btn .ar { font-size: 46px; line-height: 1.6; }
 .vowel-btn b { font-size: 15px; }
 
-.example { display: grid; justify-items: center; gap: 0; padding: 4px 4px 8px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--sheet); cursor: pointer; min-width: 0; }
-.example:hover { border-color: var(--accent); }
-.example .ar { font-size: 30px; line-height: 1.7; }
-.example .ar .hl { color: var(--accent); }
-.example .tr { font-family: var(--f-display); font-size: 14px; }
 .rec-stage { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; }
 .rec-letter { display: grid; justify-items: center; gap: 2px; padding: 8px; border-radius: var(--r); background: var(--desk); }
 .rec-letter .ar { font-size: 72px; line-height: 1.5; }
@@ -877,7 +844,6 @@ hr.soft { border: 0; border-top: 1px dashed var(--line); margin: 6px 0; width: 1
 /* weak spots and mix-ups */
 
 .chip.static { cursor: default; background: var(--sheet); }
-.chip .why { font-size: 11.5px; color: var(--ink-3); }
 .said { display: grid; justify-items: center; gap: 3px; font-size: 11.5px; color: var(--bad); font-weight: 600; }
 .said-opts { display: flex; flex-direction: row-reverse; gap: 4px; }
 .said-opt { min-width: 38px; height: 38px; border: 1px solid var(--line); border-radius: 8px; background: var(--sheet); cursor: pointer; font-family: var(--f-arabic); font-size: 22px; line-height: 1; color: var(--ink); }

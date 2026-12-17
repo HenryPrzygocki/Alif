@@ -156,7 +156,7 @@
       h('span', { class: 'pair' }, A.ch, h('i', null, '⇄'), B.ch),
       h('div', null, h('b', null, `${A.name} and ${B.name}`), h('div', { class: 'dir' }, dirs)),
       h('span', { class: 'small muted num' }, p.count + '×'),
-      h('button', { class: 'btn sm', type: 'button', onclick: () => { Q.practiceOnly = [p.a, p.b]; Q.practiceWhy = { [p.a]: 'mixed up with ' + B.name, [p.b]: 'mixed up with ' + A.name }; Q.go('practice'); } }, 'Practise the pair'));
+      h('button', { class: 'btn sm', type: 'button', onclick: () => { Q.practiceOnly = [p.a, p.b]; Q.go('practice'); } }, 'Practise the pair'));
   };
 
   Q.views.progress = function (root) {

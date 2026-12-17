@@ -32,7 +32,7 @@
     let session = null;
     let round = null;
     let only = Q.practiceOnly || null;   // temporary letter list, e.g. one mix-up pair from Progress
-    Q.practiceOnly = null; Q.practiceWhy = null;
+    Q.practiceOnly = null;
     let advanceTimer = null;
 
     const mode = () => Q.MODE[cfg.mode];
