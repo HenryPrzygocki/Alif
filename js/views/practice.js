@@ -852,6 +852,7 @@
         if (state === 'now' && round.revealed) {
           const firstWrong = round.units.find(u => u.wrong);
           el.append(h('div', { class: 'iq-hint' + (firstWrong ? ' on' : '') }, firstWrong ? iqHint(firstWrong) : `${Q.tapWord} what you read wrong, then go on.`));
+          if (items.some(canHear)) el.append(h('div', { class: 'iq-hear' }, h('button', { class: 'whear', type: 'button', onclick: () => hearRow(items.filter(canHear)) }, '▶ Hear the row'), h('span', { class: 'small muted' }, ' · or tap a word')));
         }
         return el;
       });
@@ -865,7 +866,11 @@
       });
     }
     function iqItemEl(it, r, k, state) {
-      const ar = h('span', { class: 'iq-ar', lang: 'ar' }, it.segs.map(sg => (sg.hl ? h('span', { class: 'hl' }, sg.t) : sg.t)));
+      // once the row is checked (never before: it would read it for you), tap a word to hear it
+      const hearable = canHear(it) && (state === 'done' || (state === 'now' && round.revealed));
+      const ar = h('span', hearable
+        ? { class: 'iq-ar tap', lang: 'ar', role: 'button', tabindex: 0, title: 'Hear it', onclick: () => hearIq(it).catch(() => {}), onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); hearIq(it).catch(() => {}); } } }
+        : { class: 'iq-ar', lang: 'ar' }, it.segs.map(sg => (sg.hl ? h('span', { class: 'hl' }, sg.t) : sg.t)));
       let below = null;
       const missed = state === 'done' && session.iqWrong[r].has(k);
       if (state === 'now' && round.revealed) {
@@ -886,16 +891,36 @@
       const [sn, vn, wn] = item.w.ref.split(':').map(Number);
       const meta = Q.quran.meta(sn);
       // the word read aloud: Quran.com's recording of it, only once it is revealed or answered (never a hint)
-      const hear = wn ? h('button', { class: 'whear', type: 'button', 'aria-label': 'Hear ' + item.w.ar, onclick: e => { e.stopPropagation(); hearWord(sn, vn, wn); } }, '▶ Hear') : null;
+      const hear = wn ? h('button', { class: 'whear', type: 'button', 'aria-label': 'Hear ' + item.w.ar, onclick: e => { e.stopPropagation(); (item.iq ? hearIq(item.iq) : hearWord(sn, vn, wn)).catch(() => {}); } }, '▶ Hear') : null;
       return h('div', { class: 'wmeta' },
         item.w.m ? h('span', { class: 'wm' }, '“' + item.w.m + '”') : null,
         h('span', { class: 'wref' }, (meta ? meta.name + ' ' : '') + sn + ':' + vn + (item.w.f > 1 ? ` · ${Q.fmtInt(item.w.f)}× in the Quran` : ''), hear ? ' · ' : null, hear));
     }
-    function hearWord(sn, vn, wn) {
-      Q.audio.wordAt(sn, vn, wn - 1, Q.store.qPrefs().reciter).catch(e => {
-        if (e && e.message === 'stopped') return;
-        Q.toast(navigator.onLine === false ? 'Hearing a word needs a connection' : 'Could not play the word. Check your connection.');
-      });
+    const heard = p => p.catch(e => {
+      if (e && e.message === 'stopped') throw e;
+      Q.toast(navigator.onLine === false ? 'Hearing a word needs a connection' : 'Could not play the word. Check your connection.');
+      throw e;
+    });
+    const hearWord = (sn, vn, wn) => heard(Q.audio.wordAt(sn, vn, wn - 1, Q.store.qPrefs().reciter));
+    /* an Iqra item read aloud: a word by Quran.com's recording of it; words read together, or a word read with
+       the pause at a verse's end, as the reciter reads them in the verse (one at a time would lose the joining);
+       a whole verse as a verse. Books 1–2 (made-up syllables) have nothing to play. */
+    const canHear = it => !!(it && it.ref && (it.verse || it.ref.split(':').length === 3));
+    function hearIq(it) {
+      const [sn, vn, wn] = it.ref.split(':').map(Number);
+      if (it.verse) return heard(Q.audio.verse(sn, vn, Q.store.qPrefs().reciter));
+      const count = it.phrase ? it.chunks.length : 1;
+      if (count === 1 && !it.stop) return hearWord(sn, vn, wn);
+      return heard(Q.audio.span(sn, vn, wn - 1, wn + count - 2));
+    }
+    /* the whole row, one item after another, as a teacher reads it; a new row or another tap ends it */
+    async function hearRow(items) {
+      const mine = round;
+      for (const it of items) {
+        if (round !== mine) return;
+        try { await hearIq(it); } catch (e) { return; }
+        await new Promise(r => setTimeout(r, 350));
+      }
     }
     function readingChips(item, badAt = -1) {
       return h('div', { class: 'syls ltr show static' }, item.units.map((u, j) => h('span', { class: 'syl' + (j === badAt ? ' wrong' : '') }, h('b', null, u.text))));

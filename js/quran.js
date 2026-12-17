@@ -1090,6 +1090,16 @@
       const map = docs[n] && docs[n].verses[v - 1] && docs[n].verses[v - 1].qmap;
       return Q.audio.wordAt(n, v, map ? Math.max(0, map.indexOf(w)) : w, reciterId);
     },
+    /* words in a row as al-Ḥuṣarī reads them in the verse (how they join, the pause at a verse's end), cut from his
+       recording by Quran.com's word timings: the slow, clear teaching voice, the same for every Iqra row.
+       from and to: Quran.com's numbers of the first and last word, from 0 */
+    async span(n, v, from, to) {
+      const t = await timings(n, 'husary'), tv = t && t[v], seg = tv && tv.seg;
+      const a = seg && seg.find(x => x.w === from), b = seg && seg.find(x => x.w === to);
+      if (!a || !b || !tv.url) throw new Error('audio-unavailable');
+      const before = seg.filter(x => x.w === from - 1).pop(), after = seg.find(x => x.w === to + 1);
+      return play([{ src: tv.url, start: Math.max(0, a.start - 40, before ? before.end : 0) / 1000, end: Math.min(b.end + 60, after ? after.start - 20 : Infinity) / 1000 }]);
+    },
     /* the same, by Quran.com's numbering of the verse's words from 0 (Practice's words carry it: no surah to load) */
     async wordAt(n, v, qw, reciterId) {
       const r = Q.RECITER[Q.verseReciter(reciterId)] || Q.RECITER.husary;

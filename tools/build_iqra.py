@@ -207,20 +207,26 @@ def main():
     words = collections.defaultdict(list)      # rule → [[ar, ref, freq]]
     phrases = collections.defaultdict(list)    # rule → [[[w1, w2…], ref]]
     freq = collections.Counter()
-    verses = {}
+    verses, qmaps = {}, {}
     for n in range(1, 115):
         doc = json.load(open(os.path.join(ROOT, 'data', 'quran', f'{n}.json')))
         verses[n] = [v.get('words') or v['ar'].split(' ') for v in doc['verses']]
+        qmaps[n] = [v.get('qmap') for v in doc['verses']]
         for ws in verses[n]:
             for w in ws:
                 if ' ' not in w:
                     freq[alone(w)] += 1
 
+    # where a word is, as Quran.com numbers a verse's words (from 1): its recording of that word can then be played
+    def at(n, vi, i):
+        m = qmaps[n][vi]
+        return f'{n}:{vi + 1}:{(m.index(i) if m and i in m else i) + 1}'
+
     # ---- single words ----
     seen = set()
     for n in range(1, 115):
         for vi, ws in enumerate(verses[n]):
-            for w in ws:
+            for wi, w in enumerate(ws):
                 if ' ' in w:
                     continue
                 a = alone(w)
@@ -236,17 +242,17 @@ def main():
                 for rule, (allowed, need) in WORD_RULES.items():
                     used = f - {'wasl'} if 'wasl' in allowed else f
                     if used <= allowed and f & need:
-                        words[rule].append([a, f'{n}:{vi + 1}', freq[a]])
+                        words[rule].append([a, at(n, vi, wi), freq[a]])
 
     # ---- phrases: two words in a row inside a verse ----
-    def add(rule, ws, n, v):
+    def add(rule, ws, n, v, i):    # i: where the first word is in the verse
         if rule.startswith('waqf-'):
             ws = [alone(x) for x in ws]
         elif rule.startswith('sign-'):
             ws = [PAUSE.sub('', x) for x in ws[:-1]] + [re.sub('[\u06DC\u06DD\u06DE\u06E9\u06EC]', '', ws[-1])]
         else:
             ws = [PAUSE.sub('', x) for x in ws]
-        phrases[rule].append([ws, f'{n}:{v}'])
+        phrases[rule].append([ws, at(n, v - 1, i)])
 
     for n in range(1, 115):
         for vi, ws in enumerate(verses[n]):
@@ -263,52 +269,52 @@ def main():
                 if stop_here and len(units(clean)) >= 2 and MARKS_RE.sub('', clean) not in DISJOINED:
                     kind = stop_kind(clean)
                     if kind and (i == last or kind in RARE_STOPS):
-                        add(kind, [clean], n, v)
+                        add(kind, [clean], n, v, i)
                 # pause signs inside a verse
                 if sign and i < last:
-                    add('sign-' + sign, ws[max(0, i - 1):i + 1], n, v)
+                    add('sign-' + sign, ws[max(0, i - 1):i + 1], n, v, max(0, i - 1))
                 if not nxt:
                     continue
                 if ends_noon_or_tanwin(clean):
-                    if starts(nxt, 'نم', True): add('idgham-nm', [clean, nxt], n, v)
-                    elif starts(nxt, 'و'): add('idgham-w', [clean, nxt], n, v)
-                    elif starts(nxt, 'ي'): add('idgham-y', [clean, nxt], n, v)
-                    elif starts(nxt, 'ر', True): add('idgham-r', [clean, nxt], n, v)
-                    elif starts(nxt, 'ل', True): add('idgham-l', [clean, nxt], n, v)
+                    if starts(nxt, 'نم', True): add('idgham-nm', [clean, nxt], n, v, i)
+                    elif starts(nxt, 'و'): add('idgham-w', [clean, nxt], n, v, i)
+                    elif starts(nxt, 'ي'): add('idgham-y', [clean, nxt], n, v, i)
+                    elif starts(nxt, 'ر', True): add('idgham-r', [clean, nxt], n, v, i)
+                    elif starts(nxt, 'ل', True): add('idgham-l', [clean, nxt], n, v, i)
                     elif starts(nxt, IKHFA, False):
-                        add('ikhfa-' + units(nxt)[0][0], [clean, nxt], n, v)
+                        add('ikhfa-' + units(nxt)[0][0], [clean, nxt], n, v, i)
                 if (IQLAB in clean or IQLAB_LOW in clean) and starts(nxt, 'ب'):
-                    add('iqlab', [clean, nxt], n, v)
+                    add('iqlab', [clean, nxt], n, v, i)
                 U = units(clean)
                 if U and U[-1][0] == 'م' and not has_vowel(U[-1][1]) and SHADDA not in U[-1][1] and starts(nxt, 'ب'):
-                    add('ikhfa-shafawi', [clean, nxt], n, v)
+                    add('ikhfa-shafawi', [clean, nxt], n, v, i)
                 # the name Allah after a vowel: heavy after a or u, light after i
                 if re.match('^\u0671\u0644\u0644\u0651\u064e\u0647', nxt):
                     e = end_vowel(clean)
-                    if e in ('a', 'u'): add('allah-heavy', [clean, nxt], n, v)
-                    elif e in ('i', 'n'): add('allah-light', [clean, nxt], n, v)
+                    if e in ('a', 'u'): add('allah-heavy', [clean, nxt], n, v, i)
+                    elif e in ('i', 'n'): add('allah-light', [clean, nxt], n, v, i)
             # ikhfāʾ and iqlāb inside one word: a noon with no mark before one of the letters
-            for w in ws:
+            for j, w in enumerate(ws):
                 U = units(PAUSE.sub('', w))
                 for k in range(len(U) - 1):
                     b, m = U[k]
                     if b == 'ن' and not has_vowel(m) and not any(c in m for c in (SUKUN, SHADDA, SILENT)):
                         nb = U[k + 1][0]
                         if IQLAB in m and nb == 'ب':
-                            add('iqlab', [PAUSE.sub('', w)], n, v)
+                            add('iqlab', [PAUSE.sub('', w)], n, v, j)
                         elif nb in IKHFA and SHADDA not in U[k + 1][1]:
-                            add('ikhfa-' + nb, [PAUSE.sub('', w)], n, v)
+                            add('ikhfa-' + nb, [PAUSE.sub('', w)], n, v, j)
 
     # single-word lessons that read better from a verse start (Allah heavy at the start, light words)
     for n in range(1, 115):
         for vi, ws in enumerate(verses[n]):
-            for w in ws:
+            for wi, w in enumerate(ws):
                 c = PAUSE.sub('', w)
                 bare = MARKS_RE.sub('', c).replace('ٱ', 'ا')
                 if bare in ('بالله', 'لله', 'ولله', 'فلله', 'تالله'):
-                    phrases['allah-light'].append([[c], f'{n}:{vi + 1}'])
+                    phrases['allah-light'].append([[c], at(n, vi, wi)])
                 elif bare in ('والله', 'فالله'):
-                    phrases['allah-heavy'].append([[c], f'{n}:{vi + 1}'])
+                    phrases['allah-heavy'].append([[c], at(n, vi, wi)])
 
     out = {'words': {}, 'phrases': {}}
     for rule, rows in words.items():
@@ -318,7 +324,7 @@ def main():
     madd_lazim = [r for r in words.get('b5-madd', []) if re.search('[اوي]ٓ[^ً-ٰٟ]*[ء-ي][ّۡ]', r[0])]
     out['words']['b5-madd-lazim'] = [r[:2] for r in pick(sorted(madd_lazim, key=lambda r: -r[2]), 80, 'lazim')]
     for rule, rows in phrases.items():
-        rows.sort(key=lambda r: (sum(len(x) for x in r[0]), r[1]))
+        rows.sort(key=lambda r: (sum(len(x) for x in r[0]), r[1].rsplit(':', 1)[0]))   # by surah:verse, as before positions
         out['phrases'][rule] = pick(rows[:600], 80, rule, key=lambda r: ' '.join(r[0]))
 
     # whole verses read at the end of books 5 and 6, and the letters that open some surahs
@@ -333,7 +339,7 @@ def main():
                 w = PAUSE.sub('', first[k])
                 if w not in [o[0][0] for o in opening]:
                     v = 2 if n == 42 and k >= len(verses[n][0]) else 1   # the words of 42:2 come after those of 42:1
-                    opening.append([[w], f'{n}:{v}'])
+                    opening.append([[w], at(n, v - 1, k - (len(verses[n][0]) if v == 2 else 0))])
     out['phrases']['muqattaat'] = opening
 
     # linking forms alone (مَنِ, قَدِ): drop them when the plain form (مَنۡ) is among the words too
