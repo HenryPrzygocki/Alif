@@ -933,6 +933,8 @@ hr.soft { border: 0; border-top: 1px dashed var(--line); margin: 6px 0; width: 1
 .wmeta.hide { visibility: hidden; }
 .wmeta .wm { font-size: 14.5px; color: var(--ink-2); }
 .wmeta .wref { font-size: 12px; color: var(--ink-3); }
+.whear { font: inherit; font-size: 13px; font-weight: 600; color: var(--accent); background: none; border: 0; padding: 6px 4px; margin: -6px -4px; cursor: pointer; }
+.whear:hover { text-decoration: underline; }
 .quiz .prompt .glyph.wglyph { font-size: min(100px, calc((100vw - 64px) / 4.2)); line-height: 1.7; }
 .wopts .nm.translit { font-size: 22px; overflow-wrap: anywhere; }
 .wtype { display: flex; gap: 10px; width: 100%; max-width: 420px; }

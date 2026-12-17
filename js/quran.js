@@ -1086,10 +1086,13 @@
     },
     /* one word: Quran.com's own recording of that word (clearer than a cut from the verse);
        a cut from the reciter's verse only if that recording is missing. No highlight sweep. */
-    async word(n, v, w, reciterId) {
-      const r = Q.RECITER[Q.verseReciter(reciterId)] || Q.RECITER.husary;
+    word(n, v, w, reciterId) {
       const map = docs[n] && docs[n].verses[v - 1] && docs[n].verses[v - 1].qmap;
-      const qw = map ? Math.max(0, map.indexOf(w)) : w;      // Quran.com's number for this word
+      return Q.audio.wordAt(n, v, map ? Math.max(0, map.indexOf(w)) : w, reciterId);
+    },
+    /* the same, by Quran.com's numbering of the verse's words from 0 (Practice's words carry it: no surah to load) */
+    async wordAt(n, v, qw, reciterId) {
+      const r = Q.RECITER[Q.verseReciter(reciterId)] || Q.RECITER.husary;
       const clips = [{ src: `https://audio.qurancdn.com/wbw/${pad(n)}_${pad(v)}_${pad(qw + 1)}.mp3` }];
       const t = await timings(n, r.id);
       const s = t && t[v] && t[v].seg && t[v].seg.find(x => x.w === qw);

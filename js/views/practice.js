@@ -883,11 +883,19 @@
     function wordMeta(item, show = true) {
       if (!show) return h('div', { class: 'wmeta hide', 'aria-hidden': 'true' }, h('span', { class: 'wm' }, ' '));
       if (!item.w.ref) return item.w.m ? h('div', { class: 'wmeta' }, h('span', { class: 'wm' }, '“' + item.w.m + '”')) : null;
-      const [sn, vn] = item.w.ref.split(':').map(Number);
+      const [sn, vn, wn] = item.w.ref.split(':').map(Number);
       const meta = Q.quran.meta(sn);
+      // the word read aloud: Quran.com's recording of it, only once it is revealed or answered (never a hint)
+      const hear = wn ? h('button', { class: 'whear', type: 'button', 'aria-label': 'Hear ' + item.w.ar, onclick: e => { e.stopPropagation(); hearWord(sn, vn, wn); } }, '▶ Hear') : null;
       return h('div', { class: 'wmeta' },
         item.w.m ? h('span', { class: 'wm' }, '“' + item.w.m + '”') : null,
-        h('span', { class: 'wref' }, (meta ? meta.name + ' ' : '') + sn + ':' + vn + (item.w.f > 1 ? ` · ${Q.fmtInt(item.w.f)}× in the Quran` : '')));
+        h('span', { class: 'wref' }, (meta ? meta.name + ' ' : '') + sn + ':' + vn + (item.w.f > 1 ? ` · ${Q.fmtInt(item.w.f)}× in the Quran` : ''), hear ? ' · ' : null, hear));
+    }
+    function hearWord(sn, vn, wn) {
+      Q.audio.wordAt(sn, vn, wn - 1, Q.store.qPrefs().reciter).catch(e => {
+        if (e && e.message === 'stopped') return;
+        Q.toast(navigator.onLine === false ? 'Hearing a word needs a connection' : 'Could not play the word. Check your connection.');
+      });
     }
     function readingChips(item, badAt = -1) {
       return h('div', { class: 'syls ltr show static' }, item.units.map((u, j) => h('span', { class: 'syl' + (j === badAt ? ' wrong' : '') }, h('b', null, u.text))));
