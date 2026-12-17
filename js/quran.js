@@ -609,8 +609,9 @@
   async function fetchInto(cache, u, job, tell, part) {
     const hit = await cache.match(u);
     if (hit) { const b = await hit.blob(); job.got += b.size; tell(); return b.size; }
+    if (!part) return fetchResuming(cache, u, job, tell);
     // only the start of a file (the Bismillah at the head of Al-Fātiḥah): asked for as a range, and read no further
-    const want = part ? await partBytes(part) : 0;
+    const want = await partBytes(part);
     // a file that sends nothing for 20 s is given up on (a stalled connection), so the download fails and says so
     const ctl = window.AbortController ? new AbortController() : null;
     let idle = null;
@@ -620,9 +621,8 @@
     let res;
     try {
       const opts = { mode: 'cors', signal: ctl ? ctl.signal : undefined };
-      const src = part ? part.from : u;
-      if (want) { try { res = await fetch(src, Object.assign({ headers: { Range: `bytes=0-${want - 1}` } }, opts)); } catch (e) { if (e && e.name === 'AbortError') throw e; } }
-      if (!res) res = await fetch(src, opts);
+      if (want) { try { res = await fetch(part.from, Object.assign({ headers: { Range: `bytes=0-${want - 1}` } }, opts)); } catch (e) { if (e && e.name === 'AbortError') throw e; } }
+      if (!res) res = await fetch(part.from, opts);
       if (!res.ok) throw new Error('HTTP ' + res.status);
       quiet();
       let size = 0;
@@ -639,6 +639,78 @@
     finally { clearTimeout(idle); }
     const blob = new Blob(parts, { type: res.headers.get('content-type') || 'audio/mpeg' });
     await cache.put(u, new Response(blob, { headers: { 'Content-Type': blob.type } }));
+    return blob.size;
+  }
+
+  /* A whole surah can be one file of 100 MB and more, and mobile data drops. So what arrives is saved as it comes,
+     in pieces of 4 MB (in the cache, beside the file: a reload keeps them), and a dropped or stalled connection
+     carries on from there: by itself twice, then from the next tap on Keep offline. Once whole, the pieces become the file. */
+  const PIECE = 4 << 20;
+  const pieceKey = (u, at) => u + (u.includes('?') ? '&' : '?') + 'alif-piece=' + at;
+  async function fetchResuming(cache, u, job, tell) {
+    // what an earlier try saved: the pieces in a row from the first byte, of a file of the same length
+    let saved = [], have = 0, total = 0;
+    for (;;) {
+      const key = pieceKey(u, have), r = await cache.match(key);
+      if (!r) break;
+      const t = Number(r.headers.get('X-Total')) || 0, size = (await r.blob()).size;
+      if (!size || (saved.length && t !== total)) { await cache.delete(key); break; }
+      saved.push(key); have += size; total = t;
+    }
+    const forget = async () => { for (const k of saved) await cache.delete(k); job.got -= have; saved = []; have = 0; total = 0; tell(); };
+    job.got += have; tell();
+    let type = 'audio/mpeg';
+    const attempt = async () => {
+      const ctl = window.AbortController ? new AbortController() : null;
+      let idle = null;
+      const quiet = () => { clearTimeout(idle); if (ctl) idle = setTimeout(() => ctl.abort(), 20000); };
+      let buf = [], bufSize = 0;
+      const save = async () => {
+        if (!bufSize) return;
+        const key = pieceKey(u, have);
+        await cache.put(key, new Response(new Blob(buf), { headers: { 'Content-Type': 'application/octet-stream', 'X-Total': String(total) } }));
+        saved.push(key); have += bufSize; buf = []; bufSize = 0;
+      };
+      quiet();
+      try {
+        const opts = { mode: 'cors', signal: ctl ? ctl.signal : undefined };
+        const from = have;
+        let res = await fetch(u, from ? Object.assign({ headers: { Range: `bytes=${from}-` } }, opts) : opts);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const range = /\/(\d+)\s*$/.exec(res.headers.get('content-range') || '');
+        if (from && (res.status !== 206 || !range || (total && Number(range[1]) !== total))) {
+          // the host sent the whole file after all, or the file changed: start again from its first byte
+          if (res.status !== 206) { await forget(); } else { try { res.body && res.body.cancel(); } catch (e) { /* */ } await forget(); res = await fetch(u, opts); if (!res.ok) throw new Error('HTTP ' + res.status); }
+        }
+        if (!total) total = range ? Number(range[1]) : Number(res.headers.get('content-length')) || 0;
+        type = res.headers.get('content-type') || type;
+        quiet();
+        if (res.body && res.body.getReader) {
+          const rd = res.body.getReader();
+          for (;;) {
+            const { done, value } = await rd.read(); if (done) break; quiet();
+            buf.push(value); bufSize += value.length; job.got += value.length; tell();
+            if (bufSize >= PIECE) await save();
+          }
+        } else { const b = await res.blob(); buf.push(b); bufSize += b.size; job.got += b.size; tell(); }
+        await save();
+      } catch (e) {
+        try { await save(); } catch (e2) { /* no room for it: the next try fetches it again */ }
+        throw e;
+      } finally { clearTimeout(idle); }
+    };
+    for (let tries = 0; ; tries++) {
+      try { await attempt(); break; } catch (e) {
+        const full = e && (e.name === 'QuotaExceededError' || /quota/i.test(e.message || ''));
+        if (full || tries >= 2 || navigator.onLine === false) throw e;
+        await new Promise(r => setTimeout(r, 2000));
+      }
+    }
+    if (total && have !== total) { await forget(); throw new Error('The download came out the wrong size'); }
+    const blobs = await Promise.all(saved.map(async k => (await cache.match(k)).blob()));
+    const blob = new Blob(blobs, { type });
+    await cache.put(u, new Response(blob, { headers: { 'Content-Type': type } }));
+    for (const k of saved) await cache.delete(k);
     return blob.size;
   }
   async function keepNow(n, reciterId, job, tell) {
