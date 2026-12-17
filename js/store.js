@@ -84,6 +84,9 @@
     out.iqra = { log: fullLog.slice(-300), pages, fix };
     // before line-by-line memorizing, a verse only counted after two spaced reviews; count what you already learned
     if (!out.quran.memV1) { Object.values(out.quran.v).forEach(r => { if (!r.mem) r.mem = r.last || Date.now(); }); out.quran.memV1 = true; }
+    // versions of Nov 7 – Dec 13 saved a verse missed in a test before it was learned as half-learned (no mem, low stage):
+    // counted on some pages and not others, and skipped by Learn's Continue. It was never learned: back to not started
+    if (!out.quran.memV2) { Object.keys(out.quran.v).forEach(k => { const r = out.quran.v[k]; if (!r.mem && !(r.s >= 3)) delete out.quran.v[k]; }); out.quran.memV2 = true; }
     return out;
   }
 

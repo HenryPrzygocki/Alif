@@ -76,8 +76,8 @@ async function playAlone(p, n, v) {
       for (const r of ['#today', '#practice', '#progress', '#surahs', '#surah-112', '#surah-1', '#letters', '#setup']) { await p.evaluate(h => { location.hash = h; }, r); await p.waitForTimeout(400); }
       const old = JSON.parse(saved['huruf.v1']);
       const now = await p.evaluate(() => { const s = Q.store.state; return { letters: Object.keys(s.letters || {}).length, days: Object.keys(s.days || {}).length, verses: Object.keys((s.quran || {}).v || {}).length, list: ((s.quran || {}).list || []).slice().sort() }; });
-      const was = { letters: Object.keys(old.letters || {}).length, days: Object.keys(old.days || {}).length, verses: Object.keys((old.quran || {}).v || {}).length, list: ((old.quran || {}).list || []).slice().sort() };
-      const kept = now.letters === was.letters && now.days === was.days && now.verses >= was.verses && was.list.every(n => now.list.includes(n));
+      const was = { letters: Object.keys(old.letters || {}).length, days: Object.keys(old.days || {}).length, verses: Object.values((old.quran || {}).v || {}).filter(r => !(old.quran || {}).memV1 || r.mem || r.s >= 3).length, list: ((old.quran || {}).list || []).slice().sort() };   // the verses learned (a verse only tried in a test, Nov 7 – Dec 13, was not)
+      const kept = now.letters === was.letters && now.days === was.days && now.verses === was.verses && was.list.every(n => now.list.includes(n));
       report(kept && !errs.length, `saved by ${version}`, errs.length ? errs[0] : kept ? '' : `was ${JSON.stringify(was)}, now ${JSON.stringify(now)}`);
       await ctx.close();
     }
