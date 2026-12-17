@@ -438,7 +438,7 @@
   // time spent with the recitation counts for the day (the calendar and the streak), as letters read do
   const practised = ms => { if (ms > 300 && Q.store && Q.store.qTime) Q.store.qTime(Math.min(ms, 15 * 60e3)); };
 
-  const STALL_MS = 9000;
+  const STALL_MS = 9000, OFFLINE_WAIT_MS = 10 * 60e3;
   /* a host that failed to start a clip (it hung or refused) is tried last for 10 minutes,
      so a blocked or dead mirror costs one wait per session, not one per verse and per repeat */
   const badHost = new Map();          // host -> until (ms)
@@ -516,7 +516,7 @@
     return new Promise((resolve, reject) => {
       current = newCurrent(resolve, reject, onWord, opts);
       const mine = current;
-      let i = 0, attempt = 0, stall = null, tried = null;
+      let i = 0, attempt = 0, stall = null, tried = null, waitFrom = 0;
       // a source given up on must not start later on its own (a slow host answering after all)
       const silence = el => { if (!el) return; try { el.onerror = null; el.pause(); if (!el.currentTime) { el.removeAttribute('src'); el.load(); } } catch (e) { /* */ } };
       // one source failing moves on to the next exactly once (its error and its play() rejection both report it),
@@ -524,7 +524,20 @@
       const done = () => { clearTimeout(stall); loading(false); };
       const tryNext = () => {
         if (current !== mine) { done(); return; }
-        if (i >= clips.length) { done(); silence(tried); current = null; reject(new Error('audio-unavailable')); return; }
+        if (i >= clips.length) {
+          done(); silence(tried);
+          // the connection dropped while verses play one after another (a locked phone between networks): wait for it,
+          // with the quiet track still running, and carry on from this verse; up to 10 minutes, and Pause still stops it
+          if (keeping && (waitFrom || navigator.onLine === false) && Date.now() - (waitFrom || Date.now()) < OFFLINE_WAIT_MS) {
+            if (!waitFrom) { waitFrom = Date.now(); if (Q.toast) Q.toast('No connection: the recitation carries on when it is back'); }
+            const again = () => { window.removeEventListener('online', soon); clearTimeout(poll); if (current === mine) { i = 0; tryNext(); } };
+            const soon = () => { clearTimeout(poll); poll = setTimeout(again, 1500); };   // give the network a moment to wake
+            let poll = setTimeout(again, 15000);
+            window.addEventListener('online', soon, { once: true });
+            return;
+          }
+          current = null; reject(new Error('audio-unavailable')); return;
+        }
         const my = ++attempt;
         let began = false;
         const fail = () => { if (my !== attempt || current !== mine) return; clearTimeout(stall); if (!began) markBad(clip); silence(tried); tryNext(); };
@@ -1126,6 +1139,7 @@
        slowed to once a minute) and the next verse never started. */
     keepAlive(on) {
       clearTimeout(keeperOff);
+      keeping = !!on;
       if (on) {
         if (!keeper) { keeper = new Audio(Q.asset('audio/silence.mp3')); keeper.loop = true; keeper.preload = 'auto'; }
         if (keeper.paused) keeper.play().catch(() => { /* not allowed yet: the recitation itself still plays */ });
@@ -1133,7 +1147,7 @@
       } else if (keeper && !keeper.paused) keeperOff = setTimeout(() => keeper.pause(), 1500);
     },
   };
-  let keeper = null, keeperOff = null;
+  let keeper = null, keeperOff = null, keeping = false;
 
   /* cancellable pause, e.g. "your turn to repeat" */
   Q.wait = function (ms, token) {   // the pauses to repeat aloud: practice time too
