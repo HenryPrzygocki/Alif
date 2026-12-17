@@ -9,6 +9,9 @@ the books practise with real words and phrases, so this script finds them in the
            (idghām, iqlāb, ikhfāʾ, stopping at the end of a verse, the name Allah, pause signs …)
 
 Usage: python3 tools/build_iqra.py   (reads data/quran/*.json, writes data/iqra.json)
+Then: python3 tools/iqra_audio.py   (keeps a row's word place only where it sounds as the row teaches)
+Note: the Quran data changed on Dec 14-15 after the last build, so a fresh build now changes some rows on
+pages already read (it adds linking forms like قَدِ); compare before releasing one.
 """
 import json, os, random, re, collections, sys
 
