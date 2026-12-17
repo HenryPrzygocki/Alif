@@ -142,6 +142,21 @@ function check(name, problems) {
     (sim['59:1'] || [])[0] !== '61:1' && '59:1 does not start with 61:1', (sim['95:6'] || [])[0] !== '84:25' && '95:6 does not start with 84:25',
     !(sim['18:2'] || []).includes('17:9') && '18:2 lacks 17:9', !(sim['36:10'] || []).includes('2:6') && '36:10 lacks 2:6', sim['112:1'] && '112:1 has some'].filter(Boolean));
 
+  // ʿAfāsī's voice times (tools/afasy_edges.py --voice): what trims his single verses to his voice, with nothing of the next.
+  // One file per surah, one [start, end] in ms per verse, in order
+  {
+    const fs = require('fs'), path = require('path'), bad = [];
+    let pairs = 0;
+    for (let n = 1; n <= 114; n++) {
+      const f = path.join(__dirname, '..', 'data', 'timings', 'afasy-voice', n + '.json');
+      if (!fs.existsSync(f)) { bad.push(`${n}.json missing`); continue; }
+      const t = JSON.parse(fs.readFileSync(f, 'utf8')), verses = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'quran', n + '.json'), 'utf8')).verses.length;
+      if (!Array.isArray(t) || t.length !== verses) { bad.push(`${n}: ${Array.isArray(t) ? t.length : '?'} verses, not ${verses}`); continue; }
+      t.forEach((x, i) => { pairs++; if (!Array.isArray(x) || x.length !== 2 || !(x[0] >= 0) || !(x[1] > x[0]) || x[1] > 600000) bad.push(`${n}:${i + 1} ${JSON.stringify(x)}`); });
+    }
+    check(`ʿAfāsī's voice times: 114 surahs, ${pairs} verses, each a start before its end`, pairs === 6236 ? bad : bad.concat(`${pairs} verses, not 6236`));
+  }
+
   console.log(failed ? `${failed} check${failed > 1 ? 's' : ''} failed` : 'all checks passed');
   process.exit(failed ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

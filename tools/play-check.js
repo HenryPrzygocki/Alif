@@ -1,0 +1,139 @@
+#!/usr/bin/env node
+/* The checks that need a browser: run before releasing a change to the player, Keep offline or saved progress.
+     node tools/play-check.js
+   Needs Playwright with its Chromium (npm i -g playwright && npx playwright install chromium), and a connection
+   for the recitations. It serves this folder itself, opens the app as an Android phone (Pixel 7) and checks:
+     1. ʿAfāsī's verses played alone end where they should: all of the verse, none of the next
+        (the owner's complaint: "it always gets a bit of the aya before and after")
+     2. progress saved by eight earlier versions opens with nothing lost (tools/fixtures/old-saves.json)
+     3. a kept surah plays with no connection
+     4. a download the connection cuts carries on where it stopped (a stand-in server stalls it)
+   Prints ok / FAIL for each and exits 1 if any failed. */
+const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
+let chromium, devices;
+try { ({ chromium, devices } = require('playwright')); } catch (e) { console.error('Needs Playwright: npm i -g playwright && npx playwright install chromium'); process.exit(2); }
+
+const ROOT = path.join(__dirname, '..');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
+function serve(handler) { return new Promise(res => { const s = http.createServer(handler).listen(0, '127.0.0.1', () => res(s)); }); }
+const site = (q, s) => {
+  let f = path.join(ROOT, decodeURIComponent(new URL(q.url, 'http://x').pathname));
+  if (!f.startsWith(ROOT)) { s.writeHead(403); return s.end(); }
+  if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, 'index.html');
+  fs.readFile(f, (err, buf) => {
+    if (err) { s.writeHead(404); return s.end(); }
+    s.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' }); s.end(buf);
+  });
+};
+
+let failed = 0;
+const report = (ok, what, detail) => { if (!ok) failed++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${what}${detail ? '  (' + detail + ')' : ''}`); };
+const r2 = x => Math.round(x * 100) / 100;
+
+/* where a verse played alone starts and stops in its recording, at double speed */
+async function playAlone(p, n, v) {
+  return p.evaluate(async ([n, v]) => {
+    Q.audio.setRate(2);
+    let first = null, last = 0, src = '';
+    const iv = setInterval(() => { const a = Q.audio.el; if (a && a.src && !a.paused) { if (first === null) first = a.currentTime; last = a.currentTime; src = a.src; } }, 5);
+    try { await Q.audio.verse(n, v, 'afasy', null, {}); } catch (e) { clearInterval(iv); return { error: e.message }; }
+    clearInterval(iv);
+    return { start: first, stop: last, src };
+  }, [n, v]);
+}
+
+(async () => {
+  const app = await serve(site), base = `http://127.0.0.1:${app.address().port}/`;
+  const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+  const phone = () => browser.newContext({ ...devices['Pixel 7'], serviceWorkers: 'block' });
+
+  // 1. verses played alone: [surah, verse, stops no earlier than, no later than] in seconds of the verse's own file.
+  // The bounds sit between the verse's last sound and the next verse's first (the file runs on a little into it).
+  console.log('ʿAfāsī, single verses');
+  {
+    const ctx = await phone(), p = await ctx.newPage();
+    await p.goto(base + '#surah-112'); await p.waitForFunction(() => window.Q && Q.audio);
+    const online = await p.evaluate(() => fetch('https://everyayah.com/data/Alafasy_128kbps/112001.mp3', { method: 'HEAD', mode: 'cors' }).then(r => r.ok, () => false));
+    if (!online) report(false, 'the recordings could not be reached: these checks need a connection');
+    else for (const [n, v, lo, hi] of [[112, 1, 2.3, 2.6], [67, 2, 12.95, 13.3], [55, 40, 8.95, 9.3], [89, 10, 4.85, 5.1], [67, 17, 15.7, 16.0], [1, 2, 5.1, 5.4]]) {
+      const r = await playAlone(p, n, v);
+      if (r.error) { report(false, `${n}:${v}`, r.error); continue; }
+      report(r.start < 0.2 && r.stop >= lo && r.stop <= hi, `${n}:${v} plays ${r2(r.start)}–${r2(r.stop)} s`, `should start by 0.2 s and stop between ${lo} and ${hi} s`);
+    }
+    await ctx.close();
+  }
+
+  // 2. progress saved by earlier versions: everything still there, and every page opens without an error
+  console.log('Progress saved by earlier versions');
+  {
+    const saves = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'old-saves.json'), 'utf8'));
+    for (const [version, saved] of Object.entries(saves)) {
+      const ctx = await phone();
+      await ctx.addInitScript(s => { if (!sessionStorage.getItem('seeded')) { localStorage.clear(); for (const k in s) localStorage.setItem(k, s[k]); sessionStorage.setItem('seeded', 1); } }, saved);
+      const p = await ctx.newPage(), errs = [];
+      p.on('pageerror', e => errs.push(e.message));
+      await p.goto(base); await p.waitForFunction(() => window.Q && Q.store);
+      for (const r of ['#today', '#practice', '#progress', '#surahs', '#surah-112', '#surah-1', '#letters', '#setup']) { await p.evaluate(h => { location.hash = h; }, r); await p.waitForTimeout(400); }
+      const old = JSON.parse(saved['huruf.v1']);
+      const now = await p.evaluate(() => { const s = Q.store.state; return { letters: Object.keys(s.letters || {}).length, days: Object.keys(s.days || {}).length, verses: Object.keys((s.quran || {}).v || {}).length, list: ((s.quran || {}).list || []).slice().sort() }; });
+      const was = { letters: Object.keys(old.letters || {}).length, days: Object.keys(old.days || {}).length, verses: Object.keys((old.quran || {}).v || {}).length, list: ((old.quran || {}).list || []).slice().sort() };
+      const kept = now.letters === was.letters && now.days === was.days && now.verses >= was.verses && was.list.every(n => now.list.includes(n));
+      report(kept && !errs.length, `saved by ${version}`, errs.length ? errs[0] : kept ? '' : `was ${JSON.stringify(was)}, now ${JSON.stringify(now)}`);
+      await ctx.close();
+    }
+  }
+
+  // 3. a kept surah, with no connection
+  console.log('Keep offline');
+  {
+    const ctx = await phone(), p = await ctx.newPage();
+    await p.goto(base + '#surah-113'); await p.waitForFunction(() => window.Q && Q.offline);
+    const kept = await p.evaluate(() => Q.quran.load(113).then(() => Q.offline.keep(113, 'afasy')).then(b => b, e => 'failed: ' + e.message));
+    if (typeof kept !== 'number') report(false, 'keeping Al-Falaq', kept);
+    else {
+      await ctx.setOffline(true);
+      const r = await playAlone(p, 113, 2);
+      report(!r.error && /^blob:/.test(r.src) && r.stop - r.start > 3.0 && r.stop - r.start < 3.4, `113:2 with no connection plays ${r.error || r2(r.stop - r.start) + ' s from the kept copy'}`, 'should play its 3.2 s from a kept copy');
+      await p.evaluate(() => Q.offline.drop(113, 'afasy'));
+    }
+    await ctx.close();
+  }
+
+  // 4. a download cut halfway: a stand-in host sends three quarters of a file, then nothing
+  console.log('A download the connection cuts');
+  {
+    const body = crypto.randomBytes(6 << 20), asked = [];
+    let gets = 0;
+    const host = await serve((q, s) => {
+      const h = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Range', 'Access-Control-Expose-Headers': 'Content-Length, Content-Range', 'Content-Type': 'audio/mpeg' };
+      if (q.method === 'OPTIONS') { s.writeHead(204, h); return s.end(); }
+      if (q.method === 'HEAD') { s.writeHead(200, Object.assign(h, { 'Content-Length': body.length })); return s.end(); }
+      asked.push(q.headers.range || 'all');
+      const m = /bytes=(\d+)-/.exec(q.headers.range || '');
+      if (m) { const a = +m[1]; s.writeHead(206, Object.assign(h, { 'Content-Length': body.length - a, 'Content-Range': `bytes ${a}-${body.length - 1}/${body.length}` })); return s.end(body.subarray(a)); }
+      s.writeHead(200, Object.assign(h, { 'Content-Length': body.length }));
+      if (gets++ === 0) { s.write(body.subarray(0, body.length * 3 / 4)); return; }   // and then nothing: a stalled connection
+      s.end(body);
+    });
+    const ctx = await phone();
+    await ctx.addInitScript(u => { const f = window.fetch; window.fetch = function (x, o) { if (typeof x === 'string' && /\/67\.mp3$/.test(x)) x = u; return f.call(this, x, o); }; }, `http://127.0.0.1:${host.address().port}/67.mp3`);
+    const p = await ctx.newPage();
+    await p.goto(base + '#surah-67'); await p.waitForFunction(() => window.Q && Q.offline);
+    const kept = await p.evaluate(() => Q.quran.load(67).then(() => Q.offline.keep(67, 'afasy')).then(b => b, e => 'failed: ' + e.message));
+    const got = await p.evaluate(async () => {
+      const c = await caches.open((await caches.keys()).find(k => /audio/i.test(k)));
+      const keys = (await c.keys()).map(r => r.url), file = keys.find(u => /\/67\.mp3$/.test(u));
+      const hash = file ? [...new Uint8Array(await crypto.subtle.digest('SHA-256', await (await c.match(file)).arrayBuffer()))].map(x => x.toString(16).padStart(2, '0')).join('') : null;
+      return { hash, pieces: keys.filter(u => /alif-piece=/.test(u)).length };
+    });
+    const same = got.hash === crypto.createHash('sha256').update(body).digest('hex');
+    report(typeof kept === 'number' && same && !got.pieces && asked[1] === `bytes=${body.length * 3 / 4}-`,
+      `cut at 4.5 of 6 MB, it ${typeof kept === 'number' ? 'carried on' : kept}`, `asked ${asked.join(', ')}; ${same ? 'same bytes' : 'different bytes'}; ${got.pieces} pieces left`);
+    await p.evaluate(() => Q.offline.drop(67, 'afasy'));
+    await ctx.close(); host.close();
+  }
+
+  await browser.close(); app.close();
+  console.log(failed ? `\n${failed} failed` : '\nall play checks passed');
+  process.exit(failed ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

@@ -42,8 +42,15 @@ Then open <http://localhost:8000>.
 
 First run `node tools/check.js`: it checks the Quran data (114 surahs, 6,236 verses, mushaf pages
 and juz where the printed mushaf has them) and the readings (none left with Arabic, no letter
-written three times, every practice word accepted as it is shown, in both spellings), one line per
+written three times, every practice word accepted as it is shown, in both spellings) and ʿAfāsī's voice times, one line per
 check, and fails if any does not hold.
+
+A change to the player, Keep offline or saved progress also needs `node tools/play-check.js` (about a
+minute and a half; needs Playwright with Chromium and a connection). It serves the app itself, opens it as
+an Android phone and checks: ʿAfāsī's verses played alone stop after his voice and before the next verse
+(six verses, each with its bounds); progress saved by eight earlier versions (`tools/fixtures/old-saves.json`)
+opens with nothing lost; a kept surah plays with no connection; and a download cut halfway carries on where
+it stopped.
 
 Then run `python3 tools/stamp.py` before committing. It puts a new version on every script and stylesheet
 (so browsers fetch the new files instead of cached ones) and updates `version.json`, which open tabs
@@ -90,6 +97,8 @@ data/words.json     practice words (tools/build_words.py)
 data/similar.json   look-alike verses in other surahs, shown in Revise (tools/build_similar.py)
 data/iqra.json      words for the Iqra pages of books 3-6 (tools/build_iqra.py)
 tools/check.js      checks the data and readings (run before releasing)
+tools/play-check.js checks playback, Keep offline and old saved progress in a browser (run before releasing)
+tools/fixtures/     progress saved by earlier versions, for play-check.js
 ```
 
 Plain JavaScript, no framework. New letter drills mostly mean new data in `js/data.js` plus a generator in `js/views/practice.js`; Iqra pages are defined in `js/iqra.js` (`add(book, from, to, …)`) with their words in `data/iqra.json`.
