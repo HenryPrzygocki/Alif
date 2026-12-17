@@ -884,7 +884,7 @@
     if (at && at.link) {
       // from a link: a verse past the end opens the surah's start and says so; a range becomes the verses played
       if (!(jumpTo >= 1 && jumpTo <= count)) { jumpTo = null; Q.toast(`${doc.name} has ${count} verses`); }
-      else if (at.to && at.to > jumpTo) { linkRange[n] = [jumpTo, Math.min(count, at.to)]; store().setQPref('readRange', 'link'); }
+      else if (at.to && at.to >= jumpTo) { linkRange[n] = [jumpTo, Math.min(count, at.to)]; store().setQPref('readRange', 'link'); }
     }
     if (jumpTo) pos = Math.min(count, Math.max(1, jumpTo));
     else if (readState[n] && readState[n].pos > 1) { pos = readState[n].pos; jumpTo = pos; }
@@ -1212,7 +1212,7 @@
         Array.from({ length: count }, (_, i) => h('option', { value: i + 1, selected: i + 1 === val }, i + 1)));
       versesField.replaceChildren(h('span', { class: 'label' }, 'Verses'),
         h('div', { class: 'seg' }, btn('all', 'Whole surah'),
-          linkRange[n] ? btn('link', `${linkRange[n][0]}–${linkRange[n][1]} · from the link`) : null,
+          linkRange[n] ? btn('link', `${linkRange[n][0] === linkRange[n][1] ? 'verse ' + linkRange[n][0] : linkRange[n][0] + '–' + linkRange[n][1]} · from the link`) : null,
           learnedRange() ? btn('learned', `${learnedRange()[0]}–${learnedRange()[1]} · what I’ve learned`) : null,
           btn('pick', on === 'pick' ? 'Chosen' : 'Choose…')),
         on === 'pick' ? h('span', { class: 'vpick-row' }, 'from ', pick(a, 'From verse', v => { picks[n] = [v, Math.max(v, b)]; }),
@@ -1223,7 +1223,7 @@
 
     /* a link to the verses chosen above (#surah-67-1-5), to send to a teacher or open on another phone */
     async function sendLink() {
-      const [a, b] = range(), part = a === 1 && b === count ? '' : a === b ? `-${a}` : `-${a}-${b}`;
+      const [a, b] = range(), part = a === 1 && b === count ? '' : `-${a}-${b}`;   // one verse too (#surah-67-5-5): it opens as the verse to play, not the surah from there
       const url = location.href.split('#')[0] + `#surah-${n}${part}`;
       const text = part ? `${doc.name}, verse${a === b ? ' ' + a : `s ${a}–${b}`}` : doc.name;
       if (navigator.share) {
