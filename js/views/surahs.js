@@ -1030,7 +1030,10 @@
 
     /* "Verses: what I've learned": half-way through memorizing, play (and loop) only those */
     const learnedRange = () => store().qLearnedRun(n, count);   // the same span Learn offers
-    const range = () => (prefs().readRange === 'link' && linkRange[n]) || (prefs().readRange === 'learned' && learnedRange()) || [1, count];
+    /* "Verses: from … to …": the stretch you are working on, to play and loop (kept per surah, on this phone) */
+    const picks = Q.storage.get('alif.readPick', {}) || {};
+    const pickOf = () => { const p = picks[n]; return Array.isArray(p) && p[0] >= 1 && p[1] <= count && p[0] <= p[1] ? p : null; };
+    const range = () => (prefs().readRange === 'pick' && pickOf()) || (prefs().readRange === 'link' && linkRange[n]) || (prefs().readRange === 'learned' && learnedRange()) || [1, count];
     // Play (not a tapped verse) starts inside the range: your place, or the range's first verse
     const startPos = () => { const [a, b] = range(); return pos < a || pos > b ? a : pos; };
     const hearMeaning = () => (prefs().hearMeaning === 'en' || prefs().hearMeaning === 'pt' ? prefs().hearMeaning : null);
@@ -1180,15 +1183,14 @@
       drawButton();
     }
     const vcard = h('div', { class: 'vcard', hidden: true });
+    const versesField = h('div', { class: 'field' });
     const player = h('div', { class: 'qplayer' },
       focus.el,
       vcard,
       wholeNote,
       h('div', { class: 'row' }, prevBtn, playBtn, nextBtn, status, followNote, optsBtn),
       h('div', { class: 'row qplayer-opts', hidden: !optsOpen },
-        learnedRange() || linkRange[n] ? opt('Verses', 'readRange', [['all', 'Whole surah'],
-          ...(linkRange[n] ? [['link', `${linkRange[n][0]}–${linkRange[n][1]} · from the link`]] : []),
-          ...(learnedRange() ? [['learned', `${learnedRange()[0]}–${learnedRange()[1]} · what I’ve learned`]] : [])]) : null,
+        count > 1 ? versesField : null,
         opt('Each verse', 'repeat', [[1, '1×'], [2, '2×'], [3, '3×'], [5, '5×']]),
         opt('Pause for you to repeat', 'gap', [[false, 'Off'], [true, 'On']]),
         opt('Meaning after each verse', 'hearMeaning', [[false, 'Off'], ...(Q.quran.lang() === 'pt' ? [['pt', 'Português'], ['en', 'English']] : [['en', 'English'], ['pt', 'Português']])]),
@@ -1196,6 +1198,28 @@
         n !== 1 ? opt('Bismillah first', 'basmala', [[true, 'Yes'], [false, 'No']]) : null,
         h('div', { class: 'field' }, h('span', { class: 'label' }, 'Link'),
           h('button', { class: 'btn sm', type: 'button', onclick: sendLink }, 'Send a link'))));
+
+    /* which verses Play and "Start again" go through: the whole surah, a link's, what you have learned, or ones you choose */
+    function drawVersesField() {
+      const [a, b] = range(), r = prefs().readRange;
+      const on = r === 'pick' && pickOf() ? 'pick' : r === 'link' && linkRange[n] ? 'link' : r === 'learned' && learnedRange() ? 'learned' : 'all';
+      const choose = key => { store().setQPref('readRange', key); drawVersesField(); };
+      const btn = (key, label) => h('button', { type: 'button', 'aria-pressed': String(on === key), onclick: () => {
+        if (key === 'pick' && !pickOf()) { picks[n] = [pos, Math.min(count, pos + 4)]; Q.storage.set('alif.readPick', picks); }   // from your verse, five verses
+        choose(key);
+      } }, label);
+      const pick = (val, label, set) => h('select', { class: 'input vpick', 'aria-label': label, onchange: e => { set(Number(e.target.value)); Q.storage.set('alif.readPick', picks); drawVersesField(); } },
+        Array.from({ length: count }, (_, i) => h('option', { value: i + 1, selected: i + 1 === val }, i + 1)));
+      versesField.replaceChildren(h('span', { class: 'label' }, 'Verses'),
+        h('div', { class: 'seg' }, btn('all', 'Whole surah'),
+          linkRange[n] ? btn('link', `${linkRange[n][0]}–${linkRange[n][1]} · from the link`) : null,
+          learnedRange() ? btn('learned', `${learnedRange()[0]}–${learnedRange()[1]} · what I’ve learned`) : null,
+          btn('pick', on === 'pick' ? 'Chosen' : 'Choose…')),
+        on === 'pick' ? h('span', { class: 'vpick-row' }, 'from ', pick(a, 'From verse', v => { picks[n] = [v, Math.max(v, b)]; }),
+          ' to ', pick(b, 'To verse', v => { picks[n] = [Math.min(a, v), v]; })) : null);
+    }
+
+    drawVersesField();
 
     /* a link to the verses chosen above (#surah-67-1-5), to send to a teacher or open on another phone */
     async function sendLink() {
@@ -1267,7 +1291,7 @@
       if (run && whole()) resumeAt = Q.audio.position().t || resumeAt;
       stopRun(); readState[n] = { pos, resumeAt };
       if (navigator.mediaSession) for (const k of ['play', 'pause', 'previoustrack', 'nexttrack']) try { navigator.mediaSession.setActionHandler(k, null); } catch (e) { /* */ } };
-    cleanup.redraw = () => { drawViewBar(); drawVerses(); focus.redraw(); drawMode(); };
+    cleanup.redraw = () => { drawViewBar(); drawVerses(); focus.redraw(); drawMode(); drawVersesField(); };
     cleanup.resume = () => { resumeAt = 0; whole() ? playWhole() : playFrom(startPos()); };
     return cleanup;
   }
