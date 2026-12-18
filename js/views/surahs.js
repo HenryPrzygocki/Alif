@@ -206,7 +206,7 @@
   }
 
   /* before a surah (or the verses you loop) starts over, or the next surah starts: a moment to breathe */
-  const BREATH_MS = 3000;
+  const BREATH_MS = 2000;
 
   /* The word you tapped: big, with its sound and meaning, and buttons to hear it again */
   function wordFocus(doc) {
@@ -1069,7 +1069,7 @@
             }
           }
           start = ra; pass++;
-          if (prefs().loop === true && end === rb) {
+          if (prefs().loop === true && end === rb && !prefs().gap) {   // with "pause for you to repeat", that pause is the break
             status.textContent = 'Again in a moment';
             await Q.wait(BREATH_MS, tok);
           }
