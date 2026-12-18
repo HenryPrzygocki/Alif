@@ -205,32 +205,8 @@
     setTimeout(stop, 2500);
   }
 
-  /* keep the word being recited on screen: a long verse (or a Join of several) runs past the bottom,
-     under the player or the sticky buttons, so scroll when the next word would be hidden */
-  let followAt = 0;
-  function follow(el) {
-    const b = el.getBoundingClientRect();
-    if (!b.height) return;
-    const bar = document.querySelector('.qplayer, .laction');
-    const screenBottom = window.innerHeight - (window.innerWidth <= 760 ? 66 : 0);   // phones: the tab bar
-    const bottom = Math.min(screenBottom, bar ? bar.getBoundingClientRect().top : screenBottom) - 12;
-    if (b.top >= 64 && b.bottom <= bottom) return;
-    if (Date.now() - followAt < 600) return;   // not on every word while one is already scrolling
-    followAt = Date.now();
-    const target = window.scrollY + b.top - Math.max(80, (bottom - b.height) * 0.35);
-    window.scrollTo({ top: Math.max(0, target), behavior: 'smooth' });
-  }
-
-  /* light up the word being recited; p (0–1) sweeps through it, like karaoke */
-  function highlightWord(container, v, w, p = 0) {
-    const line = container.querySelector(`[data-verse="${v}"] .qline`);
-    const el = w >= 0 && line ? line.querySelector(`.qw[data-i="${w}"]`) : null;
-    container.querySelectorAll('.qw.now').forEach(x => { if (x !== el) x.classList.remove('now'); });
-    if (!el) return;
-    if (!el.classList.contains('now')) follow(el);
-    el.classList.add('now');
-    el.style.setProperty('--p', p.toFixed(3));
-  }
+  /* before a surah (or the verses you loop) starts over, or the next surah starts: a moment to breathe */
+  const BREATH_MS = 3000;
 
   /* The word you tapped: big, with its sound and meaning, and buttons to hear it again */
   function wordFocus(doc) {
@@ -896,12 +872,7 @@
 
     const list = h('div', { class: 'qverses' });
     const status = h('span', { class: 'small muted', 'aria-live': 'polite' });
-    const followNote = h('span', { class: 'follow-note' });
     const focus = wordFocus(doc);
-    function drawFollow() {
-      const f = Q.audio.following(n, prefs().reciter);
-      followNote.textContent = f === 'word' ? 'Following each word as it is recited' : f === 'verse' ? 'Following the words approximately' : '';
-    }
     /* reciters with whole-surah recordings only: play the surah from start to end, with pause and resume */
     const whole = () => Q.RECITER[prefs().reciter] && Q.RECITER[prefs().reciter].chapter ? Q.RECITER[prefs().reciter] : null;
     let resumeAt = (readState[n] && readState[n].resumeAt) || 0;
@@ -915,11 +886,17 @@
       const tok = run;
       drawButton();
       const tick = setInterval(() => { const q = Q.audio.position(); if (q.d && run === tok) status.textContent = `${clock(q.t)} / ${clock(q.d)}`; }, 400);
+      let breath = false;
       try {
-        do { await Q.audio.surah(n, prefs().reciter, resumeAt); resumeAt = 0; } while (prefs().loop === true && !tok.stopped);
+        for (;;) {
+          await Q.audio.surah(n, prefs().reciter, resumeAt); resumeAt = 0;
+          if (tok.stopped || (prefs().loop !== true && !nextSurahOf())) break;
+          breath = true; await Q.wait(BREATH_MS, tok); breath = false;
+          if (prefs().loop !== true) break;
+        }
         if (!tok.stopped) setTimeout(nextSurah, 0);
       } catch (e) {
-        if (isStop(e)) resumeAt = Q.audio.position().t; else audioProblem(e);
+        if (isStop(e)) resumeAt = breath ? 0 : Q.audio.position().t; else audioProblem(e);
       } finally {
         clearInterval(tick);
         if (run === tok) { run = null; setRun(null); }
@@ -928,7 +905,7 @@
     }
 
     /* the mushaf: plain Arabic flowing like a printed page, each verse ending in its numbered marker.
-       Words are still separate spans, so the one being recited lights up as it plays. */
+       Words are still separate spans, so a tapped word opens with its sound and meaning. */
     function drawMushaf() {
       const page = h('div', { class: 'mushaf' });
       page.append(h('div', { class: 'mushaf-title', lang: 'ar', dir: 'rtl' }, h('span', null, 'سُورَةُ ' + doc.ar)));
@@ -1049,7 +1026,6 @@
       setRun(run);
       const tok = run;
       drawButton();
-      Q.audio.prepare(n, prefs().reciter).then(() => { if (run === tok) drawFollow(); });
       // the meaning after each verse, or a pause for you: each verse on its own, not one recording straight through
       const together = () => !prefs().gap && !hearMeaning();
       if (together()) await Q.audio.prepareFlow(n, prefs().reciter);
@@ -1061,9 +1037,8 @@
             pos = v;
             if (v === 1 && n !== 1 && n !== 9 && prefs().basmala && (pass === 0 || end === count)) {   // looping a few verses: the Bismillah once
               mark(0, true);
-              const onB = (w, p) => highlightWord(list, 0, w, p);
-              const fromRecording = together() && await Q.audio.intro(n, prefs().reciter, onB, { flow: true });
-              if (!fromRecording) await Q.audio.basmala(prefs().reciter, onB, { flow: together(), continuous: together(), next: [n, 1] });
+              const fromRecording = together() && await Q.audio.intro(n, prefs().reciter, null, { flow: true });
+              if (!fromRecording) await Q.audio.basmala(prefs().reciter, null, { flow: together(), continuous: together(), next: [n, 1] });
               if (tok.stopped) return;
             }
             for (let r = 0; r < prefs().repeat; r++) {
@@ -1072,12 +1047,11 @@
               const lastOne = r === prefs().repeat - 1;
               const nextV = !lastOne ? v : v < end ? v + 1 : (prefs().loop === true && end === rb ? ra : 0);
               const meaningNext = lastOne && hearMeaning();
-              const flow = together() && !!nextV;
-              const playing = Q.audio.verse(n, v, prefs().reciter, (w, p) => highlightWord(list, v, w, p), { flow, continuous: together(), next: nextV && !meaningNext ? [n, nextV] : null });
+              // the end of a pass stops, for the breath before the next one
+              const flow = together() && !!nextV && !(lastOne && v === end);
+              const playing = Q.audio.verse(n, v, prefs().reciter, null, { flow, continuous: together(), next: nextV && !meaningNext ? [n, nextV] : null });
               if (meaningNext) Q.audio.loadMeaning(n, v, meaningNext);
-              setTimeout(drawFollow, 50);
               await playing;
-              drawFollow();
               if (tok.stopped) return;
               if (prefs().gap) {
                 const ms = Math.round(Q.audio.lastDuration() * 1000 / prefs().speed * 1.1 + 700);
@@ -1095,8 +1069,13 @@
             }
           }
           start = ra; pass++;
+          if (prefs().loop === true && end === rb) {
+            status.textContent = 'Again in a moment';
+            await Q.wait(BREATH_MS, tok);
+          }
         } while (prefs().loop === true && end === rb && !tok.stopped);
         finished = end === count;
+        if (finished && !tok.stopped && nextSurahOf()) { status.textContent = 'Next surah in a moment'; await Q.wait(BREATH_MS, tok); }
         if (finished) { pos = 1; mark(1, false); }
         else if (!tok.stopped && end === rb && rb < count) { pos = ra; mark(ra, false); }   // the learned verses played: back to their start
       } catch (e) { audioProblem(e); }
@@ -1105,11 +1084,14 @@
     }
     /* "When it ends: next surah": carry on into the next one, playing */
     /* or "my surahs": the next one you have memorized, round to the first again */
-    function nextSurah() {
+    function nextSurahOf() {
       const loop = prefs().loop;
-      let to = 0;
-      if (loop === 'next' && n < 114) to = n + 1;
-      if (loop === 'mine') { const mine = mySurahs(); to = mine.find(m => m > n) || mine[0] || 0; }
+      if (loop === 'next' && n < 114) return n + 1;
+      if (loop === 'mine') { const mine = mySurahs(); return mine.find(m => m > n) || mine[0] || 0; }
+      return 0;
+    }
+    function nextSurah() {
+      const to = nextSurahOf();
       if (!to) return;
       Q.autoPlay = to;
       store().qSetLast({ n: to, tab: 'listen' });
@@ -1119,7 +1101,6 @@
       if (run) { run.cancel(); run = null; setRun(null); }
       focus.stop();
       if (turnEl) { turnEl.remove(); turnEl = null; }
-      highlightWord(list, 0, -1);
       drawButton();
     }
     function drawButton() {
@@ -1176,9 +1157,8 @@
         wholeNote.replaceChildren(
           h('b', null, r.label + ': '), 'whole surahs',
           ...(r.riwaya ? [', in the ', h('b', null, r.riwaya), ' reading, so some words differ from the Ḥafṣ text shown'] : []),
-          `. The words don’t light up; Memorize uses ${v.label}.`);
+          `. Memorize uses ${v.label}.`);
         status.textContent = resumeAt ? `Paused at ${clock(resumeAt)}` : 'Whole surah';
-        followNote.textContent = '';
       } else { resumeAt = 0; mark(pos, false); }
       drawButton();
     }
@@ -1188,7 +1168,7 @@
       focus.el,
       vcard,
       wholeNote,
-      h('div', { class: 'row' }, prevBtn, playBtn, nextBtn, status, followNote, optsBtn),
+      h('div', { class: 'row' }, prevBtn, playBtn, nextBtn, status, optsBtn),
       h('div', { class: 'row qplayer-opts', hidden: !optsOpen },
         count > 1 ? versesField : null,
         opt('Each verse', 'repeat', [[1, '1×'], [2, '2×'], [3, '3×'], [5, '5×']]),
@@ -1432,7 +1412,7 @@
           for (let v = from; v <= to; v++) {
             const pause = opts.gap && !kids;
             const nextV = v < to ? v + 1 : rep < (opts.times || 1) - 1 ? from : 0;
-            await Q.audio.verse(n, v, prefs().reciter, (w, p) => highlightWord(stage, v, w, p), opts.part ? { part: opts.part } : { flow: !pause && !!nextV && nextV === v + 1, next: nextV ? [n, nextV] : null });
+            await Q.audio.verse(n, v, prefs().reciter, null, opts.part ? { part: opts.part } : { flow: !pause && !!nextV && nextV === v + 1, next: nextV ? [n, nextV] : null });
             if (tok.stopped) return;
             if (pause) {
               const ms = Math.round(Q.audio.lastDuration() * 1000 / prefs().speed * 1.15 + 700);
@@ -1450,7 +1430,7 @@
         }
         if (opts.onDone) opts.onDone();
       } catch (e) { audioProblem(e); if (!isStop(e) && opts.onDone) opts.onDone(); }
-      finally { if (run === tok) { run = null; setRun(null); if (ms) try { ms.playbackState = 'paused'; ms.setActionHandler('pause', null); } catch (e) { /* */ } } highlightWord(stage, 0, -1); const t = turnCue(); if (t) t.hidden = true; }
+      finally { if (run === tok) { run = null; setRun(null); if (ms) try { ms.playbackState = 'paused'; ms.setActionHandler('pause', null); } catch (e) { /* */ } } const t = turnCue(); if (t) t.hidden = true; }
     }
 
     function reciterNote() {
@@ -1624,7 +1604,7 @@
 
     function recorderBlock(v) {
       if (!rec) return null;
-      return rec.block(() => Q.audio.verse(n, v, prefs().reciter, (w, p) => highlightWord(stage, v, w, p)), { text: `${doc.name} ${n}:${v}, my recitation`, file: `${Q.slug(doc.name)}-${n}-${v}` }, stopRun);
+      return rec.block(() => Q.audio.verse(n, v, prefs().reciter), { text: `${doc.name} ${n}:${v}, my recitation`, file: `${Q.slug(doc.name)}-${n}-${v}` }, stopRun);
     }
 
     function onKey(e) {
@@ -2052,7 +2032,7 @@
       draw().then(() => {
         stopRun(); run = makeRun(); setRun(run); setLocalRun(run);
         const tok = run;
-        Q.audio.verse(n, v, prefs().reciter, (w, p) => highlightWord(body, v, w, p)).catch(audioProblem).finally(() => { if (run === tok) { run = null; setRun(null); setLocalRun(null); } });
+        Q.audio.verse(n, v, prefs().reciter).catch(audioProblem).finally(() => { if (run === tok) { run = null; setRun(null); setLocalRun(null); } });
       });
     }
     function finish() {
