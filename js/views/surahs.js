@@ -1037,6 +1037,11 @@
       if (together()) await Q.audio.prepareFlow(n, prefs().reciter);
       if (tok.stopped) return;
       let finished = false;
+      // the breath before starting again: your place is already where it starts again, so a pause now resumes there
+      const breathe = async (at, say) => {
+        pos = at; mark(at, false); status.textContent = say;
+        try { await Q.wait(BREATH_MS, tok); } finally { if (tok.stopped) mark(at, false); }
+      };
       try {
         do {
           for (let v = start; v <= end; v++) {
@@ -1076,12 +1081,11 @@
           }
           start = ra; pass++;
           if (again() && !prefs().gap) {   // with "pause for you to repeat", that pause is the break
-            status.textContent = 'Again in a moment';
-            await Q.wait(BREATH_MS, tok);
+            await breathe(ra, 'Again in a moment');
           }
         } while (again() && !tok.stopped);
         finished = end === count && !once;
-        if (finished && !tok.stopped && nextSurahOf()) { status.textContent = 'Next surah in a moment'; await Q.wait(BREATH_MS, tok); }
+        if (finished && !tok.stopped && nextSurahOf()) await breathe(1, 'Next surah in a moment');
         if (finished) { pos = 1; mark(1, false); }
         else if (!tok.stopped && !once && end === rb && rb < count) { pos = ra; mark(ra, false); }   // the learned verses played: back to their start
       } catch (e) { audioProblem(e); }
