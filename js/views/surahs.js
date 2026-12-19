@@ -617,7 +617,9 @@
       function wordRe(q) {
         const t = q.trim().toLowerCase().replace(/[^a-z' -]/g, '').replace(/\s+/g, '\\s+'), last = t.slice(-1);
         const stem = last === 'e' ? t.slice(0, -1) + 'e?' : t + (/[bdgklmnprt]/.test(last) ? last + '?' : '');   // believ(e)ing, sin(n)ers
-        return new RegExp(`\\b${stem}(s|es|d|ed|r|rs|er|ers|ing|ings|ness|n|en|ful|ly)?\\b`, 'i');
+        // after a vowel only: (believ)ed, freed, believer(s), seen, known; "ly" on a longer word (kindly, not early from ear)
+        const ends = ['s', 'es', 'ed', 'er', 'ers', 'ing', 'ings', 'ness', 'en', 'ful'].concat(/[aeiouwy]$/.test(t) ? ['d', 'r', 'rs', 'n'] : [], t.length > 3 ? ['ly'] : []);
+        return new RegExp(`\\b${stem}(${ends.join('|')})?\\b`, 'i');
       }
       function verseSearch(rows, q, named) {
         clearTimeout(vsTimer); const my = ++vsAsked;

@@ -142,6 +142,18 @@ function check(name, problems) {
     (sim['59:1'] || [])[0] !== '61:1' && '59:1 does not start with 61:1', (sim['95:6'] || [])[0] !== '84:25' && '95:6 does not start with 84:25',
     !(sim['18:2'] || []).includes('17:9') && '18:2 lacks 17:9', !(sim['36:10'] || []).includes('2:6') && '36:10 lacks 2:6', sim['112:1'] && '112:1 has some'].filter(Boolean));
 
+  // the verse search keeps the verses with the word itself or a common ending, not a longer word that starts with it
+  // (js/views/surahs.js wordRe, read from the page's code: "war" not "warn", "kin" not "kind", "ear" not "earn" or "early")
+  const sv = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'views', 'surahs.js'), 'utf8'), wi = sv.indexOf('function wordRe(q) {');
+  const wordRe = wi < 0 ? null : new Function(sv.slice(wi, sv.indexOf('\n      }\n', wi) + 8) + '; return wordRe;')();
+  const finds = { war: ['war', 'wars', 'warred', 'warring'], kin: ['kin'], ear: ['ear', 'ears'], pray: ['prayer', 'prayed', 'prays', 'praying', 'prayers'],
+    believe: ['believe', 'believed', 'believer', 'believers', 'believing'], forgive: ['forgiveness', 'forgiven', 'forgiving', 'forgiver'],
+    know: ['known', 'knowing', 'knows'], see: ['seen', 'sees'], sin: ['sins', 'sinners', 'sinful'], kind: ['kindly', 'kinds'], ant: ['ants'] };
+  const misses = { war: ['warn', 'warned', 'ward'], kin: ['kind', 'kindred', 'king'], ear: ['earn', 'early', 'earth'], pray: ['spray'], ant: ['servant', 'anti'], sin: ['since', 'sing'] };
+  check('verse search: the word and its endings, not a longer word ("war" not "warn", "kin" not "kind", "ear" not "early")', !wordRe ? ['wordRe not found in js/views/surahs.js'] : [
+    ...Object.entries(finds).flatMap(([q, ws]) => ws.filter(w => !wordRe(q).test(`and the ${w} was`)).map(w => `${q} misses "${w}"`)),
+    ...Object.entries(misses).flatMap(([q, ws]) => ws.filter(w => wordRe(q).test(`and the ${w} was`)).map(w => `${q} finds "${w}"`))]);
+
   console.log(failed ? `${failed} check${failed > 1 ? 's' : ''} failed` : 'all checks passed');
   process.exit(failed ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
