@@ -872,7 +872,9 @@
     // or until the verses or the choices change
     let passes = 0, passKey = '';
     const countFor = key => { if (key !== passKey) { passKey = key; passes = 0; } };
-    const roundNote = () => !round ? '' : times() ? ` · time ${round} of ${times()}` : round > 1 ? ` · time ${round}` : '';
+    // "Build up" (verse 1, then 1–2, then 1–3…): the step playing (" · 1–3"), and where a pause left it, so Play goes on from it
+    let step = '', built = null;
+    const roundNote = () => step + (!round ? '' : times() ? ` · time ${round} of ${times()}` : round > 1 ? ` · time ${round}` : '');
     const layout = () => (prefs().layout === 'mushaf' ? 'mushaf' : 'words');
     // "Continue reading" opens a surah at the verse where you stopped
     const at = Q.readAt && Q.readAt.n === n ? Q.readAt : null;
@@ -898,7 +900,7 @@
     const whole = () => Q.RECITER[prefs().reciter] && Q.RECITER[prefs().reciter].chapter ? Q.RECITER[prefs().reciter] : null;
     let resumeAt = (readState[n] && readState[n].resumeAt) || 0;
     const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
-    const playBtn = h('button', { class: 'btn primary', type: 'button', onclick: () => run ? stopRun() : whole() ? playWhole() : playFrom(startPos()) });
+    const playBtn = h('button', { class: 'btn primary', type: 'button', onclick: () => run ? stopRun() : whole() ? playWhole() : playFrom(startPos(), undefined, false, true) });
     // phones: the open options cover half the screen, so fold them away once it plays
     const foldOptions = () => { if (window.innerWidth <= 760 && optsOpen) optsBtn.click(); };
     async function playWhole() {
@@ -1043,7 +1045,7 @@
     const hearMeaning = () => (prefs().hearMeaning === 'en' || prefs().hearMeaning === 'pt' ? prefs().hearMeaning : null);
     /* once: "Just this verse", played once whatever "When it ends" says (on the surah's last verse, or the range's, it
        would otherwise start the surah again or go on to the next one) */
-    async function playFrom(start, end, once = false) {
+    async function playFrom(start, end, once = false, resume = false) {
       let [ra, rb] = range();
       // a verse outside the range you tapped: play on from there, through the surah
       if (end == null && (start < ra || start > rb)) [ra, rb] = [1, count];
@@ -1051,6 +1053,11 @@
       const loops = () => !once && prefs().loop === true && end === rb;
       const again = () => loops() && (!times() || passes < times());
       if (loops()) countFor([ra, rb, prefs().loop, times()].join());
+      // "Build up": each time through grows by a verse from where it starts; paused, Play goes on with the step it was on
+      const building = !once && prefs().build === true && end > start, bkey = [ra, rb, end].join();
+      let resumeUpTo = 0;
+      if (resume && building && built && built.key === bkey && start >= built.first && start <= built.upTo) { start = built.first; resumeUpTo = built.upTo; }
+      built = null;
       let pass = 0;   // passes in this Play: looping a few verses, the Bismillah only before the first
       stopRun();
       foldOptions();
@@ -1071,53 +1078,66 @@
       try {
         do {
           round = loops() ? passes + 1 : 0;
-          for (let v = start; v <= end; v++) {
-            pos = v;
-            if (v === 1 && n !== 1 && n !== 9 && prefs().basmala && (pass === 0 || end === count)) {   // looping a few verses: the Bismillah once
-              mark(0, true);
-              const fromRecording = together() && await Q.audio.intro(n, prefs().reciter, null, { flow: true });
-              if (!fromRecording) await Q.audio.basmala(prefs().reciter, null, { flow: together(), continuous: together(), next: [n, 1] });
-              if (tok.stopped) return;
-            }
-            for (let r = 0; r < prefs().repeat; r++) {
-              mark(v, r === 0);
-              // no pause for you to repeat: the next verse is loaded ahead and follows without a gap
-              const lastOne = r === prefs().repeat - 1;
-              const nextV = !lastOne ? v : v < end ? v + 1 : (again() ? ra : 0);
-              const meaningNext = lastOne && hearMeaning();
-              // straight on only into the next verse: a verse said again, or a pass starting over, stops for a breath first
-              const flow = together() && !!nextV && lastOne && v !== end;
-              const playing = Q.audio.verse(n, v, prefs().reciter, null, { flow, continuous: together(), next: nextV && !meaningNext ? [n, nextV] : null });
-              if (meaningNext) Q.audio.loadMeaning(n, v, meaningNext);
-              await playing;
-              if (tok.stopped) return;
-              if (prefs().gap) {
-                const ms = Math.round(Q.audio.lastDuration() * 1000 / prefs().speed * 1.1 + 700);
-                yourTurn(v, ms);
-                await Q.wait(ms, tok);
-                if (turnEl) { turnEl.remove(); turnEl = null; }
-                if (tok.stopped) return;
-              } else if (!lastOne) await Q.wait(Math.max(0, BREATH_MS - (Q.audio.lastQuiet() || 0)), tok);   // the same verse again: a breath first (the surah's last verse ends in his own quiet)
-              if (meaningNext && navigator.onLine !== false) {
-                // in English, then on to the next verse; no connection or a missing file: skipped quietly
-                status.textContent = `Verse ${v} of ${count} · meaning`;
-                try { await Q.audio.meaning(n, v, { next: nextV ? [n, nextV] : null, reciter: prefs().reciter, lang: meaningNext }); } catch (e) { if (e && e.name === 'NotAllowedError') throw e; }
+          const first = start;
+          for (let upTo = building ? Math.max(first, resumeUpTo) : end, stepNo = 0; upTo <= end; upTo++, stepNo++) {
+            resumeUpTo = 0;
+            if (building) { step = upTo > first ? ` · ${first}–${upTo}` : ` · ${first}`; built = { key: bkey, first, upTo }; }
+            for (let v = first; v <= upTo; v++) {
+              pos = v;
+              // looping a few verses: the Bismillah once; building up: once each time through
+              if (v === 1 && n !== 1 && n !== 9 && prefs().basmala && (pass === 0 || end === count) && stepNo === 0) {
+                mark(0, true);
+                const fromRecording = together() && await Q.audio.intro(n, prefs().reciter, null, { flow: true });
+                if (!fromRecording) await Q.audio.basmala(prefs().reciter, null, { flow: together(), continuous: together(), next: [n, 1] });
                 if (tok.stopped) return;
               }
+              for (let r = 0; r < prefs().repeat; r++) {
+                mark(v, r === 0);
+                // no pause for you to repeat: the next verse is loaded ahead and follows without a gap
+                const lastOne = r === prefs().repeat - 1;
+                const nextV = !lastOne ? v : v < upTo ? v + 1 : upTo < end ? first : (again() ? ra : 0);
+                const meaningNext = lastOne && hearMeaning();
+                // straight on only into the next verse: a verse said again, or a pass starting over, stops for a breath first
+                const flow = together() && !!nextV && lastOne && v !== upTo;
+                const playing = Q.audio.verse(n, v, prefs().reciter, null, { flow, continuous: together(), next: nextV && !meaningNext ? [n, nextV] : null });
+                if (meaningNext) Q.audio.loadMeaning(n, v, meaningNext);
+                await playing;
+                if (tok.stopped) return;
+                if (prefs().gap) {
+                  const ms = Math.round(Q.audio.lastDuration() * 1000 / prefs().speed * 1.1 + 700);
+                  yourTurn(v, ms);
+                  await Q.wait(ms, tok);
+                  if (turnEl) { turnEl.remove(); turnEl = null; }
+                  if (tok.stopped) return;
+                } else if (!lastOne) await Q.wait(Math.max(0, BREATH_MS - (Q.audio.lastQuiet() || 0)), tok);   // the same verse again: a breath first (the surah's last verse ends in his own quiet)
+                if (meaningNext && navigator.onLine !== false) {
+                  // in English, then on to the next verse; no connection or a missing file: skipped quietly
+                  status.textContent = `Verse ${v} of ${count} · meaning`;
+                  try { await Q.audio.meaning(n, v, { next: nextV ? [n, nextV] : null, reciter: prefs().reciter, lang: meaningNext }); } catch (e) { if (e && e.name === 'NotAllowedError') throw e; }
+                  if (tok.stopped) return;
+                }
+              }
+            }
+            if (upTo < end) {   // the next step: a breath first (with "pause for you to repeat", that pause is the break)
+              built = { key: bkey, first, upTo: upTo + 1 };
+              if (!prefs().gap) await breathe(first, `Next: ${first}–${upTo + 1}`);
+              if (tok.stopped) return;
             }
           }
+          built = null;
           start = ra; pass++; if (loops()) passes++;
           if (again() && !prefs().gap) {   // with "pause for you to repeat", that pause is the break
             await breathe(ra, 'Again in a moment');
           }
         } while (again() && !tok.stopped);
+        step = '';
         finished = end === count && !once;
         if (finished && !tok.stopped && nextSurahOf()) await breathe(1, 'Next surah in a moment');
         if (finished) { pos = 1; mark(1, false); }
         else if (!tok.stopped && !once && end === rb && rb < count) { pos = ra; mark(ra, false); }   // the learned verses played: back to their start
         if (!tok.stopped && loops() && times() && passes >= times()) { round = 0; passes = 0; status.textContent = `Done: ${times()} times`; }
       } catch (e) { audioProblem(e); }
-      finally { round = 0; if (run === tok) { run = null; setRun(null); drawButton(); } if (turnEl) { turnEl.remove(); turnEl = null; } }
+      finally { round = 0; step = ''; if (run === tok) { run = null; setRun(null); drawButton(); } if (turnEl) { turnEl.remove(); turnEl = null; } }
       if (finished && !tok.stopped) nextSurah();
     }
     /* "When it ends: next surah": carry on into the next one, playing */
@@ -1160,7 +1180,7 @@
         }
         ms.playbackState = run ? 'playing' : 'paused';
         const set = (k, fn) => { try { ms.setActionHandler(k, fn); } catch (e) { /* not supported here */ } };
-        set('play', () => { if (!run) whole() ? playWhole() : playFrom(startPos()); });
+        set('play', () => { if (!run) whole() ? playWhole() : playFrom(startPos(), undefined, false, true); });
         set('pause', () => { if (run) stopRun(); });
         set('previoustrack', whole() ? null : () => prevBtn.click());
         set('nexttrack', whole() ? null : () => nextBtn.click());
@@ -1177,6 +1197,10 @@
     const timesRow = opt('How many times', 'loopTimes', [[0, 'Always'], [3, '3×'], [5, '5×'], [10, '10×'], [20, '20×']]);
     timesRow.hidden = prefs().loop !== true;
     if (![0, 3, 5, 10, 20].includes(prefs().loopTimes)) timesRow.querySelector('button').setAttribute('aria-pressed', 'true');   // never chosen: Always
+
+    // learning by ear: verse 1, then 1–2, then 1–3…, a verse more each time
+    const buildRow = opt('Build up', 'build', [[false, 'Off'], [true, '1, 1–2, 1–3…']]);
+    if (prefs().build !== true) buildRow.querySelector('button').setAttribute('aria-pressed', 'true');   // never chosen: Off
 
     /* the repeat options fold away (closed by default on phones, where the player covers the verses) */
     let optsOpen = Q.storage.get('huruf.playerOpts', window.innerWidth > 760);
@@ -1215,6 +1239,7 @@
       h('div', { class: 'row qplayer-opts', hidden: !optsOpen },
         count > 1 ? versesField : null,
         opt('Each verse', 'repeat', [[1, '1×'], [2, '2×'], [3, '3×'], [5, '5×']]),
+        buildRow,
         opt('Pause for you to repeat', 'gap', [[false, 'Off'], [true, 'On']]),
         opt('Meaning after each verse', 'hearMeaning', [[false, 'Off'], ...(Q.quran.lang() === 'pt' ? [['pt', 'Português'], ['en', 'English']] : [['en', 'English'], ['pt', 'Português']])]),
         opt('When it ends', 'loop', [[false, 'Stop'], [true, 'Start again'], ['next', 'Next surah'], ...(mySurahs().length > 1 || prefs().loop === 'mine' ? [['mine', 'My surahs']] : [])], v => { timesRow.hidden = v !== true; }),
@@ -1304,7 +1329,7 @@
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const t = e.target;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return; if (Q.keyForControl(e)) return;
-      if (e.key === ' ') { e.preventDefault(); run ? stopRun() : whole() ? playWhole() : playFrom(startPos()); }
+      if (e.key === ' ') { e.preventDefault(); run ? stopRun() : whole() ? playWhole() : playFrom(startPos(), undefined, false, true); }
       else if (whole()) return;
       else if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); pos = Math.min(count, pos + 1); run ? playFrom(pos) : (mark(pos, true), drawButton()); }
       else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); pos = Math.max(1, pos - 1); run ? playFrom(pos) : (mark(pos, true), drawButton()); }
@@ -1316,7 +1341,7 @@
       stopRun(); readState[n] = { pos, resumeAt };
       if (navigator.mediaSession) for (const k of ['play', 'pause', 'previoustrack', 'nexttrack']) try { navigator.mediaSession.setActionHandler(k, null); } catch (e) { /* */ } };
     cleanup.redraw = () => { drawViewBar(); drawVerses(); focus.redraw(); drawMode(); drawVersesField(); };
-    cleanup.resume = () => { resumeAt = 0; whole() ? playWhole() : playFrom(startPos()); };
+    cleanup.resume = () => { resumeAt = 0; whole() ? playWhole() : playFrom(startPos(), undefined, false, true); };
     return cleanup;
   }
 

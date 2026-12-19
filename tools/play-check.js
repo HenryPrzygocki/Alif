@@ -180,6 +180,17 @@ async function playAlone(p, n, v, opts = {}) {
     const tail = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/timings/afasy-tail.json'), 'utf8'))['113'] / 1000;
     const inFile = gap ? gap.ct - (gap.dur - tail) : 0, heard = gap ? gap.wait + inFile / 2 : 0;   // played at speed 2
     report(gap && heard > 1.7 && heard < 2.4 && inFile > 0.9, `113 on repeat at speed 2: ${gap == null ? 'never started again' : `${r2(inFile)} s of his quiet played, ${r2(gap.wait)} s waited: ${r2(heard)} s heard`} between his last word and the start again`, 'should be about 2 s, with a second of his quiet');
+    // "Build up": verse 1, then 1–2, then 1–3, a breath before each step, the Bismillah once
+    await p.evaluate(() => { Q.audio.stop(); const s = Q.store; s.setQPref('build', true); s.setQPref('loop', false); s.setQPref('speed', 2); });
+    await p.evaluate(() => { location.hash = '#surahs'; }); await p.waitForTimeout(300);
+    await p.evaluate(() => { location.hash = '#surah-113'; }); await p.waitForTimeout(1500);
+    await p.evaluate(() => { window.__said = []; window.__iv = setInterval(() => { const t = (document.querySelector('.qplayer .small.muted') || {}).textContent; if (t !== window.__said[window.__said.length - 1]) window.__said.push(t); }, 20); });
+    await p.locator('.qplayer button.btn.primary').first().click();
+    await p.waitForFunction(() => window.__said.includes('Verse 3 of 5 · 1–3'), null, { timeout: 45000 }).catch(() => {});
+    const built = await p.evaluate(() => { clearInterval(window.__iv); Q.audio.stop(); return window.__said.filter(x => /·|Next/.test(x)); });
+    const want = ['Bismillah · 1', 'Verse 1 of 5 · 1', 'Next: 1–2', 'Verse 1 of 5 · 1–2', 'Verse 2 of 5 · 1–2', 'Next: 1–3', 'Verse 1 of 5 · 1–3', 'Verse 2 of 5 · 1–3', 'Verse 3 of 5 · 1–3'];
+    report(want.every((x, i) => built[i] === x), `113 built up: ${built.slice(0, 9).join(' → ')}`, 'should be 1, then 1–2, then 1–3, the Bismillah once');
+    await p.evaluate(() => { const s = Q.store; s.setQPref('build', false); s.setQPref('loop', true); });
     // a stretch that stops before the surah's end (what you have learned so far): the same, though its last verse is cut
     // from the middle of the recording and ends in only his short breath (113:3's voice ends at 11.91 s, the cut at 12.14 s)
     await p.evaluate(() => { Q.audio.stop(); Q.store.setQPref('speed', 1); });
