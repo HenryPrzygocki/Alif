@@ -156,8 +156,9 @@ async function playAlone(p, n, v, opts = {}) {
     await ctx.close();
   }
 
-  // 6. the owner's last asks of the player: a breath of about a second before a surah on repeat starts again ("still too
-  // long" at 2 s), and ʿAfāsī's verse played whole from its own file, the surah's last verse too ("just revert")
+  // 6. the owner's last asks of the player: a short breath before a surah on repeat starts again ("still too long" at 2 s
+  // waited after his recording's own quiet): about 2 s of quiet heard in all, his file's quiet counted (data/timings/
+  // afasy-tail.json) and never more than a second of it played, and ʿAfāsī's verse played whole from its own file ("just revert")
   console.log('A surah on repeat, a verse alone');
   {
     const ctx = await phone(), p = await ctx.newPage();
@@ -166,17 +167,19 @@ async function playAlone(p, n, v, opts = {}) {
     await p.evaluate(() => { location.hash = '#surahs'; }); await p.waitForTimeout(300);
     await p.evaluate(() => { location.hash = '#surah-113'; }); await p.waitForTimeout(1500);
     await p.evaluate(() => {
-      window.__gap = null; let stopAt = 0;
+      window.__gap = null; let stopAt = 0, ct = 0, dur = 0;
       const iv = setInterval(() => {
         const a = Q.audio.el, say = (document.querySelector('.qplayer .small.muted') || {}).textContent || '';
-        if (!stopAt && a.paused && say === 'Again in a moment') stopAt = performance.now();
-        else if (stopAt && !a.paused) { window.__gap = (performance.now() - stopAt) / 1000; clearInterval(iv); }
+        if (!stopAt && a.paused && say === 'Again in a moment') { stopAt = performance.now(); ct = a.currentTime; dur = a.duration; }
+        else if (stopAt && !a.paused) { window.__gap = { wait: (performance.now() - stopAt) / 1000, ct, dur }; clearInterval(iv); }
       }, 20);
     });
     await p.locator('.qplayer button.btn.primary').first().click();
     await p.waitForFunction(() => window.__gap !== null, null, { timeout: 45000 }).catch(() => {});
     const gap = await p.evaluate(() => window.__gap);
-    report(gap > 0.8 && gap < 1.4, `113 on repeat: ${gap == null ? 'never started again' : r2(gap) + ' s'} between its last verse and the start again`, 'should be about 1 s');
+    const tail = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/timings/afasy-tail.json'), 'utf8'))['113'] / 1000;
+    const inFile = gap ? gap.ct - (gap.dur - tail) : 0, heard = gap ? gap.wait + inFile / 2 : 0;   // played at speed 2
+    report(gap && heard > 1.7 && heard < 2.4 && inFile > 0.9, `113 on repeat at speed 2: ${gap == null ? 'never started again' : `${r2(inFile)} s of his quiet played, ${r2(gap.wait)} s waited: ${r2(heard)} s heard`} between his last word and the start again`, 'should be about 2 s, with a second of his quiet');
     // "How many times: 3×" (here 2×): counted on the player, and it stops after the last time, back at verse 1
     await p.evaluate(() => { Q.audio.stop(); Q.store.setQPref('loopTimes', 2); });
     await p.evaluate(() => { location.hash = '#surahs'; }); await p.waitForTimeout(300);

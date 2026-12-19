@@ -29,7 +29,7 @@
     { id: 'muaiqly', group: 'teacher', label: 'Māhir al-Muʿayqlī', sub: 'imam of the Grand Mosque, Makkah · easy to follow, good to copy', everyayah: 'MaherAlMuaiqly128kbps' },
     { id: 'dukhain', group: 'teacher', label: 'Haytham ad-Dukhayn', sub: 'easy to follow, good to copy', mq: [273, 'haitham-dukhain/r1'], snapped: true },
     { id: 'badr-turki', group: 'teacher', label: 'Badr at-Turkī', sub: 'easy to follow, deep voice · whole surahs', verse: 'muaiqly', chapter: ['https://cdn.mp3quran.net/audio/badr-turki/r1/{n}.mp3', 'https://download.quranicaudio.com/quran/badr_al_turki/mp3/{n}.mp3'] },
-    { id: 'afasy', group: 'teacher', label: 'Mishārī al-ʿAfāsī', sub: 'easy to follow, good to copy', everyayah: 'Alafasy_128kbps', qcom: 7, mq: [123, 'mishary-alafasy/r1'], qdcChapter: true },
+    { id: 'afasy', group: 'teacher', label: 'Mishārī al-ʿAfāsī', sub: 'easy to follow, good to copy', everyayah: 'Alafasy_128kbps', qcom: 7, mq: [123, 'mishary-alafasy/r1'], qdcChapter: true, tail: true },
     { id: 'luhaidan', group: 'teacher', label: 'Muḥammad al-Luḥaydān', sub: 'a style of his own, harder to copy · whole surahs', verse: 'muaiqly', chapter: ['https://cdn.mp3quran.net/audio/muhammad-luhaidan/r1/{n}.mp3', 'https://download.quranicaudio.com/quran/muhammad_alhaidan/{n}.mp3'] },
     { id: 'baleela', group: 'teacher', label: 'Bandar Balīlah', sub: 'imam of the Grand Mosque, Makkah · a style of his own', mq: [217, 'bandar-baleela/r1'], snapped: true },
     { id: 'abkar', group: 'teacher', label: 'Idrīs Abkar', sub: 'murattal', mq: [12, 'idrees-abkar/r1'], snapped: true },
@@ -232,6 +232,9 @@
      A single recording has none: Quran.com's (with word timings) or mp3quran.net's (verse timings).
      → { url, intro: [start, end] | null, v: { 1: { start, end, seg } } } in seconds, or null */
   const chapMem = {}, chapWait = {};
+  /* the quiet at the end of each whole-surah recording (data/timings/<reciter>-tail.json, { surah: ms }); none if it can't be had */
+  const tailMem = {};
+  const tailOf = rid => tailMem[rid] || (tailMem[rid] = fetch(Q.asset(`data/timings/${rid}-tail.json`)).then(r => r.ok ? r.json() : {}).catch(() => (delete tailMem[rid], {})));
   function chapterTimings(n, reciter) {
     const r = Q.RECITER[reciter];
     if (!r || (!r.qdcChapter && !r.mq)) return Promise.resolve(null);
@@ -328,6 +331,7 @@
   let current = null;
   let rate = 1;
   let lastClip = 0;
+  let lastQuiet = null;   // ms of quiet heard at the end of what just played, when known (the end of a whole-surah recording)
   let holdTimer = 0;
 
   function finish(ok) {
@@ -337,6 +341,7 @@
     cancelAnimationFrame(c.raf);
     const heard = Math.max(0, (c.end != null ? Math.min(audio.currentTime, c.end) : audio.currentTime) - (c.start || 0));
     if (ok) lastClip = heard;
+    lastQuiet = ok && c.quiet != null ? c.quiet / (rate || 1) : null;   // at speed 2 it passes in half the time
     practised(heard * 1000 / (rate || 1));
     if (c.onWord) c.onWord(-1, 0);
     ok ? c.resolve() : c.reject(new Error('stopped'));
@@ -402,6 +407,8 @@
     clearTimeout(ticker); ticker = 0;
     const c = current;
     if (!c || watchFrozen(c)) return;
+    // a recording that runs on in silence: stop a second into it (its length is known once it loads)
+    if (c.cut && isFinite(audio.duration) && audio.duration > 0) { c.end = Math.min(c.end != null ? c.end : Infinity, audio.duration - c.cut); c.cut = 0; }
     let wait = 1000;
     if (c.end != null && !audio.paused) {
       const left = (c.end - audio.currentTime) * 1000 / (audio.playbackRate || 1);
@@ -508,7 +515,7 @@
     // carry straight on: this verse is the next stretch of the recording that is already playing
     if (!current && first && first.start != null && !audio.paused && sameSrc(audio, first.src) && Math.abs(audio.currentTime - first.start) < 0.4) {
       return new Promise((resolve, reject) => {
-        current = Object.assign(newCurrent(resolve, reject, onWord, opts), { start: first.start, end: first.end != null ? first.end : null, seg: first.seg || null, est: first.est || null });
+        current = Object.assign(newCurrent(resolve, reject, onWord, opts), { start: first.start, end: first.end != null ? first.end : null, seg: first.seg || null, est: first.est || null, quiet: first.quiet, cut: first.cut || 0 });
         watch(current);
       });
     }
@@ -545,7 +552,7 @@
         stall = setTimeout(fail, document.hidden ? 3 * STALL_MS : STALL_MS);   // the screen locked: the network can be slower to wake
         loading(true);
         const clip = clips[i++];
-        Object.assign(mine, { start: clip.start || 0, end: clip.end != null ? clip.end : null, seg: clip.seg || null, est: clip.est || null, movedAt: Date.now(), lastCT: -1, nudged: false });
+        Object.assign(mine, { start: clip.start || 0, end: clip.end != null ? clip.end : null, seg: clip.seg || null, est: clip.est || null, quiet: clip.quiet, cut: clip.cut || 0, movedAt: Date.now(), lastCT: -1, nudged: false });
         els.forEach(a => { a.onerror = null; });
         // the next verse was loaded ahead on the other element: switch to it
         let swapped = false;
@@ -761,6 +768,7 @@
     // and the files the surah page needs that this browser may not have fetched yet (kept from Learn, page never opened)
     if (navigator.serviceWorker && navigator.serviceWorker.ready) navigator.serviceWorker.ready.then(reg => {
       const files = ['fonts/uthmanic-hafs.woff2', 'fonts/translit-marks-500.woff2', 'fonts/translit-marks-600.woff2', Q.asset('data/similar.json'), Q.asset(`data/quran/${n}.json`), Q.asset('audio/silence.mp3')]
+        .concat(Q.RECITER[reciterId] && Q.RECITER[reciterId].tail ? [Q.asset(`data/timings/${reciterId}-tail.json`)] : [])
         .concat(Q.quran.lang() === 'pt' ? [Q.asset(`data/quran/pt/${n}.json`)] : []);
       if (reg.active) reg.active.postMessage({ cache: files.map(u => new URL(u, location.href).href) });
     }).catch(() => {});
@@ -967,7 +975,14 @@
         const ch = await chapterTimings(n, rid);
         if (ch && ch.v[v]) {
           const est = docs[n] && docs[n].verses[v - 1] ? wordWeights(docs[n].verses[v - 1].words) : null;
-          clips.unshift({ src: ch.url, start: ch.v[v].start, end: ch.v[v].end, seg: ch.v[v].seg, est });
+          const clip = { src: ch.url, start: ch.v[v].start, end: ch.v[v].end, seg: ch.v[v].seg, est };
+          // the surah's last verse runs to the end of the recording, and some end in seconds of quiet (ʿAfāsī's: 0.4 to 6 s,
+          // measured by tools/afasy_tail.py): a second of it is kept, and what was heard is told, for the breath after it
+          if (Q.RECITER[rid] && Q.RECITER[rid].tail && v === Math.max(...Object.keys(ch.v).map(Number))) {
+            const q = (await tailOf(rid))[n];
+            if (q > 0) { clip.quiet = Math.min(q, 1000); clip.cut = Math.max(0, q - 1000) / 1000; }
+          }
+          clips.unshift(clip);
           whole = true;
         }
       }
@@ -1079,6 +1094,8 @@
     },
     position() { return { t: audio.currentTime || 0, d: isFinite(audio.duration) ? audio.duration : 0 }; },
     lastDuration() { return lastClip || (isFinite(audio.duration) ? audio.duration : 0); },
+    /* the quiet (ms) heard at the end of what just played, or null if not known */
+    lastQuiet() { return lastQuiet; },
     /* while verses play one after another (a surah on repeat, Memorize's rounds): a silent recording runs underneath
        on a loop. With the screen locked, a phone keeps a page alive while it plays sound; between two short verse
        files, and in the pauses for you to repeat, nothing played, so the page could be put to sleep (or its timers

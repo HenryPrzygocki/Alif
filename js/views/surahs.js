@@ -210,6 +210,9 @@
 
   /* before a verse said again, a surah (or the verses you loop) starting over, or the next surah: a moment to breathe */
   const BREATH_MS = 1000;
+  /* at the end of a surah, before it starts again or the next one does: about two seconds of quiet in all, counting the
+     quiet his recording ends in where it is known (a recording that isn't measured is taken to end in about a second) */
+  const endBreath = () => { const q = Q.audio.lastQuiet(); return Math.max(0, 2000 - (q != null ? q : 1000)); };
 
   /* The word you tapped: big, with its sound and meaning, and buttons to hear it again */
   function wordFocus(doc) {
@@ -913,7 +916,7 @@
           if (prefs().loop === true) passes++;
           if (prefs().loop === true && times() && passes >= times()) { round = 0; passes = 0; clearInterval(tick); status.textContent = `Done: ${times()} times`; break; }
           if (tok.stopped || (prefs().loop !== true && !nextSurahOf())) break;
-          breath = true; await Q.wait(BREATH_MS, tok); breath = false;
+          breath = true; await Q.wait(endBreath(), tok); breath = false;
           if (prefs().loop !== true) break;
         }
         if (!tok.stopped) setTimeout(nextSurah, 0);
@@ -1062,7 +1065,7 @@
       // the breath before starting again: your place is already where it starts again, so a pause now resumes there
       const breathe = async (at, say) => {
         pos = at; mark(at, false); status.textContent = say;
-        try { await Q.wait(BREATH_MS, tok); } finally { if (tok.stopped) mark(at, false); }
+        try { await Q.wait(endBreath(), tok); } finally { if (tok.stopped) mark(at, false); }
       };
       try {
         do {
@@ -1093,7 +1096,7 @@
                 await Q.wait(ms, tok);
                 if (turnEl) { turnEl.remove(); turnEl = null; }
                 if (tok.stopped) return;
-              } else if (!lastOne) await Q.wait(BREATH_MS, tok);   // the same verse again: a breath first
+              } else if (!lastOne) await Q.wait(Math.max(0, BREATH_MS - (Q.audio.lastQuiet() || 0)), tok);   // the same verse again: a breath first (the surah's last verse ends in his own quiet)
               if (meaningNext && navigator.onLine !== false) {
                 // in English, then on to the next verse; no connection or a missing file: skipped quietly
                 status.textContent = `Verse ${v} of ${count} · meaning`;
