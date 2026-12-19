@@ -855,6 +855,10 @@
     let pos = 1;
     let run = null;
     let turnEl = null;
+    /* "When it ends: Start again": the time through (1, 2, …) while it loops, 0 otherwise; "How many times" stops it */
+    let round = 0;
+    const times = () => prefs().loopTimes | 0;
+    const roundNote = () => !round ? '' : times() ? ` · time ${round} of ${times()}` : round > 1 ? ` · time ${round}` : '';
     const layout = () => (prefs().layout === 'mushaf' ? 'mushaf' : 'words');
     // "Continue reading" opens a surah at the verse where you stopped
     const at = Q.readAt && Q.readAt.n === n ? Q.readAt : null;
@@ -888,11 +892,13 @@
       run = makeRun(); setRun(run);
       const tok = run;
       drawButton();
-      const tick = setInterval(() => { const q = Q.audio.position(); if (q.d && run === tok) status.textContent = `${clock(q.t)} / ${clock(q.d)}`; }, 400);
-      let breath = false;
+      const tick = setInterval(() => { const q = Q.audio.position(); if (q.d && run === tok) status.textContent = `${clock(q.t)} / ${clock(q.d)}` + roundNote(); }, 400);
+      let breath = false, pass = 0;
       try {
         for (;;) {
-          await Q.audio.surah(n, prefs().reciter, resumeAt); resumeAt = 0;
+          round = prefs().loop === true ? pass + 1 : 0;
+          await Q.audio.surah(n, prefs().reciter, resumeAt); resumeAt = 0; pass++;
+          if (prefs().loop === true && times() && pass >= times()) { round = 0; clearInterval(tick); status.textContent = `Done: ${times()} times`; break; }
           if (tok.stopped || (prefs().loop !== true && !nextSurahOf())) break;
           breath = true; await Q.wait(BREATH_MS, tok); breath = false;
           if (prefs().loop !== true) break;
@@ -901,7 +907,7 @@
       } catch (e) {
         if (isStop(e)) resumeAt = breath ? 0 : Q.audio.position().t; else audioProblem(e);
       } finally {
-        clearInterval(tick);
+        clearInterval(tick); round = 0;
         if (run === tok) { run = null; setRun(null); }
         drawButton();
       }
@@ -998,8 +1004,9 @@
       list.querySelectorAll('.qverse.current').forEach(x => x.classList.remove('current'));
       const el = list.querySelector(`[data-verse="${v}"]`);
       if (el) { el.classList.add('current'); if (scroll) showVerse(el, true); }
-      if (run && v > 0) { lockScreen(); store().qSetRead(n, v, pageOf(doc, v)); }   // the verse being recited is where you are, screen on or off
-      status.textContent = v ? `Verse ${v} of ${count}` : 'Bismillah';
+      if (run) lockScreen();
+      if (run && v > 0) store().qSetRead(n, v, pageOf(doc, v));   // the verse being recited is where you are, screen on or off
+      status.textContent = (v ? `Verse ${v} of ${count}` : 'Bismillah') + roundNote();
     }
     function yourTurn(v, ms) {
       if (turnEl) turnEl.remove();
@@ -1024,7 +1031,8 @@
       // a verse outside the range you tapped: play on from there, through the surah
       if (end == null && (start < ra || start > rb)) [ra, rb] = [1, count];
       if (end == null) end = rb;
-      const again = () => !once && prefs().loop === true && end === rb;
+      const loops = () => !once && prefs().loop === true && end === rb;
+      const again = () => loops() && (!times() || pass < times());   // pass: the times through so far
       let pass = 0;
       stopRun();
       foldOptions();
@@ -1044,6 +1052,7 @@
       };
       try {
         do {
+          round = loops() ? pass + 1 : 0;
           for (let v = start; v <= end; v++) {
             pos = v;
             if (v === 1 && n !== 1 && n !== 9 && prefs().basmala && (pass === 0 || end === count)) {   // looping a few verses: the Bismillah once
@@ -1088,8 +1097,9 @@
         if (finished && !tok.stopped && nextSurahOf()) await breathe(1, 'Next surah in a moment');
         if (finished) { pos = 1; mark(1, false); }
         else if (!tok.stopped && !once && end === rb && rb < count) { pos = ra; mark(ra, false); }   // the learned verses played: back to their start
+        if (!tok.stopped && loops() && times() && pass >= times()) { round = 0; status.textContent = `Done: ${times()} times`; }
       } catch (e) { audioProblem(e); }
-      finally { if (run === tok) { run = null; setRun(null); drawButton(); } if (turnEl) { turnEl.remove(); turnEl = null; } }
+      finally { round = 0; if (run === tok) { run = null; setRun(null); drawButton(); } if (turnEl) { turnEl.remove(); turnEl = null; } }
       if (finished && !tok.stopped) nextSurah();
     }
     /* "When it ends: next surah": carry on into the next one, playing */
@@ -1127,7 +1137,7 @@
       try {
         if (run) {
           const r = Q.RECITER[prefs().reciter];
-          ms.metadata = new MediaMetadata({ title: whole() ? doc.name : `${doc.name} · verse ${pos}`, artist: r ? r.label.split(' — ')[0] : '', album: 'Alif',
+          ms.metadata = new MediaMetadata({ title: (whole() ? doc.name : `${doc.name} · verse ${pos}`) + roundNote(), artist: r ? r.label.split(' — ')[0] : '', album: 'Alif',
             artwork: [{ src: 'img/icon-512.png', sizes: '512x512', type: 'image/png' }] });
         }
         ms.playbackState = run ? 'playing' : 'paused';
@@ -1139,11 +1149,16 @@
       } catch (e) { /* lock-screen controls are a nicety */ }
     }
 
-    const opt = (label, key, values) => h('div', { class: 'field' }, h('span', { class: 'label' }, label),
+    const opt = (label, key, values, picked) => h('div', { class: 'field' }, h('span', { class: 'label' }, label),
       h('div', { class: 'seg' }, values.map(([val, text]) => h('button', {
         type: 'button', 'aria-pressed': String(prefs()[key] === val),
-        onclick: e => { store().setQPref(key, val); e.currentTarget.parentNode.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget))); },
+        onclick: e => { store().setQPref(key, val); e.currentTarget.parentNode.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget))); if (picked) picked(val); },
       }, text))));
+
+    // with "Start again": how many times through, then it stops (counting is how a surah is memorized: "20 times")
+    const timesRow = opt('How many times', 'loopTimes', [[0, 'Always'], [3, '3×'], [5, '5×'], [10, '10×'], [20, '20×']]);
+    timesRow.hidden = prefs().loop !== true;
+    if (![0, 3, 5, 10, 20].includes(prefs().loopTimes)) timesRow.querySelector('button').setAttribute('aria-pressed', 'true');   // never chosen: Always
 
     /* the repeat options fold away (closed by default on phones, where the player covers the verses) */
     let optsOpen = Q.storage.get('huruf.playerOpts', window.innerWidth > 760);
@@ -1184,7 +1199,8 @@
         opt('Each verse', 'repeat', [[1, '1×'], [2, '2×'], [3, '3×'], [5, '5×']]),
         opt('Pause for you to repeat', 'gap', [[false, 'Off'], [true, 'On']]),
         opt('Meaning after each verse', 'hearMeaning', [[false, 'Off'], ...(Q.quran.lang() === 'pt' ? [['pt', 'Português'], ['en', 'English']] : [['en', 'English'], ['pt', 'Português']])]),
-        opt('When it ends', 'loop', [[false, 'Stop'], [true, 'Start again'], ['next', 'Next surah'], ...(mySurahs().length > 1 || prefs().loop === 'mine' ? [['mine', 'My surahs']] : [])]),
+        opt('When it ends', 'loop', [[false, 'Stop'], [true, 'Start again'], ['next', 'Next surah'], ...(mySurahs().length > 1 || prefs().loop === 'mine' ? [['mine', 'My surahs']] : [])], v => { timesRow.hidden = v !== true; }),
+        timesRow,
         n !== 1 ? opt('Bismillah first', 'basmala', [[true, 'Yes'], [false, 'No']]) : null,
         h('div', { class: 'field' }, h('span', { class: 'label' }, 'Link'),
           h('button', { class: 'btn sm', type: 'button', onclick: sendLink }, 'Send a link'))));

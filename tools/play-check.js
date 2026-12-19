@@ -9,7 +9,8 @@
      4. a verse that can't load with no connection, while verses play one after another, waits and then plays
         (the owner's complaint: "when i lock the screen the audio eventually stops")
      5. a long verse's first and last parts (Memorize, In parts) keep the verse's first and last word
-     6. a surah on repeat waits about a second before it starts again, and ʿAfāsī's last verse alone is his whole file
+     6. a surah on repeat waits about a second before it starts again, counts the times and stops after "How many times",
+        and ʿAfāsī's last verse alone is his whole file
         (the owner: "it finishes the last ayah and it instantly starts", then "still too long"; "just revert")
    Prints ok / FAIL for each and exits 1 if any failed. */
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
@@ -176,6 +177,19 @@ async function playAlone(p, n, v, opts = {}) {
     await p.waitForFunction(() => window.__gap !== null, null, { timeout: 45000 }).catch(() => {});
     const gap = await p.evaluate(() => window.__gap);
     report(gap > 0.8 && gap < 1.4, `113 on repeat: ${gap == null ? 'never started again' : r2(gap) + ' s'} between its last verse and the start again`, 'should be about 1 s');
+    // "How many times: 3×" (here 2×): counted on the player, and it stops after the last time, back at verse 1
+    await p.evaluate(() => { Q.audio.stop(); Q.store.setQPref('loopTimes', 2); });
+    await p.evaluate(() => { location.hash = '#surahs'; }); await p.waitForTimeout(300);
+    await p.evaluate(() => { location.hash = '#surah-113'; }); await p.waitForTimeout(1500);
+    await p.evaluate(() => { window.__said = new Set(); window.__iv = setInterval(() => window.__said.add((document.querySelector('.qplayer .small.muted') || {}).textContent), 100); });
+    await p.locator('.qplayer button.btn.primary').first().click();
+    await p.waitForFunction(() => window.__said.has('Done: 2 times'), null, { timeout: 60000 }).catch(() => {});
+    await p.waitForTimeout(1500);
+    const counted = await p.evaluate(() => { clearInterval(window.__iv); return { said: [...window.__said], playing: Q.audio.playing, at: (document.querySelector('.qverse.current') || {}).dataset }; });
+    const saw = t => counted.said.some(x => x && x.includes(t));
+    report(saw('time 1 of 2') && saw('time 2 of 2') && saw('Done: 2 times') && !saw('time 3') && !counted.playing && counted.at && counted.at.verse === '1',
+      `113 twice: ${saw('Done: 2 times') ? 'counted 1 of 2, 2 of 2, then stopped' : 'did not stop'}${counted.playing ? ', still playing' : ''}`, 'should count each time and stop after the second, at verse 1');
+    await p.evaluate(() => Q.store.setQPref('loopTimes', 0));
     await p.evaluate(() => { Q.audio.stop(); Q.store.setQPref('speed', 1); });
     const alone = await playAlone(p, 113, 5);
     report(!alone.error && /\/113005\.mp3$/.test(alone.src) && alone.start < 0.1 && alone.stop > 5.4, `113:5 alone plays ${alone.error || alone.src.split('/').pop() + ' ' + r2(alone.start) + '–' + r2(alone.stop) + ' s'}`, 'should be his whole 113005.mp3, 0 to 5.5 s');

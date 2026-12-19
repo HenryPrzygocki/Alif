@@ -16,7 +16,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-- **A surah on repeat: show the count, and stop after N times** (review 90, angle (g)): counting repetitions is how people memorize ("repeat it 20 times"), and you repeat surahs with the screen locked. The loop already counts its passes (js/views/surahs.js `pass`) but shows only "Verse 3 of 5"; the lock screen shows the surah and verse; "When it ends" has no count, so a loop runs until stopped by hand. Done when the player and the lock-screen title show the pass ("2nd time" / "3 of 10"), "When it ends" offers a count (Start again: always, 5×, 10×, 20×), 5× stops after the fifth pass back at verse 1, the same for "what I've learned" and a chosen stretch, with a play-check case.
+Nothing open.
 
 ## Needs the owner
 
@@ -29,6 +29,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Done
 
+- 2026-12-19 · **A surah on repeat counts, and can stop after N times** (review 90): with "When it ends: Start again" the player and the lock screen show the time through ("Verse 3 of 5 · time 2", or "· time 2 of 10"), and a new row, **How many times** (Always, 3×, 5×, 10×, 20×; shown only with Start again), stops it after that many with "Done: 10 times", back at the first verse. Works for a stretch, "what I've learned" and whole-surah reciters. Checked on Pixel 7: 113 twice (1 of 2, 2 of 2, Done, stopped at verse 1), Always (time 2 on the second pass), Badr at-Turkī's 108 twice; a play-check case.
 - 2026-12-19 · **The last of the word highlight on screen is gone** (review 89, angle (f)): Test → put the words in order still lit the words of a finished verse (invisible since Dec 18: its styles were gone), and two CSS comments described the sweep. Removed; the player's own sweep code waits for your answer under Needs the owner.
 - 2026-12-19 · **play-check covers the owner's latest asks of the player** (review 88, angle (e)): a surah on repeat waits about a second before starting again (113 with ʿAfāsī at double speed: 1.02 s), and 113:5 alone plays his whole 113005.mp3 (0–5.56 s). With the breath set to 2 s the check fails (2.02 s).
 - 2026-12-19 · **A pause in the breath before starting again resumes from the start** (review 87, angle (d)): paused during "Again in a moment", the place stayed on the last verse, the status kept saying "Again in a moment", and Play replayed the last verse before starting over. Now the place moves to where the next pass starts before the breath (as the whole-surah player already did): paused, it says "Verse 1 of 5", saves 113:1, and Play starts at the Bismillah. Checked with review 87's script on Pixel 7; a loop left alone is unchanged (1 s breath).
