@@ -49,8 +49,9 @@ A change to the player, Keep offline or saved progress also needs `node tools/pl
 minute and a half; needs Playwright with Chromium and a connection). It serves the app itself, opens it as
 an Android phone and checks: progress saved by eight earlier versions (`tools/fixtures/old-saves.json`)
 opens with nothing lost; a kept surah plays with no connection; a download cut halfway carries on where
-it stopped; a verse that can't load with no connection, in a surah on repeat, waits for it and then plays; and a long
-verse's first and last parts (Memorize, In parts) keep its first and last word.
+it stopped; a verse that can't load with no connection, in a surah on repeat, waits for it and then plays; a long
+verse's first and last parts (Memorize, In parts) keep its first and last word; and a surah on repeat waits about a
+second before starting again, while ʿAfāsī's last verse alone plays his whole file.
 
 Then run `python3 tools/stamp.py` before committing. It puts a new version on every script and stylesheet
 (so browsers fetch the new files instead of cached ones) and updates `version.json`, which open tabs

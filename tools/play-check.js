@@ -9,6 +9,8 @@
      4. a verse that can't load with no connection, while verses play one after another, waits and then plays
         (the owner's complaint: "when i lock the screen the audio eventually stops")
      5. a long verse's first and last parts (Memorize, In parts) keep the verse's first and last word
+     6. a surah on repeat waits about a second before it starts again, and ʿAfāsī's last verse alone is his whole file
+        (the owner: "it finishes the last ayah and it instantly starts", then "still too long"; "just revert")
    Prints ok / FAIL for each and exits 1 if any failed. */
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 let chromium, devices;
@@ -150,6 +152,33 @@ async function playAlone(p, n, v, opts = {}) {
     report(!last.error && last.stop > 32.1, `2:197's last part stops at ${last.error || r2(last.stop) + ' s'}`, 'should run to the end of the verse, 32.3 s');
     report(!first.error && first.start < 0.1, `9:109's first part starts at ${first.error || r2(first.start) + ' s'}`, 'should start with the verse, at 0');
     report(!mid.error && mid.start > 3.9 && mid.start < 4.5 && mid.stop > 9.2 && mid.stop < 9.8, `2:255's words 5–9 play ${mid.error || r2(mid.start) + '–' + r2(mid.stop) + ' s'}`, 'should be about 4.2–9.5 s, as before');
+    await ctx.close();
+  }
+
+  // 6. the owner's last asks of the player: a breath of about a second before a surah on repeat starts again ("still too
+  // long" at 2 s), and ʿAfāsī's verse played whole from its own file, the surah's last verse too ("just revert")
+  console.log('A surah on repeat, a verse alone');
+  {
+    const ctx = await phone(), p = await ctx.newPage();
+    await p.goto(base + '#surah-113'); await p.waitForFunction(() => window.Q && Q.store && Q.audio);
+    await p.evaluate(() => { const s = Q.store; s.setQPref('reciter', 'afasy'); s.setQPref('loop', true); s.setQPref('gap', false); s.setQPref('repeat', 1); s.setQPref('hearMeaning', false); s.setQPref('speed', 2); });
+    await p.evaluate(() => { location.hash = '#surahs'; }); await p.waitForTimeout(300);
+    await p.evaluate(() => { location.hash = '#surah-113'; }); await p.waitForTimeout(1500);
+    await p.evaluate(() => {
+      window.__gap = null; let stopAt = 0;
+      const iv = setInterval(() => {
+        const a = Q.audio.el, say = (document.querySelector('.qplayer .small.muted') || {}).textContent || '';
+        if (!stopAt && a.paused && say === 'Again in a moment') stopAt = performance.now();
+        else if (stopAt && !a.paused) { window.__gap = (performance.now() - stopAt) / 1000; clearInterval(iv); }
+      }, 20);
+    });
+    await p.locator('.qplayer button.btn.primary').first().click();
+    await p.waitForFunction(() => window.__gap !== null, null, { timeout: 45000 }).catch(() => {});
+    const gap = await p.evaluate(() => window.__gap);
+    report(gap > 0.8 && gap < 1.4, `113 on repeat: ${gap == null ? 'never started again' : r2(gap) + ' s'} between its last verse and the start again`, 'should be about 1 s');
+    await p.evaluate(() => { Q.audio.stop(); Q.store.setQPref('speed', 1); });
+    const alone = await playAlone(p, 113, 5);
+    report(!alone.error && /\/113005\.mp3$/.test(alone.src) && alone.start < 0.1 && alone.stop > 5.4, `113:5 alone plays ${alone.error || alone.src.split('/').pop() + ' ' + r2(alone.start) + '–' + r2(alone.stop) + ' s'}`, 'should be his whole 113005.mp3, 0 to 5.5 s');
     await ctx.close();
   }
 
