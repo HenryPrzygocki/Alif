@@ -205,7 +205,7 @@
     setTimeout(stop, 2500);
   }
 
-  /* before a surah (or the verses you loop) starts over, or the next surah starts: a moment to breathe */
+  /* before a verse said again, a surah (or the verses you loop) starting over, or the next surah: a moment to breathe */
   const BREATH_MS = 1000;
 
   /* The word you tapped: big, with its sound and meaning, and buttons to hear it again */
@@ -1050,8 +1050,8 @@
               const lastOne = r === prefs().repeat - 1;
               const nextV = !lastOne ? v : v < end ? v + 1 : (again() ? ra : 0);
               const meaningNext = lastOne && hearMeaning();
-              // the end of a pass stops, for the breath before the next one
-              const flow = together() && !!nextV && !(lastOne && v === end);
+              // straight on only into the next verse: a verse said again, or a pass starting over, stops for a breath first
+              const flow = together() && !!nextV && lastOne && v !== end;
               const playing = Q.audio.verse(n, v, prefs().reciter, null, { flow, continuous: together(), next: nextV && !meaningNext ? [n, nextV] : null });
               if (meaningNext) Q.audio.loadMeaning(n, v, meaningNext);
               await playing;
@@ -1062,7 +1062,7 @@
                 await Q.wait(ms, tok);
                 if (turnEl) { turnEl.remove(); turnEl = null; }
                 if (tok.stopped) return;
-              }
+              } else if (!lastOne) await Q.wait(BREATH_MS, tok);   // the same verse again: a breath first
               if (meaningNext && navigator.onLine !== false) {
                 // in English, then on to the next verse; no connection or a missing file: skipped quietly
                 status.textContent = `Verse ${v} of ${count} · meaning`;
