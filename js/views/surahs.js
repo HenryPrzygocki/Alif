@@ -936,7 +936,7 @@
       const open = el && el.querySelector('.vchoice');
       list.querySelectorAll('.vchoice').forEach(x => x.remove());
       if (!el || open) return;
-      const go = to => () => { list.querySelectorAll('.vchoice').forEach(x => x.remove()); playFrom(v, to); };
+      const go = to => () => { list.querySelectorAll('.vchoice').forEach(x => x.remove()); playFrom(v, to, to != null); };
       el.querySelector('.qverse-main').prepend(h('div', { class: 'row vchoice' },
         h('button', { class: 'btn sm primary', type: 'button', onclick: go() }, '▶ Play from here'),
         h('button', { class: 'btn sm', type: 'button', onclick: go(v) }, '▶ Just this verse')));
@@ -954,7 +954,7 @@
         // the buttons first: the card scrolls inside itself, and a long verse would push them out of sight
         whole() ? null : h('div', { class: 'row' },
           h('button', { class: 'btn sm primary', type: 'button', onclick: () => { vcard.hidden = true; playFrom(v); } }, '▶ Play from here'),
-          h('button', { class: 'btn sm', type: 'button', onclick: () => { vcard.hidden = true; playFrom(v, v); } }, '▶ Just this verse')),
+          h('button', { class: 'btn sm', type: 'button', onclick: () => { vcard.hidden = true; playFrom(v, v, true); } }, '▶ Just this verse')),
         h('p', { class: 'vcard-tr' }, Q.quran.translit(doc, v).join(' ')),
         h('p', { class: 'vcard-trans' }, Q.quran.translation(verse)),
         sajdahNote(verse));
@@ -1014,11 +1014,14 @@
     // Play (not a tapped verse) starts inside the range: your place, or the range's first verse
     const startPos = () => { const [a, b] = range(); return pos < a || pos > b ? a : pos; };
     const hearMeaning = () => (prefs().hearMeaning === 'en' || prefs().hearMeaning === 'pt' ? prefs().hearMeaning : null);
-    async function playFrom(start, end) {
+    /* once: "Just this verse", played once whatever "When it ends" says (on the surah's last verse, or the range's, it
+       would otherwise start the surah again or go on to the next one) */
+    async function playFrom(start, end, once = false) {
       let [ra, rb] = range();
       // a verse outside the range you tapped: play on from there, through the surah
       if (end == null && (start < ra || start > rb)) [ra, rb] = [1, count];
       if (end == null) end = rb;
+      const again = () => !once && prefs().loop === true && end === rb;
       let pass = 0;
       stopRun();
       foldOptions();
@@ -1045,7 +1048,7 @@
               mark(v, r === 0);
               // no pause for you to repeat: the next verse is loaded ahead and follows without a gap
               const lastOne = r === prefs().repeat - 1;
-              const nextV = !lastOne ? v : v < end ? v + 1 : (prefs().loop === true && end === rb ? ra : 0);
+              const nextV = !lastOne ? v : v < end ? v + 1 : (again() ? ra : 0);
               const meaningNext = lastOne && hearMeaning();
               // the end of a pass stops, for the breath before the next one
               const flow = together() && !!nextV && !(lastOne && v === end);
@@ -1069,15 +1072,15 @@
             }
           }
           start = ra; pass++;
-          if (prefs().loop === true && end === rb && !prefs().gap) {   // with "pause for you to repeat", that pause is the break
+          if (again() && !prefs().gap) {   // with "pause for you to repeat", that pause is the break
             status.textContent = 'Again in a moment';
             await Q.wait(BREATH_MS, tok);
           }
-        } while (prefs().loop === true && end === rb && !tok.stopped);
-        finished = end === count;
+        } while (again() && !tok.stopped);
+        finished = end === count && !once;
         if (finished && !tok.stopped && nextSurahOf()) { status.textContent = 'Next surah in a moment'; await Q.wait(BREATH_MS, tok); }
         if (finished) { pos = 1; mark(1, false); }
-        else if (!tok.stopped && end === rb && rb < count) { pos = ra; mark(ra, false); }   // the learned verses played: back to their start
+        else if (!tok.stopped && !once && end === rb && rb < count) { pos = ra; mark(ra, false); }   // the learned verses played: back to their start
       } catch (e) { audioProblem(e); }
       finally { if (run === tok) { run = null; setRun(null); drawButton(); } if (turnEl) { turnEl.remove(); turnEl = null; } }
       if (finished && !tok.stopped) nextSurah();
