@@ -12,11 +12,11 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | (d) when something fails | 2026-12-19 01:28 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-19 01:39 UTC |
 | (f) what can go | 2026-12-19 01:47 UTC |
-| (g) new things worth most | 2026-12-17 20:46 UTC |
+| (g) new things worth most | 2026-12-19 01:58 UTC |
 
 ## Open
 
-Nothing open. Review 89, angle (f), 2026-12-19, found one item: its part that needs no answer is done (below); the rest is the first question under Needs the owner.
+- **A surah on repeat: show the count, and stop after N times** (review 90, angle (g)): counting repetitions is how people memorize ("repeat it 20 times"), and you repeat surahs with the screen locked. The loop already counts its passes (js/views/surahs.js `pass`) but shows only "Verse 3 of 5"; the lock screen shows the surah and verse; "When it ends" has no count, so a loop runs until stopped by hand. Done when the player and the lock-screen title show the pass ("2nd time" / "3 of 10"), "When it ends" offers a count (Start again: always, 5×, 10×, 20×), 5× stops after the fifth pass back at verse 1, the same for "what I've learned" and a chosen stretch, with a play-check case.
 
 ## Needs the owner
 
