@@ -8,7 +8,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 |---|---|
 | (a) asked for, got only in part | 2026-12-19 08:54 UTC |
 | (b) wrong results | 2026-12-19 08:28 UTC |
-| (c) using it the owner's way, on the owner's screens | 2026-12-19 00:53 UTC |
+| (c) using it the owner's way, on the owner's screens | 2026-12-19 09:19 UTC |
 | (d) when something fails | 2026-12-19 01:28 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-19 01:39 UTC |
 | (f) what can go | 2026-12-19 01:47 UTC |
@@ -16,7 +16,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-Nothing open. Review 92, angle (a), 2026-12-19, found one thing asked for and got only in part; it is done (below).
+Nothing open. Review 93, angle (c), 2026-12-19, found one thing in the way on a laptop; it is done (below).
 
 ## Needs the owner
 
@@ -29,6 +29,7 @@ Nothing open. Review 92, angle (a), 2026-12-19, found one thing asked for and go
 
 ## Done
 
+- 2026-12-19 · **On a computer, the buttons of Test and of alphabet / Iqra practice stay in the window** (review 93, angle (c)). On a phone they were pinned above the tab bar, and on a computer Memorize's were too, but on a laptop "Check the row" / "Next row" sat at 850–970 px of a 657 px window on every row of an Iqra page, "Reveal" (Letters, Words) one pixel below it, and Test's "Reveal and listen" at 713 px: read, scroll, click, scroll back. Now the one desktop rule that pins Memorize's buttons pins these too. Checked at 1366×657 with review 93's scripts: all at 592 px on every row of Iqra 1 page 1, in Letters, Words and Test on Yā-Sīn 1; the row just checked stays above the bar; phones unchanged.
 - 2026-12-19 · **The quiet before a surah on repeat starts again is about 2 s, whatever the surah** (review 92, angle (a); you asked for "like 2 seconds", then "still too long"). The 1 s was waited after the recording ended, and ʿAfāsī's whole-surah recordings end in their own quiet after his last word: 0.4 s (median 1.4 s) up to 6 s (at-Tīn, al-Mujādilah), so what you heard was 1.6 to 7 s (al-Falaq about 2.2 s, al-ʿAṣr 3.5 s). `tools/afasy_tail.py` measured that quiet once for all 114 (from the last 300 KB of each file) into `data/timings/afasy-tail.json` (2 KB, kept offline with the surah); now at most a second of it plays and the wait makes up the rest to 2 s, at any speed; the same before the next surah. His voice is not cut: the stop is a full second after his last sound. A repeat of a surah's last verse ("Each verse 2×") likewise gets 1 s in all, like the other verses. About 1.2 s is what it was before there was any breath, when you said it "instantly starts", so 2 s it is. Checked on Pixel 7 from the element's clock and the measured quiet: al-Falaq 2.01 s (was 2.2), al-Fātiḥah 2.01 s (was 1.6), at-Tīn 2.01 s (was 7.1), al-Ḥuṣarī unchanged (wait 1 s); play-check measures what is heard (113 at speed 2: 2.01 s; the old code gives 1.6 s and fails). Other reciters are not measured yet.
 - 2026-12-19 · **The verse search keeps the word with its common endings** (review 91): only the word plus s/es was kept, so "pray" showed 10 of 106 verses ("prayer" dropped) and "fast" missed 2:183. Now -d, -ed, -er(s), -ing, -ness, -n, -en, -ful, -ly are kept too (believe → believers, believing; sin → sinners), and still not a word inside another ("ant" not in servant, "fig" not in fight, "pray" not in betray). Checked on the Quran page: pray 106, forgive 142, believe 650, fast 17 with 2:183, ant 1.
 - 2026-12-19 · **Whole-surah reciters show the count on the lock screen** (review 91): the title stayed "Al-Falaq"; now it updates at each time through. Checked with review 91's script: Badr at-Turkī, 113 twice: "Al-Falaq · time 1 of 2", then "time 2 of 2".

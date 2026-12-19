@@ -1413,9 +1413,9 @@ dialog.sheet::backdrop { background: rgba(10, 25, 20, .45); }
   .laction > .row:has(> .btn.lg) { flex-wrap: nowrap; }
   .laction > .row > .btn:not(.lg) { flex: 0 0 auto; }
 }
-/* desktop too: Memorize's buttons stay in the window, however tall the verse */
+/* desktop too: the buttons of Memorize, Test and alphabet / Iqra practice stay in the window, however tall the verse or page */
 @media (min-width: 761px) {
-  .laction:not(:empty) {
+  .laction:not(:empty), .stage-actions, .qbody > .grade-row, .qbody > .test-next {
     position: sticky; bottom: 0; z-index: 5; background: var(--desk);
     padding: 10px 0 12px; box-shadow: 0 -8px 12px -10px rgba(18, 33, 29, .3);
   }
