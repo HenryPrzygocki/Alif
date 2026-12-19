@@ -181,14 +181,18 @@ async function playAlone(p, n, v, opts = {}) {
     await p.evaluate(() => { Q.audio.stop(); Q.store.setQPref('loopTimes', 2); });
     await p.evaluate(() => { location.hash = '#surahs'; }); await p.waitForTimeout(300);
     await p.evaluate(() => { location.hash = '#surah-113'; }); await p.waitForTimeout(1500);
-    await p.evaluate(() => { window.__said = new Set(); window.__iv = setInterval(() => window.__said.add((document.querySelector('.qplayer .small.muted') || {}).textContent), 100); });
-    await p.locator('.qplayer button.btn.primary').first().click();
-    await p.waitForFunction(() => window.__said.has('Done: 2 times'), null, { timeout: 60000 }).catch(() => {});
+    await p.evaluate(() => { window.__said = []; window.__iv = setInterval(() => { const t = (document.querySelector('.qplayer .small.muted') || {}).textContent; if (t !== window.__said[window.__said.length - 1]) window.__said.push(t); }, 100); });
+    const playBtn = p.locator('.qplayer button.btn.primary').first();
+    await playBtn.click();
+    // paused in the middle of the second time (a call, the headphones' button), then played on: still the second time
+    await p.waitForFunction(() => window.__said.includes('Verse 3 of 5 · time 2 of 2'), null, { timeout: 45000 }).catch(() => {});
+    await playBtn.click(); await p.waitForTimeout(500); await playBtn.click();
+    await p.waitForFunction(() => window.__said.includes('Done: 2 times'), null, { timeout: 45000 }).catch(() => {});
     await p.waitForTimeout(1500);
-    const counted = await p.evaluate(() => { clearInterval(window.__iv); return { said: [...window.__said], playing: Q.audio.playing, at: (document.querySelector('.qverse.current') || {}).dataset }; });
-    const saw = t => counted.said.some(x => x && x.includes(t));
-    report(saw('time 1 of 2') && saw('time 2 of 2') && saw('Done: 2 times') && !saw('time 3') && !counted.playing && counted.at && counted.at.verse === '1',
-      `113 twice: ${saw('Done: 2 times') ? 'counted 1 of 2, 2 of 2, then stopped' : 'did not stop'}${counted.playing ? ', still playing' : ''}`, 'should count each time and stop after the second, at verse 1');
+    const counted = await p.evaluate(() => { clearInterval(window.__iv); return { said: window.__said, playing: Q.audio.playing, at: (document.querySelector('.qverse.current') || {}).dataset }; });
+    const times = t => counted.said.filter(x => x && x.includes(t)).length;
+    report(times('Verse 1 of 5 · time 1 of 2') === 1 && times('Verse 1 of 5 · time 2 of 2') === 1 && times('Done: 2 times') && !times('time 3') && !counted.playing && counted.at && counted.at.verse === '1',
+      `113 twice, paused once: ${times('Done: 2 times') ? `verse 1 heard as time 1 ${times('Verse 1 of 5 · time 1 of 2')}×, as time 2 ${times('Verse 1 of 5 · time 2 of 2')}×, then stopped` : 'did not stop'}${counted.playing ? ', still playing' : ''}`, 'should count on over the pause and stop after the second time, at verse 1');
     await p.evaluate(() => Q.store.setQPref('loopTimes', 0));
     await p.evaluate(() => { Q.audio.stop(); Q.store.setQPref('speed', 1); });
     const alone = await playAlone(p, 113, 5);

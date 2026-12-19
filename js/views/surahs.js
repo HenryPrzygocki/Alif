@@ -858,6 +858,10 @@
     /* "When it ends: Start again": the time through (1, 2, …) while it loops, 0 otherwise; "How many times" stops it */
     let round = 0;
     const times = () => prefs().loopTimes | 0;
+    // the times through so far, kept over a pause (a call, the headphones' button): Play goes on counting, until Done
+    // or until the verses or the choices change
+    let passes = 0, passKey = '';
+    const countFor = key => { if (key !== passKey) { passKey = key; passes = 0; } };
     const roundNote = () => !round ? '' : times() ? ` · time ${round} of ${times()}` : round > 1 ? ` · time ${round}` : '';
     const layout = () => (prefs().layout === 'mushaf' ? 'mushaf' : 'words');
     // "Continue reading" opens a surah at the verse where you stopped
@@ -893,12 +897,14 @@
       const tok = run;
       drawButton();
       const tick = setInterval(() => { const q = Q.audio.position(); if (q.d && run === tok) status.textContent = `${clock(q.t)} / ${clock(q.d)}` + roundNote(); }, 400);
-      let breath = false, pass = 0;
+      let breath = false;
+      if (prefs().loop === true) countFor(['whole', prefs().loop, times()].join());
       try {
         for (;;) {
-          round = prefs().loop === true ? pass + 1 : 0;
-          await Q.audio.surah(n, prefs().reciter, resumeAt); resumeAt = 0; pass++;
-          if (prefs().loop === true && times() && pass >= times()) { round = 0; clearInterval(tick); status.textContent = `Done: ${times()} times`; break; }
+          round = prefs().loop === true ? passes + 1 : 0;
+          await Q.audio.surah(n, prefs().reciter, resumeAt); resumeAt = 0;
+          if (prefs().loop === true) passes++;
+          if (prefs().loop === true && times() && passes >= times()) { round = 0; passes = 0; clearInterval(tick); status.textContent = `Done: ${times()} times`; break; }
           if (tok.stopped || (prefs().loop !== true && !nextSurahOf())) break;
           breath = true; await Q.wait(BREATH_MS, tok); breath = false;
           if (prefs().loop !== true) break;
@@ -1032,8 +1038,9 @@
       if (end == null && (start < ra || start > rb)) [ra, rb] = [1, count];
       if (end == null) end = rb;
       const loops = () => !once && prefs().loop === true && end === rb;
-      const again = () => loops() && (!times() || pass < times());   // pass: the times through so far
-      let pass = 0;
+      const again = () => loops() && (!times() || passes < times());
+      if (loops()) countFor([ra, rb, prefs().loop, times()].join());
+      let pass = 0;   // passes in this Play: looping a few verses, the Bismillah only before the first
       stopRun();
       foldOptions();
       run = makeRun();
@@ -1052,7 +1059,7 @@
       };
       try {
         do {
-          round = loops() ? pass + 1 : 0;
+          round = loops() ? passes + 1 : 0;
           for (let v = start; v <= end; v++) {
             pos = v;
             if (v === 1 && n !== 1 && n !== 9 && prefs().basmala && (pass === 0 || end === count)) {   // looping a few verses: the Bismillah once
@@ -1088,7 +1095,7 @@
               }
             }
           }
-          start = ra; pass++;
+          start = ra; pass++; if (loops()) passes++;
           if (again() && !prefs().gap) {   // with "pause for you to repeat", that pause is the break
             await breathe(ra, 'Again in a moment');
           }
@@ -1097,7 +1104,7 @@
         if (finished && !tok.stopped && nextSurahOf()) await breathe(1, 'Next surah in a moment');
         if (finished) { pos = 1; mark(1, false); }
         else if (!tok.stopped && !once && end === rb && rb < count) { pos = ra; mark(ra, false); }   // the learned verses played: back to their start
-        if (!tok.stopped && loops() && times() && pass >= times()) { round = 0; status.textContent = `Done: ${times()} times`; }
+        if (!tok.stopped && loops() && times() && passes >= times()) { round = 0; passes = 0; status.textContent = `Done: ${times()} times`; }
       } catch (e) { audioProblem(e); }
       finally { round = 0; if (run === tok) { run = null; setRun(null); drawButton(); } if (turnEl) { turnEl.remove(); turnEl = null; } }
       if (finished && !tok.stopped) nextSurah();
