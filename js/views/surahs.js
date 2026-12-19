@@ -610,6 +610,11 @@
       /* a word or two ("patience", "parents"): the verses whose English meaning mentions it, from alquran.cloud's search
          of Saheeh International, the translation these pages show. Asked only after you stop typing. */
       let vsTimer = null, vsAsked = 0;
+      function wordRe(q) {
+        const t = q.trim().toLowerCase().replace(/[^a-z' -]/g, '').replace(/\s+/g, '\\s+'), last = t.slice(-1);
+        const stem = last === 'e' ? t.slice(0, -1) + 'e?' : t + (/[bdgklmnprt]/.test(last) ? last + '?' : '');   // believ(e)ing, sin(n)ers
+        return new RegExp(`\\b${stem}(s|es|d|ed|r|rs|er|ers|ing|ings|ness|n|en|ful|ly)?\\b`, 'i');
+      }
       function verseSearch(rows, q, named) {
         clearTimeout(vsTimer); const my = ++vsAsked;
         q = q.trim();
@@ -623,8 +628,9 @@
             d = res.ok ? await res.json() : (res.status === 404 ? { data: { count: 0, matches: [] } } : null);
           } catch (e) { d = null; }
           if (my !== vsAsked || !box.isConnected) return;
-          // the search matches inside words ("ant" in servant, "fig" in fight): keep the verses with the word itself
-          const word = new RegExp(`\\b${q.replace(/[^a-z' -]/gi, '').replace(/\s+/g, '\\s+')}(s|es)?\\b`, 'i');
+          // the search matches inside words ("ant" in servant, "fig" in fight): keep the verses with the word itself, or with
+          // a common ending ("pray": prayer, prayed; "believe": believers, believing; "forgive": forgiveness; "sin": sinners)
+          const word = wordRe(q);
           const m = d && d.data && Array.isArray(d.data.matches) ? d.data.matches.filter(x => word.test(String(x.text || ''))) : null;
           if (!m) { box.replaceChildren(h('p', { class: 'small muted' }, navigator.onLine === false ? 'Searching the verses needs a connection.' : 'The verse search did not answer. Try again in a moment.')); return; }
           if (!m.length && named) { box.remove(); return; }   // a surah's name: no need to say no verse says it
