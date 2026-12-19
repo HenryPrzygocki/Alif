@@ -875,17 +875,21 @@
     let passes = 0, passKey = '';
     const countFor = key => { if (key !== passKey) { passKey = key; passes = 0; } };
     // "Build up" (verse 1, then 1–2, then 1–3…): the step playing (" · 1–3"), and where a pause left it, so Play goes on from it
-    let step = '', built = null;
+    // kept per surah (a reload, Memorize and back), so a paused build goes on where it was, not from the verse it stopped on
+    const keptBuilds = () => Q.storage.get('alif.built', {});
+    const saveBuilt = () => { const all = keptBuilds(); if (built) all[n] = built; else delete all[n]; Q.storage.set('alif.built', all); };
+    let step = '', built = keptBuilds()[n] || null, breathing = false;
     // a build Play would go on with: your place inside the step it was on, the same verses chosen
     const buildKey = () => { const [a, b] = range(); return [a, b, b].join(); };
     const goesOn = () => prefs().build === true && built && built.key === buildKey() && startPos() >= built.first && startPos() <= built.upTo ? built : null;
     const building = () => prefs().build === true && built && built.key === buildKey();
     // ⏮ ⏭ (and the lock screen's) while building: the step before or after, not a verse; playing or paused
     function stepBy(d) {
+      if (breathing && d > 0) d = 0;   // in the breath before a step: ⏭ starts it now
       const b = built;
       built = Object.assign({}, b, { upTo: Math.min(b.end, Math.max(b.first, b.upTo + d)) });
       pos = b.first;
-      if (run) playFrom(b.first, undefined, false, true); else { mark(b.first, true); drawButton(); }
+      if (run) playFrom(b.first, undefined, false, true); else { saveBuilt(); mark(b.first, true); drawButton(); }
     }
     const roundNote = () => step + (!round ? '' : times() ? ` · time ${round} of ${times()}` : round > 1 ? ` · time ${round}` : '');
     const layout = () => (prefs().layout === 'mushaf' ? 'mushaf' : 'words');
@@ -1085,8 +1089,8 @@
       let finished = false;
       // the breath before starting again: your place is already where it starts again, so a pause now resumes there
       const breathe = async (at, say) => {
-        pos = at; mark(at, false); status.textContent = say;
-        try { await Q.wait(endBreath(), tok); } finally { if (tok.stopped) mark(at, false); }
+        pos = at; mark(at, false); status.textContent = say; breathing = true;
+        try { await Q.wait(endBreath(), tok); } finally { breathing = false; if (tok.stopped) mark(at, false); }
       };
       try {
         do {
@@ -1141,6 +1145,7 @@
           built = null;
           start = ra; pass++; if (loops()) passes++;
           if (again() && !prefs().gap) {   // with "pause for you to repeat", that pause is the break
+            if (buildOn && ra < end) built = { key: bkey, first: ra, upTo: ra, end };   // ⏭ or a pause now: the next time through, from its start
             await breathe(ra, 'Again in a moment');
           }
         } while (again() && !tok.stopped);
@@ -1151,7 +1156,7 @@
         else if (!tok.stopped && !once && end === rb && rb < count) { pos = ra; mark(ra, false); }   // the learned verses played: back to their start
         if (!tok.stopped && loops() && times() && passes >= times()) { round = 0; passes = 0; status.textContent = `Done: ${times()} times`; }
       } catch (e) { audioProblem(e); }
-      finally { if (run === tok || !run) { round = 0; step = ''; } if (run === tok) { run = null; setRun(null); drawButton(); } if (turnEl) { turnEl.remove(); turnEl = null; } }
+      finally { if (run === tok || !run) { round = 0; step = ''; saveBuilt(); } if (run === tok) { run = null; setRun(null); drawButton(); } if (turnEl) { turnEl.remove(); turnEl = null; } }
       if (finished && !tok.stopped) nextSurah();
     }
     /* "When it ends: next surah": carry on into the next one, playing */

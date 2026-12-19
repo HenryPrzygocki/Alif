@@ -208,6 +208,16 @@ async function playAlone(p, n, v, opts = {}) {
     report(nav.includes('Verse 1 of 5 · 1–4') && goOn === '▶ Go on: 1–4' && goOn5 === '▶ Go on: 1–5' && nav.includes('Verse 1 of 5 · 1 · time 2'),
       `113 built up, ⏭ then pause: ${nav.includes('Verse 1 of 5 · 1–4') ? 'on to 1–4' : 'not on to 1–4'}, "${goOn}", ⏭ "${goOn5}", paused on verse 5 and played: ${nav.includes('Verse 1 of 5 · 1 · time 2') ? 'built again the next time' : 'not built again'}`, 'should step, say what Play does, and keep building');
     await p.evaluate(() => { clearInterval(window.__iv); Q.audio.stop(); });
+    // ⏭ in the breath before the next time through (the lock screen's "skip the pause"): it starts now, from verse 1
+    await p.evaluate(() => { location.hash = '#surahs'; }); await p.waitForTimeout(300);
+    await p.evaluate(() => { location.hash = '#surah-113-1-2'; }); await p.waitForTimeout(1500);
+    await p.evaluate(() => { window.__said = []; window.__iv = setInterval(() => { const t = (document.querySelector('.qplayer .small.muted') || {}).textContent; if (t !== window.__said[window.__said.length - 1]) window.__said.push(t); }, 20); });
+    await btn.click();
+    await p.waitForFunction(() => window.__said.includes('Again in a moment'), null, { timeout: 40000 }).catch(() => {});
+    await p.click('[aria-label="Next verse"]');
+    await p.waitForFunction(() => window.__said.some(x => /time 2/.test(x) && /^Verse/.test(x)), null, { timeout: 20000 }).catch(() => {});
+    const skip = await p.evaluate(() => { clearInterval(window.__iv); Q.audio.stop(); return window.__said.find(x => /time 2/.test(x) && /^Verse/.test(x)) || ''; });
+    report(skip === 'Verse 1 of 5 · 1 · time 2', `113:1–2 built up, ⏭ in "Again in a moment": ${skip || 'never went on'}`, 'should start the next time through now, from verse 1');
     await p.evaluate(() => { const s = Q.store; s.setQPref('build', false); s.setQPref('loop', true); });
     // a stretch that stops before the surah's end (what you have learned so far): the same, though its last verse is cut
     // from the middle of the recording and ends in only his short breath (113:3's voice ends at 11.91 s, the cut at 12.14 s)
