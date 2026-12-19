@@ -8,7 +8,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 |---|---|
 | (a) asked for, got only in part | 2026-12-19 00:47 UTC |
 | (b) wrong results | 2026-12-19 00:23 UTC |
-| (c) using it the owner's way, on the owner's screens | 2026-12-17 20:24 UTC |
+| (c) using it the owner's way, on the owner's screens | 2026-12-19 00:53 UTC |
 | (d) when something fails | 2026-12-17 20:31 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-17 20:33 UTC |
 | (f) what can go | 2026-12-17 20:41 UTC |
@@ -16,7 +16,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-Nothing open. Review 85, angle (a), 2026-12-19, found one item, done (below), and one untrue note, corrected.
+Nothing open. Review 86, angle (c), 2026-12-19, found one item, done (below).
 
 ## Needs the owner
 
@@ -29,6 +29,7 @@ Nothing open. Review 85, angle (a), 2026-12-19, found one item, done (below), an
 
 ## Done
 
+- 2026-12-19 · **On a computer, the verse being recited is no longer hidden behind the player** (review 86, angle (c)): at 1366×768 the player's options stay open and cover the bottom 240 px, but a verse was centred in the whole window, so in Al-Baqarah 6 of the first 40 verses that would fit above the player had their last line and translation under it (2:25's translation entirely). Now a verse is centred in the room the player leaves free, measured, or starts at its top when taller. Checked with review 86's script: desktop 2:1–40, 0 hidden that fit (was 6); Al-Kahf 1–30, only verses taller than the room; phone unchanged.
 - 2026-12-19 · **"Each verse 2×/3×/5×" in Read: a breath before the verse is said again** (review 85, angle (a)): the Dec 18 breath came only where a pass starts over; a verse repeated started again about 0.2 s after his last sound (his own pause). Now 1 s, as before a surah starts over; on into the next verse stays seamless, and with "Pause for you to repeat" that pause stays the only break. Checked on Pixel 7: 113 with ʿAfāsī ×3, gaps of 1.05 s before each repeat, verse 1 → 2 straight on.
 - 2026-12-19 · **No text promises the word highlight any more** (review 84): the search and share descriptions in index.html ("word-by-word highlighting", "recited word by word"), README's "A surah" row and two comments in js/quran.js said what was removed on Dec 18. `grep -rn -i "highlighting\|lighting up\|lights up" index.html README.md js` finds nothing.
 - 2026-12-19 · **Memorize "In parts": the first and last parts keep the verse's first and last word again** (review 84): the Dec 18 revert had taken away the measured edges these used, so 2:197's last part stopped at 30.81 s inside "al-albāb" and 9:109's first part started at 0.42 s inside "afaman". Now, with no data files, a part from the verse's first word starts where the whole verse does and one to its last word ends where it ends: 32.31 s (the verse 32.29 s) and 0 s; 2:255's middle part is unchanged (4.2–9.51 s). A play-check case covers all three (the old code fails it).

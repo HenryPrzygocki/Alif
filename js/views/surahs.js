@@ -184,12 +184,15 @@
     return h('div', { class: 'page-mark' + (juz ? ' juz' : ''), role: 'separator', 'aria-label': t }, h('span', null, t));
   };
 
-  /* bring a verse into view: centred, or from its first line when it is taller than the screen */
+  /* bring a verse into view: centred in the room the player leaves free (measured: on a computer its options stay
+     open and cover a third of the window), or from its first line when it is taller than that room */
   function showVerse(el, smooth) {
-    el.scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'auto' });
-    const r = el.getBoundingClientRect();
-    const room = window.innerHeight - (window.innerWidth <= 760 ? 66 : 0) - 150;   // under the header, above the tab bar and player
-    if (r.height > room) window.scrollTo({ top: Math.max(0, window.scrollY + r.top - 72), behavior: smooth ? 'smooth' : 'auto' });
+    const r = el.getBoundingClientRect(), top = 72;   // under the header
+    const screenBottom = window.innerHeight - (window.innerWidth <= 760 ? 66 : 0);   // phones: above the tab bar
+    const bar = document.querySelector('.qplayer, .laction'), b = bar && bar.getBoundingClientRect();
+    const bottom = b && b.height && b.top > top ? Math.min(screenBottom, b.top) : screenBottom;
+    const room = bottom - top, y = r.height > room ? r.top - top : r.top - top - (room - r.height) / 2;
+    window.scrollTo({ top: Math.max(0, window.scrollY + y), behavior: smooth ? 'smooth' : 'auto' });
   }
   /* after a jump, verses above settle to their real height (they are laid out only near the screen,
      and fonts arrive late): keep the verse in place until then, or until you scroll yourself */
