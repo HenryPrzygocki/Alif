@@ -201,6 +201,17 @@ async function playAlone(p, n, v, opts = {}) {
     const alone = await playAlone(p, 113, 5);
     report(!alone.error && /\/113005\.mp3$/.test(alone.src) && alone.start < 0.1 && alone.stop > 5.4, `113:5 alone plays ${alone.error || alone.src.split('/').pop() + ' ' + r2(alone.start) + '–' + r2(alone.stop) + ' s'}`, 'should be his whole 113005.mp3, 0 to 5.5 s');
     await ctx.close();
+    // Quran.com's API down: mp3quran's copy of his recording stands in, which ends differently: its last verse to its end
+    const ctx2 = await phone(); await ctx2.route(/api\.qurancdn\.com/, r => r.abort());
+    const p2 = await ctx2.newPage();
+    await p2.goto(base + '#today'); await p2.waitForFunction(() => window.Q && Q.audio && Q.quran);
+    const fb = await p2.evaluate(async () => {
+      await Q.quran.load(95);
+      try { await Q.audio.verse(95, 8, 'afasy', null, { flow: true }); } catch (e) { return { error: e.message }; }
+      return { src: Q.audio.el.src, t: Q.audio.el.currentTime, d: Q.audio.el.duration, quiet: Q.audio.lastQuiet() };
+    });
+    report(!fb.error && /mp3quran/.test(fb.src) && fb.t > fb.d - 0.3 && fb.quiet == null, `95:8 with Quran.com's API down: ${fb.error || `${fb.src.split('/').slice(-3).join('/')} played to ${r2(fb.t)} of ${r2(fb.d)} s`}`, 'should play mp3quran\'s copy to its end, none of its last words cut');
+    await ctx2.close();
   }
 
   await browser.close(); app.close();

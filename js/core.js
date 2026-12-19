@@ -180,7 +180,7 @@
     for (const x of all) { if (total <= CACHE_BUDGET) break; Q.storage.remove(x.k); total -= x.n; }
   }
   // timings cached by older versions of the site, in a format no longer read
-  try { Object.keys(localStorage).filter(k => /^huruf\.(ch1|qt)\./.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) { /* */ }
+  try { Object.keys(localStorage).filter(k => /^huruf\.(ch1|ch2|qt)\./.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) { /* */ }
 
   /* Toast */
   /* Text size: one factor for Arabic, one for transliteration, as CSS variables on the page */

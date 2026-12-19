@@ -29,7 +29,7 @@
     { id: 'muaiqly', group: 'teacher', label: 'Māhir al-Muʿayqlī', sub: 'imam of the Grand Mosque, Makkah · easy to follow, good to copy', everyayah: 'MaherAlMuaiqly128kbps' },
     { id: 'dukhain', group: 'teacher', label: 'Haytham ad-Dukhayn', sub: 'easy to follow, good to copy', mq: [273, 'haitham-dukhain/r1'], snapped: true },
     { id: 'badr-turki', group: 'teacher', label: 'Badr at-Turkī', sub: 'easy to follow, deep voice · whole surahs', verse: 'muaiqly', chapter: ['https://cdn.mp3quran.net/audio/badr-turki/r1/{n}.mp3', 'https://download.quranicaudio.com/quran/badr_al_turki/mp3/{n}.mp3'] },
-    { id: 'afasy', group: 'teacher', label: 'Mishārī al-ʿAfāsī', sub: 'easy to follow, good to copy', everyayah: 'Alafasy_128kbps', qcom: 7, mq: [123, 'mishary-alafasy/r1'], qdcChapter: true, tail: true },
+    { id: 'afasy', group: 'teacher', label: 'Mishārī al-ʿAfāsī', sub: 'easy to follow, good to copy', everyayah: 'Alafasy_128kbps', qcom: 7, mq: [123, 'mishary-alafasy/r1'], qdcChapter: true, tail: 'https://download.quranicaudio.com/qdc/mishari_al_afasy/' },
     { id: 'luhaidan', group: 'teacher', label: 'Muḥammad al-Luḥaydān', sub: 'a style of his own, harder to copy · whole surahs', verse: 'muaiqly', chapter: ['https://cdn.mp3quran.net/audio/muhammad-luhaidan/r1/{n}.mp3', 'https://download.quranicaudio.com/quran/muhammad_alhaidan/{n}.mp3'] },
     { id: 'baleela', group: 'teacher', label: 'Bandar Balīlah', sub: 'imam of the Grand Mosque, Makkah · a style of his own', mq: [217, 'bandar-baleela/r1'], snapped: true },
     { id: 'abkar', group: 'teacher', label: 'Idrīs Abkar', sub: 'murattal', mq: [12, 'idrees-abkar/r1'], snapped: true },
@@ -240,10 +240,12 @@
     if (!r || (!r.qdcChapter && !r.mq)) return Promise.resolve(null);
     const rk = r.id + ':' + n;
     if (recMem[rk] && recMem[rk].ch) return Promise.resolve(recMem[rk].ch);
-    const key = `huruf.ch2.${r.id}.${n}`;   // ch2: cuts snapped to the pauses (tools/snap_timings.py)
+    const key = `huruf.ch3.${r.id}.${n}`;   // ch2: cuts snapped to the pauses (tools/snap_timings.py); ch3: mp3quran's marked
     if (chapMem[key] !== undefined) return Promise.resolve(chapMem[key]);
     const cached = Q.storage.get(key, null);
-    if (cached && Date.now() - cached.t < 30 * 86400000) return Promise.resolve(chapMem[key] = cached.d);
+    // Quran.com's recording failed once and mp3quran's stood in: Quran.com's again tomorrow, not in a month
+    const keep = cached && cached.d && cached.d.mq && r.qdcChapter ? 86400000 : 30 * 86400000;
+    if (cached && Date.now() - cached.t < keep) return Promise.resolve(chapMem[key] = cached.d);
     // a failure is not remembered: the next try (back online, the API answering again) fetches anew
     if (!chapWait[key]) chapWait[key] = fetchChapter(r, n).then(d => { if (d) { chapMem[key] = d; Q.storage.set(key, { t: Date.now(), d }); } return d; })
       .catch(() => null).finally(() => { delete chapWait[key]; });
@@ -292,7 +294,7 @@
       });
       if (!v[1]) return null;
       if (!intro && v[1].start > 1.5) intro = [0, v[1].start];
-      return { url, intro, v };
+      return { url, intro, v, mq: true };   // mp3quran's own timings: its last verse ends before his voice does (37, 67)
     }
     return null;
   }
@@ -976,9 +978,13 @@
         if (ch && ch.v[v]) {
           const est = docs[n] && docs[n].verses[v - 1] ? wordWeights(docs[n].verses[v - 1].words) : null;
           const clip = { src: ch.url, start: ch.v[v].start, end: ch.v[v].end, seg: ch.v[v].seg, est };
+          const lastV = v === Math.max(...Object.keys(ch.v).map(Number));
+          if (lastV && ch.mq) clip.end = null;   // mp3quran's timings end the surah too soon: to the end of the recording
           // the surah's last verse runs to the end of the recording, and some end in seconds of quiet (ʿAfāsī's: 0.4 to 6 s,
-          // measured by tools/afasy_tail.py): a second of it is kept, and what was heard is told, for the breath after it
-          if (Q.RECITER[rid] && Q.RECITER[rid].tail && v === Math.max(...Object.keys(ch.v).map(Number))) {
+          // measured by tools/afasy_tail.py on Quran.com's recording, and only that one): a second of it is kept, and what
+          // was heard is told, for the breath after it
+          const tail = Q.RECITER[rid] && Q.RECITER[rid].tail;
+          if (lastV && tail && String(ch.url).startsWith(tail)) {
             const q = (await tailOf(rid))[n];
             if (q > 0) { clip.quiet = Math.min(q, 1000); clip.cut = Math.max(0, q - 1000) / 1000; }
           }

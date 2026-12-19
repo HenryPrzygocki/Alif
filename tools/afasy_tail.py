@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """The quiet at the end of each of ʿAfāsī's whole-surah recordings (Quran.com's, which the player loops and keeps).
 
-The breath before a surah on repeat starts again is waited once the recording ends; his files run on 0.5 to 2.3 s of
-fade and silence after his last word, so the silence heard was that much longer than the breath. This measures that
-quiet once (only the last 300 KB of each file is fetched) and writes data/timings/afasy-tail.json, {surah: ms}, which
-the player takes off the breath. The audio itself is not cut.
+The breath before a surah on repeat starts again was waited once the recording ended; his files run on 0.4 to 6 s of
+fade and silence after his last word, so the silence heard was that much longer. This measures that quiet once (only
+the last 300 KB of each file is fetched) and writes data/timings/afasy-tail.json, {surah: ms}: the player plays at most
+a second of it and waits the rest of the breath. His voice is not cut. Only for this recording (the reciter's `tail`
+in js/quran.js is its address): mp3quran's copy, played when Quran.com's API fails, ends differently.
 
   python3 tools/afasy_tail.py WORKDIR     (WORKDIR keeps the downloaded ends)
 """
