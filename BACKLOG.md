@@ -11,12 +11,12 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | (c) using it the owner's way, on the owner's screens | 2026-12-19 09:19 UTC |
 | (d) when something fails | 2026-12-19 09:34 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-19 09:45 UTC |
-| (f) what can go | 2026-12-19 01:47 UTC |
+| (f) what can go | 2026-12-19 09:54 UTC |
 | (g) new things worth most | 2026-12-19 01:58 UTC |
 
 ## Open
 
-Nothing open. Review 95, angle (e), 2026-12-19, found one claim not yet true; it is done (below).
+Nothing open. Review 96, angle (f), 2026-12-19, found nothing that can go: every function, CSS class (some built at runtime) and shipped file is used; `node tools/check.js` passes. Review 95's one item is done (below).
 
 ## Needs the owner
 
