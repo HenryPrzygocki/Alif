@@ -8,8 +8,10 @@ Surahs with such cuts go in js/quran.js, afasy's qdcOff: there his verse files p
 
   python3 -I tools/afasy_cuts.py WORKDIR 78 82 ...     (WORKDIR keeps the downloads)
 
-Found on 2026-12-19 for 1, 18, 36, 55, 56, 67 and 78–114: 78 (24 of 39 off, worst 2.7 s) and 82 (8 of 18; its times
-end 18 s before the recording does). A long surah with many pauses inside words can hide an off cut; not yet scanned: 2–77.
+Scanned on 2026-12-19, all 114: off are 37 (90 of 181, worst 2.3 s), 60 (60:12, 0.4 s into the next verse's first word),
+78 (24 of 39, worst 2.7 s) and 82 (8 of 18; its times end 18 s before the recording does). 2:50 is flagged but right: he
+joins it to 2:51 with no pause, and the cut is on the dip between the words. Look at a flagged cut's loudness before
+listing a surah; a long surah with many pauses inside words could also hide an off cut.
 Needs ffmpeg, curl and numpy.
 """
 import json, os, subprocess, sys

@@ -29,7 +29,7 @@
     { id: 'muaiqly', group: 'teacher', label: 'Māhir al-Muʿayqlī', sub: 'imam of the Grand Mosque, Makkah · easy to follow, good to copy', everyayah: 'MaherAlMuaiqly128kbps' },
     { id: 'dukhain', group: 'teacher', label: 'Haytham ad-Dukhayn', sub: 'easy to follow, good to copy', mq: [273, 'haitham-dukhain/r1'], snapped: true },
     { id: 'badr-turki', group: 'teacher', label: 'Badr at-Turkī', sub: 'easy to follow, deep voice · whole surahs', verse: 'muaiqly', chapter: ['https://cdn.mp3quran.net/audio/badr-turki/r1/{n}.mp3', 'https://download.quranicaudio.com/quran/badr_al_turki/mp3/{n}.mp3'] },
-    { id: 'afasy', group: 'teacher', label: 'Mishārī al-ʿAfāsī', sub: 'easy to follow, good to copy', everyayah: 'Alafasy_128kbps', qcom: 7, mq: [123, 'mishary-alafasy/r1'], qdcChapter: true, tail: 'https://download.quranicaudio.com/qdc/mishari_al_afasy/', qdcOff: [78, 82] },
+    { id: 'afasy', group: 'teacher', label: 'Mishārī al-ʿAfāsī', sub: 'easy to follow, good to copy', everyayah: 'Alafasy_128kbps', qcom: 7, mq: [123, 'mishary-alafasy/r1'], qdcChapter: true, tail: 'https://download.quranicaudio.com/qdc/mishari_al_afasy/', qdcOff: [37, 60, 78, 82] },
     { id: 'luhaidan', group: 'teacher', label: 'Muḥammad al-Luḥaydān', sub: 'a style of his own, harder to copy · whole surahs', verse: 'muaiqly', chapter: ['https://cdn.mp3quran.net/audio/muhammad-luhaidan/r1/{n}.mp3', 'https://download.quranicaudio.com/quran/muhammad_alhaidan/{n}.mp3'] },
     { id: 'baleela', group: 'teacher', label: 'Bandar Balīlah', sub: 'imam of the Grand Mosque, Makkah · a style of his own', mq: [217, 'bandar-baleela/r1'], snapped: true },
     { id: 'abkar', group: 'teacher', label: 'Idrīs Abkar', sub: 'murattal', mq: [12, 'idrees-abkar/r1'], snapped: true },
@@ -238,8 +238,9 @@
   function chapterTimings(n, reciter) {
     const r = Q.RECITER[reciter];
     if (!r || (!r.qdcChapter && !r.mq)) return Promise.resolve(null);
-    // Quran.com's verse times that don't fit the recording (ʿAfāsī's An-Naba drifts up to 2.7 s from his pauses; Al-Infiṭār's
-    // are for a recording 18 s shorter; found by review 99's scan of Juz ʿAmma): his verse files instead, kept copies too
+    // Quran.com's verse times that don't fit the recording (ʿAfāsī's An-Naba and aṣ-Ṣāffāt drift up to 2.7 s from his pauses,
+    // Al-Infiṭār's are for a recording 18 s shorter, one of al-Mumtaḥanah's cuts is in a word; tools/afasy_cuts.py):
+    // his verse files instead, kept copies too
     if (r.qdcOff && r.qdcOff.includes(n)) return Promise.resolve(null);
     const rk = r.id + ':' + n;
     if (recMem[rk] && recMem[rk].ch) return Promise.resolve(recMem[rk].ch);
