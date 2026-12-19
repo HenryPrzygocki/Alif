@@ -16,7 +16,6 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-- **Whole-surah reciters never show the count on the lock screen** (review 91): README says it does; the lock-screen title stays "Al-Falaq". Done when Badr at-Turkī's second time shows "Al-Falaq · time 2 of 2" there.
 - **The verse search hides most verses for common words** (review 91): only the word plus s/es is kept, so "pray" shows 10 of alquran.cloud's 106 ("prayer" dropped), "forgive" 61 of 142, and "fast" misses 2:183. Done when common endings (d, ed, er, ers, ing, ness, en) are kept, while "ant" still doesn't find "servant" or "fig" "fight".
 
 ## Needs the owner
@@ -30,6 +29,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Done
 
+- 2026-12-19 · **Whole-surah reciters show the count on the lock screen** (review 91): the title stayed "Al-Falaq"; now it updates at each time through. Checked with review 91's script: Badr at-Turkī, 113 twice: "Al-Falaq · time 1 of 2", then "time 2 of 2".
 - 2026-12-19 · **A pause keeps the count of a surah on repeat** (review 91, angle (b)): each Play started counting from 1, so paused at "time 2 of 3" it went on as "time 1 of 3" and played the surah about 4.6 times before "Done: 3 times". Now the count is kept over a pause and starts over after Done, or when the verses, "When it ends" or "How many times" change; the whole-surah player too. Checked with review 91's script (2 of 3 → 3 of 3 → Done) and a play-check case that pauses during the second time (the old code fails it: verse 1 heard as time 2 twice).
 - 2026-12-19 · **A surah on repeat counts, and can stop after N times** (review 90): with "When it ends: Start again" the player and the lock screen show the time through ("Verse 3 of 5 · time 2", or "· time 2 of 10"), and a new row, **How many times** (Always, 3×, 5×, 10×, 20×; shown only with Start again), stops it after that many with "Done: 10 times", back at the first verse. Works for a stretch, "what I've learned" and whole-surah reciters. Checked on Pixel 7: 113 twice (1 of 2, 2 of 2, Done, stopped at verse 1), Always (time 2 on the second pass), Badr at-Turkī's 108 twice; a play-check case.
 - 2026-12-19 · **The last of the word highlight on screen is gone** (review 89, angle (f)): Test → put the words in order still lit the words of a finished verse (invisible since Dec 18: its styles were gone), and two CSS comments described the sweep. Removed; the player's own sweep code waits for your answer under Needs the owner.

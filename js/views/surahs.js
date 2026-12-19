@@ -902,6 +902,7 @@
       try {
         for (;;) {
           round = prefs().loop === true ? passes + 1 : 0;
+          lockScreen();   // the count on the lock screen too
           await Q.audio.surah(n, prefs().reciter, resumeAt); resumeAt = 0;
           if (prefs().loop === true) passes++;
           if (prefs().loop === true && times() && passes >= times()) { round = 0; passes = 0; clearInterval(tick); status.textContent = `Done: ${times()} times`; break; }
