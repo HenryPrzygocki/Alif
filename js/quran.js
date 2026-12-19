@@ -980,6 +980,8 @@
           const clip = { src: ch.url, start: ch.v[v].start, end: ch.v[v].end, seg: ch.v[v].seg, est };
           const lastV = v === Math.max(...Object.keys(ch.v).map(Number));
           if (lastV && ch.mq) clip.end = null;   // mp3quran's timings end the surah too soon: to the end of the recording
+          // a verse before the last ends where the next begins: only his short breath (about 0.2 s) after his voice
+          if (!lastV) clip.quiet = 0;
           // the surah's last verse runs to the end of the recording, and some end in seconds of quiet (ʿAfāsī's: 0.4 to 6 s,
           // measured by tools/afasy_tail.py on Quran.com's recording, and only that one): a second of it is kept, and what
           // was heard is told, for the breath after it

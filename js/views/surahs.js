@@ -210,8 +210,9 @@
 
   /* before a verse said again, a surah (or the verses you loop) starting over, or the next surah: a moment to breathe */
   const BREATH_MS = 1000;
-  /* at the end of a surah, before it starts again or the next one does: about two seconds of quiet in all, counting the
-     quiet his recording ends in where it is known (a recording that isn't measured is taken to end in about a second) */
+  /* at the end of a surah or of the verses you loop, before it starts again or the next surah does: about two seconds of
+     quiet in all, counting the quiet heard at the end of what played where it is known (a verse cut from the whole-surah
+     recording before its last: none; its last: measured); a file not measured is taken to end in about a second */
   const endBreath = () => { const q = Q.audio.lastQuiet(); return Math.max(0, 2000 - (q != null ? q : 1000)); };
 
   /* The word you tapped: big, with its sound and meaning, and buttons to hear it again */
