@@ -8,6 +8,7 @@
      3. a download the connection cuts carries on where it stopped (a stand-in server stalls it)
      4. a verse that can't load with no connection, while verses play one after another, waits and then plays
         (the owner's complaint: "when i lock the screen the audio eventually stops")
+     5. a long verse's first and last parts (Memorize, In parts) keep the verse's first and last word
    Prints ok / FAIL for each and exits 1 if any failed. */
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 let chromium, devices;
@@ -31,15 +32,15 @@ const report = (ok, what, detail) => { if (!ok) failed++; console.log(`${ok ? 'o
 const r2 = x => Math.round(x * 100) / 100;
 
 /* where a verse played alone starts and stops in its recording, at double speed */
-async function playAlone(p, n, v) {
-  return p.evaluate(async ([n, v]) => {
+async function playAlone(p, n, v, opts = {}) {
+  return p.evaluate(async ([n, v, opts]) => {
     Q.audio.setRate(2);
     let first = null, last = 0, src = '';
     const iv = setInterval(() => { const a = Q.audio.el; if (a && a.src && !a.paused) { if (first === null) first = a.currentTime; last = a.currentTime; src = a.src; } }, 5);
-    try { await Q.audio.verse(n, v, 'afasy', null, {}); } catch (e) { clearInterval(iv); return { error: e.message }; }
+    try { await Q.audio.verse(n, v, 'afasy', null, opts); } catch (e) { clearInterval(iv); return { error: e.message }; }
     clearInterval(iv);
     return { start: first, stop: last, src };
-  }, [n, v]);
+  }, [n, v, opts]);
 }
 
 (async () => {
@@ -135,6 +136,20 @@ async function playAlone(p, n, v) {
     const after = await p.evaluate(() => window.__got), secs = r2((Date.now() - t0) / 1000);
     report(during === 'waiting' && after === 'played', `in a run, 112:3 ${during} with no connection, then ${after} ${secs} s after it came back`, 'should wait, then play');
     await p.evaluate(() => Q.audio.keepAlive(false));
+    await ctx.close();
+  }
+
+  // 5. a long verse in parts (Memorize): the first part starts and the last part ends where the whole verse does, not
+  // where Quran.com's word times put the edge (they cut "al-albāb" at the end of 2:197, "afaman" at the start of 9:109)
+  console.log('A long verse in parts');
+  {
+    const ctx = await phone(), p = await ctx.newPage();
+    await p.goto(base + '#surah-2'); await p.waitForFunction(() => window.Q && Q.audio && Q.quran);
+    await p.evaluate(() => Promise.all([Q.quran.load(2), Q.quran.load(9)]));
+    const last = await playAlone(p, 2, 197, { part: [26, 28] }), first = await playAlone(p, 9, 109, { part: [0, 2] }), mid = await playAlone(p, 2, 255, { part: [4, 8] });
+    report(!last.error && last.stop > 32.1, `2:197's last part stops at ${last.error || r2(last.stop) + ' s'}`, 'should run to the end of the verse, 32.3 s');
+    report(!first.error && first.start < 0.1, `9:109's first part starts at ${first.error || r2(first.start) + ' s'}`, 'should start with the verse, at 0');
+    report(!mid.error && mid.start > 3.9 && mid.start < 4.5 && mid.stop > 9.2 && mid.stop < 9.8, `2:255's words 5–9 play ${mid.error || r2(mid.start) + '–' + r2(mid.stop) + ' s'}`, 'should be about 4.2–9.5 s, as before');
     await ctx.close();
   }
 

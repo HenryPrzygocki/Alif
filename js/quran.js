@@ -950,10 +950,13 @@
         const cut = clips.map(c => {
           const sa = a >= 0 && c.seg && c.seg.find(x => x.w === a), sb = b >= 0 && c.seg && [...c.seg].reverse().find(x => x.w === b);
           if (!sa || !sb) return null;
-          // a little air either side, but never into the word before or after
+          // a little air either side, but never into the word before or after; the verse's first or last word from
+          // where the whole verse starts or to where it ends (the word times can cut its edge off: 2:197, 9:109)
+          const ws = c.seg.map(x => x.w), first = a <= Math.min(...ws), last = b >= Math.max(...ws);
           const before = c.seg.filter(x => x.w === a - 1).pop(), after = c.seg.find(x => x.w === b + 1);
-          const start = Math.max(sa.start - 60, before ? before.end : 0), end = Math.min(sb.end + 150, after ? after.start - 40 : Infinity);
-          return Object.assign({}, c, { start: Math.max(c.start || 0, start / 1000), end: end / 1000 });
+          const start = first ? (c.start || 0) : Math.max(c.start || 0, Math.max(sa.start - 60, before ? before.end : 0) / 1000);
+          const end = last ? c.end : Math.min(sb.end + 150, after ? after.start - 40 : Infinity) / 1000;
+          return Object.assign({}, c, { start, end });
         }).filter(Boolean);
         if (cut.length) { clips = cut; opts = Object.assign({}, opts, { flow: false, continuous: false, next: null }); }
       }
