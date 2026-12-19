@@ -29,7 +29,7 @@
     { id: 'muaiqly', group: 'teacher', label: 'Māhir al-Muʿayqlī', sub: 'imam of the Grand Mosque, Makkah · easy to follow, good to copy', everyayah: 'MaherAlMuaiqly128kbps' },
     { id: 'dukhain', group: 'teacher', label: 'Haytham ad-Dukhayn', sub: 'easy to follow, good to copy', mq: [273, 'haitham-dukhain/r1'], snapped: true },
     { id: 'badr-turki', group: 'teacher', label: 'Badr at-Turkī', sub: 'easy to follow, deep voice · whole surahs', verse: 'muaiqly', chapter: ['https://cdn.mp3quran.net/audio/badr-turki/r1/{n}.mp3', 'https://download.quranicaudio.com/quran/badr_al_turki/mp3/{n}.mp3'] },
-    { id: 'afasy', group: 'teacher', label: 'Mishārī al-ʿAfāsī', sub: 'easy to follow, good to copy', everyayah: 'Alafasy_128kbps', qcom: 7, mq: [123, 'mishary-alafasy/r1'], qdcChapter: true, tail: 'https://download.quranicaudio.com/qdc/mishari_al_afasy/' },
+    { id: 'afasy', group: 'teacher', label: 'Mishārī al-ʿAfāsī', sub: 'easy to follow, good to copy', everyayah: 'Alafasy_128kbps', qcom: 7, mq: [123, 'mishary-alafasy/r1'], qdcChapter: true, tail: 'https://download.quranicaudio.com/qdc/mishari_al_afasy/', qdcOff: [78, 82] },
     { id: 'luhaidan', group: 'teacher', label: 'Muḥammad al-Luḥaydān', sub: 'a style of his own, harder to copy · whole surahs', verse: 'muaiqly', chapter: ['https://cdn.mp3quran.net/audio/muhammad-luhaidan/r1/{n}.mp3', 'https://download.quranicaudio.com/quran/muhammad_alhaidan/{n}.mp3'] },
     { id: 'baleela', group: 'teacher', label: 'Bandar Balīlah', sub: 'imam of the Grand Mosque, Makkah · a style of his own', mq: [217, 'bandar-baleela/r1'], snapped: true },
     { id: 'abkar', group: 'teacher', label: 'Idrīs Abkar', sub: 'murattal', mq: [12, 'idrees-abkar/r1'], snapped: true },
@@ -238,6 +238,9 @@
   function chapterTimings(n, reciter) {
     const r = Q.RECITER[reciter];
     if (!r || (!r.qdcChapter && !r.mq)) return Promise.resolve(null);
+    // Quran.com's verse times that don't fit the recording (ʿAfāsī's An-Naba drifts up to 2.7 s from his pauses; Al-Infiṭār's
+    // are for a recording 18 s shorter; found by review 99's scan of Juz ʿAmma): his verse files instead, kept copies too
+    if (r.qdcOff && r.qdcOff.includes(n)) return Promise.resolve(null);
     const rk = r.id + ':' + n;
     if (recMem[rk] && recMem[rk].ch) return Promise.resolve(recMem[rk].ch);
     const key = `huruf.ch3.${r.id}.${n}`;   // ch2: cuts snapped to the pauses (tools/snap_timings.py); ch3: mp3quran's marked
@@ -604,7 +607,9 @@
   async function verseClips(n, v, reciterId) {
     const r = Q.RECITER[Q.verseReciter(reciterId)] || Q.RECITER.husary;
     const rec = await warm(n, r.id);
-    if (rec && rec.verses[v]) return [Object.assign({}, rec.verses[v], { est: docs[n] && docs[n].verses[v - 1] ? wordWeights(docs[n].verses[v - 1].words) : null })];
+    // a copy kept before its surah's verse times were found off holds cuts of the whole recording: online, his verse files
+    const stale = rec && rec.verses[v] && rec.verses[v].end != null && r.qdcOff && r.qdcOff.includes(n) && navigator.onLine !== false;
+    if (rec && rec.verses[v] && !stale) return [Object.assign({}, rec.verses[v], { est: docs[n] && docs[n].verses[v - 1] ? wordWeights(docs[n].verses[v - 1].words) : null })];
     const t = await timings(n, r.id);
     const est = docs[n] && docs[n].verses[v - 1] ? wordWeights(docs[n].verses[v - 1].words) : null;
     const clips = [];

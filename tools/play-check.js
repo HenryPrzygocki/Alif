@@ -249,6 +249,9 @@ async function playAlone(p, n, v, opts = {}) {
     await p.evaluate(() => { Q.audio.stop(); Q.store.setQPref('speed', 1); });
     const alone = await playAlone(p, 113, 5);
     report(!alone.error && /\/113005\.mp3$/.test(alone.src) && alone.start < 0.1 && alone.stop > 5.4, `113:5 alone plays ${alone.error || alone.src.split('/').pop() + ' ' + r2(alone.start) + '–' + r2(alone.stop) + ' s'}`, 'should be his whole 113005.mp3, 0 to 5.5 s');
+    // An-Naba: Quran.com's verse times for his whole recording are off by up to 2.7 s, so even back to back, his verse files
+    const naba = await playAlone(p, 78, 2, { continuous: true });
+    report(!naba.error && /\/078002\.mp3$/.test(naba.src) && naba.start < 0.1 && naba.stop > 4.9, `78:2 back to back plays ${naba.error || naba.src.split('/').pop() + ' ' + r2(naba.start) + '–' + r2(naba.stop) + ' s'}`, 'should be his whole 078002.mp3, not a cut of 78.mp3 at 6.43–11.55 s');
     await ctx.close();
     // Quran.com's API down: mp3quran's copy of his recording stands in, which ends differently: its last verse to its end
     const ctx2 = await phone(); await ctx2.route(/api\.qurancdn\.com/, r => r.abort());
