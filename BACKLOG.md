@@ -11,12 +11,12 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | (c) using it the owner's way, on the owner's screens | 2026-12-19 00:53 UTC |
 | (d) when something fails | 2026-12-19 01:28 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-19 01:39 UTC |
-| (f) what can go | 2026-12-17 20:41 UTC |
+| (f) what can go | 2026-12-19 01:47 UTC |
 | (g) new things worth most | 2026-12-17 20:46 UTC |
 
 ## Open
 
-Nothing open. Review 88, angle (e), 2026-12-19: the texts, numbers and tests it checked were true (29 reciters, 8 old saves, the 1 s breath, ʿAfāsī's whole verses, no highlight promised); one item, done (below).
+Nothing open. Review 89, angle (f), 2026-12-19, found one item: its part that needs no answer is done (below); the rest is the first question under Needs the owner.
 
 ## Needs the owner
 
@@ -29,6 +29,7 @@ Nothing open. Review 88, angle (e), 2026-12-19: the texts, numbers and tests it 
 
 ## Done
 
+- 2026-12-19 · **The last of the word highlight on screen is gone** (review 89, angle (f)): Test → put the words in order still lit the words of a finished verse (invisible since Dec 18: its styles were gone), and two CSS comments described the sweep. Removed; the player's own sweep code waits for your answer under Needs the owner.
 - 2026-12-19 · **play-check covers the owner's latest asks of the player** (review 88, angle (e)): a surah on repeat waits about a second before starting again (113 with ʿAfāsī at double speed: 1.02 s), and 113:5 alone plays his whole 113005.mp3 (0–5.56 s). With the breath set to 2 s the check fails (2.02 s).
 - 2026-12-19 · **A pause in the breath before starting again resumes from the start** (review 87, angle (d)): paused during "Again in a moment", the place stayed on the last verse, the status kept saying "Again in a moment", and Play replayed the last verse before starting over. Now the place moves to where the next pass starts before the breath (as the whole-surah player already did): paused, it says "Verse 1 of 5", saves 113:1, and Play starts at the Bismillah. Checked with review 87's script on Pixel 7; a loop left alone is unchanged (1 s breath).
 - 2026-12-19 · **On a computer, the verse being recited is no longer hidden behind the player** (review 86, angle (c)): at 1366×768 the player's options stay open and cover the bottom 240 px, but a verse was centred in the whole window, so in Al-Baqarah 6 of the first 40 verses that would fit above the player had their last line and translation under it (2:25's translation entirely). Now a verse is centred in the room the player leaves free, measured, or starts at its top when taller. Checked with review 86's script: desktop 2:1–40, 0 hidden that fit (was 6); Al-Kahf 1–30, only verses taller than the room; phone unchanged.

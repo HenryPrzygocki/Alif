@@ -1763,11 +1763,7 @@
           onProgress();
           const tok = makeRun(); stopRun(); run = tok; setRun(tok);
           answer.setAttribute('data-verse', v);
-          Q.audio.verse(n, v, prefs().reciter, (w, p) => {
-            const line = answer, el = w >= 0 ? line.children[w] : null;
-            line.querySelectorAll('.qw.now').forEach(x => { if (x !== el) x.classList.remove('now'); });
-            if (el) { el.classList.add('now'); el.style.setProperty('--p', p.toFixed(3)); }
-          }).catch(audioProblem);
+          Q.audio.verse(n, v, prefs().reciter).catch(audioProblem);
           const nextRow = h('div', { class: 'row test-next' },
             h('button', { class: 'btn primary lg', type: 'button', onclick: () => { stopRun(); if (at < list.length - 1) { v = list[++at]; draw(); } else done(); } }, at < list.length - 1 ? 'Next verse' : 'See result', h('kbd', null, 'Space')));
           body.append(nextRow);

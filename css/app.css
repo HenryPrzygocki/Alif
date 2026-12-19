@@ -713,7 +713,7 @@ hr.soft { border: 0; border-top: 1px dashed var(--line); margin: 6px 0; width: 1
   .hint-line kbd, .hint-line .kb-only { display: none; }
 }
 @media (hover: none) { .hint-line .kb-only { display: none; } }
-/* the tapped word's big copy sweeps like the verse words */
+/* the tapped word's big copy */
 .wfocus .qw { padding: 0 4px; }
 .wfocus .qw-ar { font-size: calc(44px * var(--ar-k, 1)); line-height: 1.6; }
 @media (max-width: 760px) {
@@ -1333,7 +1333,6 @@ dialog.sheet::backdrop { background: rgba(10, 25, 20, .45); }
 .tj-s { color: var(--tj-s); } .tj-m2 { color: var(--tj-m2); } .tj-mp { color: var(--tj-mp); } .tj-mo { color: var(--tj-mo); }
 .tj-mn { color: var(--tj-mn); } .tj-g { color: var(--tj-g); } .tj-k { color: var(--tj-k); } .tj-d { color: var(--tj-d); }
 .tj-dn { color: var(--tj-dn); } .tj-dx { color: var(--tj-dx); } .tj-q { color: var(--tj-q); } .tj-l { color: var(--tj-l); }
-/* while a word is being recited, the karaoke sweep paints the whole word */
 .qw.hidden .tj { color: inherit; }
 .tj-key { margin-top: 10px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--sheet); }
 .tj-key > summary { cursor: pointer; padding: 8px 12px; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 10px; list-style: none; }
