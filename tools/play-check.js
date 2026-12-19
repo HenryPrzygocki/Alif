@@ -180,6 +180,12 @@ async function playAlone(p, n, v, opts = {}) {
     const tail = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/timings/afasy-tail.json'), 'utf8'))['113'] / 1000;
     const inFile = gap ? gap.ct - (gap.dur - tail) : 0, heard = gap ? gap.wait + inFile / 2 : 0;   // played at speed 2
     report(gap && heard > 1.7 && heard < 2.4 && inFile > 0.9, `113 on repeat at speed 2: ${gap == null ? 'never started again' : `${r2(inFile)} s of his quiet played, ${r2(gap.wait)} s waited: ${r2(heard)} s heard`} between his last word and the start again`, 'should be about 2 s, with a second of his quiet');
+    // a build kept in odd stored data (null) must not stop the surah opening
+    await p.evaluate(() => { Q.audio.stop(); localStorage.setItem('alif.built', 'null'); location.hash = '#surahs'; }); await p.waitForTimeout(300);
+    await p.evaluate(() => { location.hash = '#surah-112'; }); await p.waitForTimeout(1500);
+    const odd = await p.evaluate(() => document.querySelectorAll('.qverse').length);
+    report(odd >= 4, `112 with a stored build of null: ${odd} verse rows shown`, 'should open as ever: its 4 verses (and the Bismillah)');
+    await p.evaluate(() => localStorage.removeItem('alif.built'));
     // "Build up": verse 1, then 1–2, then 1–3, a breath before each step, the Bismillah once
     await p.evaluate(() => { Q.audio.stop(); const s = Q.store; s.setQPref('build', true); s.setQPref('loop', false); s.setQPref('speed', 2); });
     await p.evaluate(() => { location.hash = '#surahs'; }); await p.waitForTimeout(300);

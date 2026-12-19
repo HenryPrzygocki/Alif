@@ -876,7 +876,7 @@
     const countFor = key => { if (key !== passKey) { passKey = key; passes = 0; } };
     // "Build up" (verse 1, then 1–2, then 1–3…): the step playing (" · 1–3"), and where a pause left it, so Play goes on from it
     // kept per surah (a reload, Memorize and back), so a paused build goes on where it was, not from the verse it stopped on
-    const keptBuilds = () => Q.storage.get('alif.built', {});
+    const keptBuilds = () => { const v = Q.storage.get('alif.built', {}); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; };   // odd data: none kept
     const saveBuilt = () => { const all = keptBuilds(); if (built) all[n] = built; else delete all[n]; Q.storage.set('alif.built', all); };
     let step = '', built = keptBuilds()[n] || null, breathing = false;
     // a build Play would go on with: your place inside the step it was on, the same verses chosen
@@ -1074,7 +1074,6 @@
       const buildOn = !once && prefs().build === true, bkey = [ra, rb, end].join();
       let resumeUpTo = 0;
       if (resume && buildOn && built && built.key === bkey && start >= built.first && start <= built.upTo) { start = built.first; resumeUpTo = built.upTo; }
-      built = null;
       let pass = 0;   // passes in this Play: looping a few verses, the Bismillah only before the first
       stopRun();
       foldOptions();
@@ -1085,7 +1084,8 @@
       // the meaning after each verse, or a pause for you: each verse on its own, not one recording straight through
       const together = () => !prefs().gap && !hearMeaning();
       if (together()) await Q.audio.prepareFlow(n, prefs().reciter);
-      if (tok.stopped) return;
+      if (tok.stopped) return;   // paused while the timings load: the build keeps its place
+      built = null;
       let finished = false;
       // the breath before starting again: your place is already where it starts again, so a pause now resumes there
       const breathe = async (at, say) => {

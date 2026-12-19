@@ -9,14 +9,14 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | (a) asked for, got only in part | 2026-12-19 11:08 UTC |
 | (b) wrong results | 2026-12-19 10:31 UTC |
 | (c) using it the owner's way, on the owner's screens | 2026-12-19 11:30 UTC |
-| (d) when something fails | 2026-12-19 09:34 UTC |
+| (d) when something fails | 2026-12-19 11:46 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-19 09:45 UTC |
 | (f) what can go | 2026-12-19 09:54 UTC |
 | (g) new things worth most | 2026-12-19 10:15 UTC |
 
 ## Open
 
-Nothing open. Review 100, angle (c), 2026-12-19, found two ways a paused or skipped build lost its place; both are done (below).
+Nothing open. Review 101, angle (d), 2026-12-19, found two ways the kept build failed; both are done (below), as are review 100's two.
 
 ## Needs the owner
 
@@ -30,6 +30,7 @@ Nothing open. Review 100, angle (c), 2026-12-19, found two ways a paused or skip
 
 ## Done
 
+- 2026-12-19 · **A paused build survives a quick Pause and odd stored data** (review 101, angle (d), items 1 and 2, fixed together: the same few lines of the kept build). Pressed Pause while a build was starting (the timings still loading, seconds on a phone connection the first time), the build's place was dropped: "Go on: 1–3" became "Play surah" and ⏮ ⏭ went by verse again. And a stored build of `null` (corrupt or hand-edited storage) stopped every surah opening, with a message blaming the connection. Now the place is let go only once playing has begun, and odd stored data counts as none kept. Checked with review 101's scripts: Pause 0.4 s after Play with the timings delayed 6 s, still "Go on: 1–3"; with `alif.built` = null, 112 opens with its verses; play-check has the second case.
 - 2026-12-19 · **Build up holds its place through a reload, Memorize and back, and ⏭ in a breath** (review 100, angle (c), items 1 and 2, fixed together: the same few lines). Where a build stood lived only in the open Read page, so after a reload (a phone drops a page left in the background) or Memorize → Read, paused at "Verse 2 of 30 · 1–3", Play built 2, 2–3… and verse 1 was never in it; and ⏭ during "Again in a moment" stepped a verse, so the next time through built from verse 2. Now a paused build is kept per surah (cleared when a build ends) and Play says "▶ Go on: 1–3"; in a breath ⏭ starts what comes next now (the next step, or the next time through from verse 1). Checked with review 100's scripts on Pixel 7: after a reload "▶ Go on: 1–3" and Play gives "Verse 1 of 30 · 1–3"; Memorize and back, the same; ⏭ in "Again in a moment" gives "Bismillah · 1 · time 2", "Verse 1 of 5 · 1 · time 2"; play-check has the ⏭ case.
 - 2026-12-19 · **All 114 surahs scanned: aṣ-Ṣāffāt and al-Mumtaḥanah join An-Naba and Al-Infiṭār** (follow-up of review 99). `tools/afasy_cuts.py` on surahs 2–77 (the rest were scanned by review 99): off are 37 (90 of 181 verse ends away from his pauses, worst 2.3 s at 37:106; review 94 had seen its last verse end early) and 60 (60:12's cut 0.4 s into 60:13's first word: his pause ends at 414.3 s, the cut is at 414.73 s in full voice); 2:50 was flagged but is right (he joins it to 2:51 with no pause, and the cut is on the dip between the words). All others: every verse end in a pause. afasy's `qdcOff` is now 37, 60, 78, 82. Checked: 37:106 and 60:13 play his own files whole (037106.mp3 0–8.64 s, 060013.mp3 0–25.65 s), back to back too; 59 is still cut from the whole recording.
 - 2026-12-19 · **An-Naba and Al-Infiṭār: ʿAfāsī's verses start and end where he does** (review 99, angle (a); you asked: "just revert to the way it was"). Quran.com's verse times for his whole-surah recordings of these two don't fit them: in 78 they drift up to 2.7 s from his pauses (24 of 39 verse ends off), and 82's end 18 s before the recording does; so a verse cut from it (a surah kept offline, a stretch on repeat, a Build up step, Read back to back) began inside the verse before and stopped before its last word (kept 78:2 played 6.43–11.55 s, his pauses about 7.3 and 13.0 s). For surahs on afasy's new `qdcOff` list those times are not used: his own verse files play, back to back too, and keeping the surah keeps them; a copy kept before is passed over while online. `tools/afasy_cuts.py` is review 99's scan made a tool; it found 1, 18, 36, 55, 56, 67 and the rest of Juz ʿAmma right. Checked on Pixel 7: 78:2 plays 078002.mp3 whole (0–5.07 s) alone and back to back, Build up on 78 plays his files one after another, keeping 78 plans his 41 verse files, 67 and 113 still cut from the whole recording; play-check has the case.
