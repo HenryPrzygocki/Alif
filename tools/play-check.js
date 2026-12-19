@@ -187,9 +187,27 @@ async function playAlone(p, n, v, opts = {}) {
     await p.evaluate(() => { window.__said = []; window.__iv = setInterval(() => { const t = (document.querySelector('.qplayer .small.muted') || {}).textContent; if (t !== window.__said[window.__said.length - 1]) window.__said.push(t); }, 20); });
     await p.locator('.qplayer button.btn.primary').first().click();
     await p.waitForFunction(() => window.__said.includes('Verse 3 of 5 · 1–3'), null, { timeout: 45000 }).catch(() => {});
-    const built = await p.evaluate(() => { clearInterval(window.__iv); Q.audio.stop(); return window.__said.filter(x => /·|Next/.test(x)); });
+    const built = await p.evaluate(() => window.__said.filter(x => /·|Next/.test(x)));
     const want = ['Bismillah · 1', 'Verse 1 of 5 · 1', 'Next: 1–2', 'Verse 1 of 5 · 1–2', 'Verse 2 of 5 · 1–2', 'Next: 1–3', 'Verse 1 of 5 · 1–3', 'Verse 2 of 5 · 1–3', 'Verse 3 of 5 · 1–3'];
     report(want.every((x, i) => built[i] === x), `113 built up: ${built.slice(0, 9).join(' → ')}`, 'should be 1, then 1–2, then 1–3, the Bismillah once');
+    // ⏭ (the lock screen's too) goes to the next step, not the next verse; paused, Play says it goes on with the step; started
+    // again on the last verse with "Start again", the next time through builds again
+    const btn = p.locator('.qplayer button.btn.primary').first(), said = () => p.evaluate(() => window.__said.slice());
+    await p.click('[aria-label="Next verse"]');
+    await p.waitForFunction(() => window.__said.includes('Verse 1 of 5 · 1–4'), null, { timeout: 20000 }).catch(() => {});
+    await btn.click(); await p.waitForTimeout(300);
+    const goOn = (await btn.locator('.lbl-long').textContent()).trim();
+    await p.click('[aria-label="Next verse"]'); await p.waitForTimeout(200);
+    const goOn5 = (await btn.locator('.lbl-long').textContent()).trim();
+    await p.evaluate(() => Q.store.setQPref('loop', true));
+    await btn.click();
+    await p.waitForFunction(() => window.__said.includes('Verse 5 of 5 · 1–5'), null, { timeout: 30000 }).catch(() => {});
+    await btn.click(); await p.waitForTimeout(300); await btn.click();   // paused on the last verse, then Play
+    await p.waitForFunction(() => window.__said.includes('Verse 1 of 5 · 1 · time 2'), null, { timeout: 45000 }).catch(() => {});
+    const nav = await said();
+    report(nav.includes('Verse 1 of 5 · 1–4') && goOn === '▶ Go on: 1–4' && goOn5 === '▶ Go on: 1–5' && nav.includes('Verse 1 of 5 · 1 · time 2'),
+      `113 built up, ⏭ then pause: ${nav.includes('Verse 1 of 5 · 1–4') ? 'on to 1–4' : 'not on to 1–4'}, "${goOn}", ⏭ "${goOn5}", paused on verse 5 and played: ${nav.includes('Verse 1 of 5 · 1 · time 2') ? 'built again the next time' : 'not built again'}`, 'should step, say what Play does, and keep building');
+    await p.evaluate(() => { clearInterval(window.__iv); Q.audio.stop(); });
     await p.evaluate(() => { const s = Q.store; s.setQPref('build', false); s.setQPref('loop', true); });
     // a stretch that stops before the surah's end (what you have learned so far): the same, though its last verse is cut
     // from the middle of the recording and ends in only his short breath (113:3's voice ends at 11.91 s, the cut at 12.14 s)

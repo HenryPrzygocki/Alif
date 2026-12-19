@@ -7,7 +7,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | Angle | Last used |
 |---|---|
 | (a) asked for, got only in part | 2026-12-19 08:54 UTC |
-| (b) wrong results | 2026-12-19 08:28 UTC |
+| (b) wrong results | 2026-12-19 10:31 UTC |
 | (c) using it the owner's way, on the owner's screens | 2026-12-19 09:19 UTC |
 | (d) when something fails | 2026-12-19 09:34 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-19 09:45 UTC |
@@ -16,7 +16,9 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-Nothing open. Review 97, angle (g), 2026-12-19, looked at similar apps (Tarteel's Hifz AI, HeifzLoop, Sadr, Ayah, Hafiz, Hifz Musaa'id, Retain Quran, Layl): "Build up" is done (below); the prayer's own words wait for you (below).
+Review 98, angle (b), 2026-12-19:
+
+1. **The verse search lists verses without the word** (a regression from review 91's endings): "war" finds 56, 39 of them only "warn" (review 63: 17); "kin" finds only "kind"; "ear" keeps "earn" and "early". Done when "n", "d", "r(s)" follow only a stem ending in a vowel or e and "ly" only longer stems (war ≈ 18, no kind, no earn), review 91's numbers still hold (pray 106, forgive 142, believe 650, fast 17 with 2:183, ant 1), and check.js tests it.
 
 ## Needs the owner
 
@@ -30,6 +32,7 @@ Nothing open. Review 97, angle (g), 2026-12-19, looked at similar apps (Tarteel'
 
 ## Done
 
+- 2026-12-19 · **Build up keeps building: started on the last verse, and with ⏮ ⏭** (review 98, angle (b), items 1 and 2, fixed together: the same lines). Whether to build was decided once, from the verse Play started on, so a run started (or resumed) on the last verse never built again, even on later times through; and ⏮ ⏭ (the lock screen's only controls) started a new build from the verse before or after, throwing the build away (⏭ at "Verse 3 of 5 · 1–3" built 4, 4–5 and ended), while the paused button said "Play from verse 2" though Play went on with the step. Now it is decided each time through; ⏭ goes to the next step and ⏮ to the one before (playing or paused, on the lock screen too, and the arrow keys); paused, the button says "▶ Go on: 1–3"; the Bismillah only before a time through's first step; the lock screen names the coming step during the breath, and "· meaning" keeps the step. Checked with review 98's scripts on Pixel 7: paused at "Verse 5 of 5 · 1–5" then Play goes on with 1–5 and builds again from 1 the next time; ⏮ at 2 of 1–3 → 1–2; ⏭ at 3 of 1–3 → 1–4; play-check has the case (the previous code fails it).
 - 2026-12-19 · **"Build up" listening: verse 1, then 1–2, then 1–3…** (review 97, angle (g)). The classic way a surah is learned by ear (Hifz Musaa'id's "cumulative"); before, the player played one fixed stretch per pass and Memorize's Join built up a tap at a time, so with the phone locked it couldn't be done. Now Read → Options → **Build up: 1, 1–2, 1–3…** plays each step through, with the 2 s breath before the next ("Next: 1–3"), the step shown on the player and the lock screen ("Verse 2 of 5 · 1–3"), the Bismillah once; a chosen stretch or a link (`#surah-113-2-4`) builds from its first verse; Each verse 2×, When it ends and How many times keep their meaning (one time through is the whole build). Paused, Play goes back to the start of the step it was on; ⏭ and a tapped verse still jump. Checked on Pixel 7: 113 with ʿAfāsī, each step stops at the end of its last verse (3.48, 7.11, 12.15 s of his recording) and starts again from verse 1 2.0 s later, verses within a step straight on; with Each verse 2× and with a reciter of separate verse files too; pause and resume in step 2–3; play-check has the case.
 - 2026-12-19 · **The 2 s of quiet holds when you loop a stretch too, not only a whole surah** (review 95, angle (e)): looping "what I've learned" part-way through a surah, or any chosen stretch, its last verse is cut from the middle of the recording, where it ends at the next verse's start with only his short breath (about 0.2 s), yet the wait took it to end in a second of quiet: about 1.2 s heard, what you called "instantly". Now such a verse counts as ending in none, so the wait is 2 s. Checked on Pixel 7: `#surah-113-1-3` on repeat, cut at 12.15 s (his voice ends 11.91 s), 2.01 s waited: 2.25 s heard (was 1.24 s); a verse said again still waits 1 s; play-check has the case.
 - 2026-12-19 · **With Quran.com's API down, a surah's last words are no longer cut** (review 94, angle (d)). When api.qurancdn.com fails, ʿAfāsī's surah comes from mp3quran's copy of his recording, which ends differently: the quiet measured on Quran.com's (the item below) cut 2.5–4 s of his recitation from it (95:8 stopped at 59.78 of 64.94 s), and mp3quran's own timings end the last verse before his voice does (37, 67: about 2.5 s lost); and that stand-in was remembered for 30 days. Now the measured quiet applies only to the recording it was measured on, the last verse of mp3quran's timings plays to the end of its file (then the plain 1 s wait), and a stand-in is remembered for a day, so Quran.com's is back tomorrow; the old cached timings (ch2) are cleared. Checked with the API blocked: 95:8 plays to 64.94 of 64.94 s, 37:182 to 1449.56 of 1449.56 s; with it working, unchanged (95:8 stops at 54.07 s, a second into his quiet); play-check has the blocked case (the previous code fails it).
