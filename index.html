@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Alif</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="Read, listen and memorize the Quran, with transliteration and meaning for every word. 29 reciters, word-by-word highlighting, memorize line by line. Free, no sign-up.">
+<meta name="description" content="Read, listen and memorize the Quran, with transliteration and meaning for every word. 29 reciters, tap any word to hear it, memorize line by line. Free, no sign-up.">
 <meta name="theme-color" content="#0F2C26">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Alif">
 <meta property="og:title" content="Alif · Read, listen and memorize the Quran">
-<meta property="og:description" content="Every word with its transliteration and meaning, recited word by word. 29 reciters, memorize line by line, practise reading real words. Free, no sign-up.">
+<meta property="og:description" content="Every word with its transliteration and meaning, and its sound on a tap. 29 reciters, memorize line by line, practise reading real words. Free, no sign-up.">
 <meta property="og:url" content="https://henryprzygocki.github.io/Alif/">
 <meta property="og:image" content="https://henryprzygocki.github.io/Alif/img/og.png">
 <meta property="og:image:width" content="1200">
@@ -27,8 +27,8 @@
 <!-- web fonts never hold up the first paint (slow mobile data): the page shows at once in system fonts, then swaps -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Literata:wght@500;600&family=Amiri+Quran&family=Scheherazade+New:wght@400;700&family=Noto+Naskh+Arabic:wght@400;600&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Literata:wght@500;600&family=Amiri+Quran&family=Scheherazade+New:wght@400;700&family=Noto+Naskh+Arabic:wght@400;600&display=swap"></noscript>
-<script>/* the surah list starts loading with the page, not after the scripts */ window.ALIF_INDEX = fetch("data/quran/index.json?v=20261219003518").then(r => r.ok ? r.json() : Promise.reject(new Error("index"))); window.ALIF_INDEX.catch(() => {});</script>
-<link rel="stylesheet" href="css/app.css?v=20261219003518">
+<script>/* the surah list starts loading with the page, not after the scripts */ window.ALIF_INDEX = fetch("data/quran/index.json?v=20261219003657").then(r => r.ok ? r.json() : Promise.reject(new Error("index"))); window.ALIF_INDEX.catch(() => {});</script>
+<link rel="stylesheet" href="css/app.css?v=20261219003657">
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 </head>
 <body>
@@ -50,20 +50,20 @@
 </div>
 <div class="tooltip" id="tooltip"></div>
 
-<script>window.APP_VERSION = "20261219003518";</script>
-<script src="js/core.js?v=20261219003518"></script>
-<script src="js/data.js?v=20261219003518"></script>
-<script src="js/store.js?v=20261219003518"></script>
-<script src="js/ramadan.js?v=20261219003518"></script>
-<script src="js/translit.js?v=20261219003518"></script>
-<script src="js/quran-translit.js?v=20261219003518"></script>
-<script src="js/words.js?v=20261219003518"></script>
-<script src="js/iqra.js?v=20261219003518"></script>
-<script src="js/surah-info.js?v=20261219003518"></script>
-<script src="js/quran.js?v=20261219003518"></script>
-<script src="js/voice.js?v=20261219003518"></script>
-<script src="js/views/today.js?v=20261219003518"></script>
-<script src="js/views/surahs.js?v=20261219003518"></script>
-<script src="js/app.js?v=20261219003518"></script>
+<script>window.APP_VERSION = "20261219003657";</script>
+<script src="js/core.js?v=20261219003657"></script>
+<script src="js/data.js?v=20261219003657"></script>
+<script src="js/store.js?v=20261219003657"></script>
+<script src="js/ramadan.js?v=20261219003657"></script>
+<script src="js/translit.js?v=20261219003657"></script>
+<script src="js/quran-translit.js?v=20261219003657"></script>
+<script src="js/words.js?v=20261219003657"></script>
+<script src="js/iqra.js?v=20261219003657"></script>
+<script src="js/surah-info.js?v=20261219003657"></script>
+<script src="js/quran.js?v=20261219003657"></script>
+<script src="js/voice.js?v=20261219003657"></script>
+<script src="js/views/today.js?v=20261219003657"></script>
+<script src="js/views/surahs.js?v=20261219003657"></script>
+<script src="js/app.js?v=20261219003657"></script>
 </body>
 </html>

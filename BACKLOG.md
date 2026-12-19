@@ -16,7 +16,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-- **Texts still promise the word highlight removed on Dec 18** (review 84): index.html's description ("word-by-word highlighting"), README's "A surah" row ("words lighting up as they are recited"), comments in js/quran.js. Done when `grep -rn -i "highlighting\|lighting up\|lights up" index.html README.md js` finds nothing.
+Nothing open. Review 84, angle (b), 2026-12-19, found three wrong results; all three are done (below).
 
 ## Needs the owner
 
@@ -29,6 +29,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Done
 
+- 2026-12-19 · **No text promises the word highlight any more** (review 84): the search and share descriptions in index.html ("word-by-word highlighting", "recited word by word"), README's "A surah" row and two comments in js/quran.js said what was removed on Dec 18. `grep -rn -i "highlighting\|lighting up\|lights up" index.html README.md js` finds nothing.
 - 2026-12-19 · **Memorize "In parts": the first and last parts keep the verse's first and last word again** (review 84): the Dec 18 revert had taken away the measured edges these used, so 2:197's last part stopped at 30.81 s inside "al-albāb" and 9:109's first part started at 0.42 s inside "afaman". Now, with no data files, a part from the verse's first word starts where the whole verse does and one to its last word ends where it ends: 32.31 s (the verse 32.29 s) and 0 s; 2:255's middle part is unchanged (4.2–9.51 s). A play-check case covers all three (the old code fails it).
 - 2026-12-19 · **"▶ Just this verse" plays just that verse** (review 84, angle (b)): on a surah's last verse (or a chosen stretch's), with "When it ends: Start again" it played the verse, waited, then the whole surah on repeat; with Next surah / My surahs it went on into the next surah. It now plays once and stops, as on every other verse (a link to one verse, #surah-67-5-5, still loops it). Checked on Pixel 7: 113:5 with Start again, Next surah and Stop, and 113:3, each plays once, stays on 113.
 - 2026-12-18 · **Your requests on the surah player**: (1) a surah on repeat, a stretch of verses on loop, a whole-surah recording on loop, and "Next surah" / "My surahs" now wait 1 s before starting again (3 s, then 2 s, were still too long for the owner) ("Again in a moment"), instead of running straight on; (2) the word-by-word highlight is gone (the verse being recited is still marked), because Quran.com's word times for ʿAfāsī are off by up to a second or two (see Needs the owner); this also ends 113:5 not lighting up; (3) ʿAfāsī's single verses play their whole file again, as before Dec 15: the trimming to his voice, its 114 timing files and tools/afasy_edges.py are removed. Checked on Pixel 7 Chromium: 113 on repeat (surah ends 30.2 s, Bismillah again 33.2 s; it was 0.15 s), Badr at-Turkī's 108 on repeat (3 s), 113:2, 113:5 and 112:1 play 0 → end of their files; check.js, play-check.js, reg-dev, migrate 8/8.

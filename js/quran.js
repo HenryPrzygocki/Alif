@@ -7,9 +7,9 @@
   const pad = (n, l = 3) => String(n).padStart(l, '0');
 
   /* Reciters, in groups.
-     qcom      = Quran.com recitation: has word timings, so each word lights up as it is recited
+     qcom      = Quran.com recitation: has word timings, to cut a part of a long verse or a single word
      qdc       = only on Quran.com's newer audio service (skip the older API)
-     everyayah = per-verse files on EveryAyah: a backup, or the only source (then the highlight is estimated)
+     everyayah = per-verse files on EveryAyah: a backup, or the only source
      mq        = [read id, folder] at mp3quran.net: a whole-surah file with verse timings, for playing verses back to back
      chapter   = whole-surah files only: no verse by verse, so line-by-line practice uses another reciter
      (a reciter with only mq has no per-verse files: each verse is cut from the whole-surah file by its timings)
