@@ -131,9 +131,9 @@
        call after switching to Português so the surahs already open have it */
     usePt() { return Promise.all(Object.values(docs).map(addPt)); },
     /* every surah's Portuguese meaning, to search them: [[verse, …] or null, …] for surahs 1–114. Fetched once (about 320 KB
-       as sent), the phone's copy after that; a surah that could not load (no connection) is tried again next time */
+       as sent), the phone's copy after that; a surah that could not load (no connection, or cut short) is tried again next time */
     ptAll() {
-      if (!ptAllWait) ptAllWait = Promise.all(Array.from({ length: 114 }, (_, i) => fetch(Q.asset(`data/quran/pt/${i + 1}.json`)).then(r => (r.ok ? r.json() : null), () => null)))
+      if (!ptAllWait) ptAllWait = Promise.all(Array.from({ length: 114 }, (_, i) => fetch(Q.asset(`data/quran/pt/${i + 1}.json`)).then(r => (r.ok ? r.json() : null)).catch(() => null)))   // no connection, or a file cut short: missing
         .then(all => { if (all.some(x => !Array.isArray(x))) ptAllWait = null; return all; });
       return ptAllWait;
     },

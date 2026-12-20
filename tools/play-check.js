@@ -14,7 +14,7 @@
         Build up's steps, ⏭ and "Go on"; a stored build of null; Revise counting only the day's first recall; ʿAfāsī's 113:5 by "▶ Just this verse" whole and nothing
         of verse 4, verse by verse his own file; An-Naba's verses his files; Quran.com's API down, the stand-in to its end;
         al-Ḥudhayfī's Al-Ikhlāṣ back to back, its last verse (missing from mp3quran's timings) heard once; Learn's
-        "Listen to verses 1–3" on repeat
+        "Listen to verses 1–3" on repeat; the Portuguese verse search with a file cut short
         (the owner: "it finishes the last ayah and it instantly starts", then "like 2 seconds", "still too long"; "just revert")
    Prints ok / FAIL for each and exits 1 if any failed. */
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
@@ -387,6 +387,20 @@ async function playAlone(p, n, v, opts = {}) {
     const chosen = await p5.evaluate(() => Q.store.qPrefs().readRange);
     report(twice && chosen === 'learned', `Learn's "Listen to verses 1–3" with Start again on: ${!hasBtn ? 'no such button' : twice ? 'a second time through' : 'once, then stopped'}, Verses "${chosen}"`, 'should go round again, as "what I\'ve learned"');
     await ctx5.close();
+    // the verse search in Portuguese, its first download with one file cut short (the connection lost half-way): it said
+    // "Looking for verses…" for ever, every later search too (review 112); now that surah counts as missing and is fetched again
+    const ctx6 = await phone(), p6 = await ctx6.newPage();
+    let cut = true;
+    await p6.route(/data\/quran\/pt\/2\.json/, r => (cut ? r.fulfill({ status: 200, contentType: 'application/json', body: '["Alif, Lām' }) : r.continue()));
+    await p6.goto(base + '#today'); await p6.waitForFunction(() => window.Q && Q.store);
+    await p6.evaluate(() => { Q.store.setQPref('transLang', 'pt'); location.hash = '#surahs'; });
+    await p6.waitForSelector('#surah-search');
+    const hits = async w => { await p6.fill('#surah-search', w); await p6.waitForFunction(() => { const b = document.querySelector('.verse-hits'); return b && !/Looking for/.test(b.textContent); }, null, { timeout: 15000 }).catch(() => {}); return p6.evaluate(() => (document.querySelector('.verse-hits') || {}).textContent || ''); };
+    const first = await hits('paciência'); cut = false;
+    const second = await hits('paciencia');
+    const n1 = (first.match(/· (\d+)/) || [])[1], n2 = (second.match(/· (\d+)/) || [])[1];
+    report(/1 surah could not be searched/.test(first) && n2 === '20' && !/could not/.test(second), `Portuguese search with Al-Baqarah's file cut short: ${n1 ? n1 + ' verses' : first.slice(0, 40) || 'nothing'}${/1 surah could not/.test(first) ? ', one surah not searched' : ''}; the next search ${n2 ? n2 + ' verses' : second.slice(0, 40) || 'nothing'}`, 'should answer without that surah and say so, then find all 20 the next time');
+    await ctx6.close();
   }
 
   await browser.close(); app.close();

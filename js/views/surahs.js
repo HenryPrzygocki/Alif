@@ -660,7 +660,7 @@
         const box = h('div', { class: 'verse-hits' }, h('p', { class: 'small muted' }, `Looking for verses that mention “${q}”…`));
         rows.append(box);
         vsTimer = setTimeout(async () => {
-          const { m, missing } = pt ? await ptMatches(q) : await enMatches(q);
+          const { m, missing } = await (pt ? ptMatches(q) : enMatches(q)).catch(() => ({ m: null, missing: 114 }));   // never a box left saying "Looking…"
           if (my !== vsAsked || !box.isConnected) return;
           const offline = navigator.onLine === false;
           if (!m || (!m.length && missing)) { box.replaceChildren(h('p', { class: 'small muted' }, offline ? 'Searching the verses needs a connection the first time.' : 'The verse search did not answer. Try again in a moment.')); return; }
