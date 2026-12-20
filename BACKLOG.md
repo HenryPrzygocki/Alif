@@ -6,7 +6,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 | Angle | Last used |
 |---|---|
-| (a) asked for, got only in part | 2026-12-19 11:08 UTC |
+| (a) asked for, got only in part | 2026-12-20 17:54 UTC |
 | (b) wrong results | 2026-12-20 17:44 UTC |
 | (c) using it the owner's way, on the owner's screens | 2026-12-19 11:30 UTC |
 | (d) when something fails | 2026-12-20 17:41 UTC |
@@ -16,7 +16,11 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-Nothing open. Review 106, angle (b), 2026-12-20, found two wrong results in Revise's schedule; both are done (below). Review 105, angle (d), 2026-12-20, found every failure it tried handled (a surah never opened, Play with no connection, odd links, unreadable or full storage). Review 104, angle (g), 2026-12-20, found nothing new worth adding: what similar apps offer (Quran.com, Tarteel, Ayat, hifz apps) Alif has, or it waits under Needs the owner. Review 103's three are done (below).
+Review 107, angle (a), 2026-12-20: asked for, got only in part. One item:
+
+1. **The 2 s before a surah on repeat starts again holds only for ʿAfāsī's Quran.com recordings.** Their end quiet is measured (`data/timings/afasy-tail.json`) and used only for URLs under his qdc `tail` (js/quran.js, the whole-surah clip in `verse()`); every other whole-surah recording plays to its end and then waits 1 s. With ffmpeg (-45 dB): al-Luḥaydān's 113 ends in 2.95 s of quiet, 103 in 3.23 s, so about 4 s is heard, twice what you called "still too long"; Badr at-Turkī ends in none (about 1 s); ʿAfāsī's mp3quran copy (used when Quran.com's API is down) 0.39 s (about 1.4 s). You get: the same short breath whichever reciter or copy plays. Done when the quiet of each whole-surah source is measured (a general `tools/afasy_tail.py`) and used for all of them, al-Luḥaydān's 113 on repeat gives about 2 s on Pixel 7, and play-check has a case for a reciter other than ʿAfāsī. About 1–2 hours; not begun (it came in at the end of the 18:13 window).
+
+Review 106, angle (b), 2026-12-20, found two wrong results in Revise's schedule; both are done (below). Review 105, angle (d), 2026-12-20, found every failure it tried handled (a surah never opened, Play with no connection, odd links, unreadable or full storage). Review 104, angle (g), 2026-12-20, found nothing new worth adding: what similar apps offer (Quran.com, Tarteel, Ayat, hifz apps) Alif has, or it waits under Needs the owner. Review 103's three are done (below).
 
 ## Needs the owner
 
