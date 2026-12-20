@@ -4,7 +4,7 @@
    Needs Playwright with its Chromium (npm i -g playwright && npx playwright install chromium), and a connection
    for the recitations. It serves this folder itself, opens the app as an Android phone (Pixel 7) and checks:
      1. progress saved by eight earlier versions opens with nothing lost (tools/fixtures/old-saves.json)
-     2. a kept surah plays with no connection
+     2. a kept surah plays with no connection, and a copy kept the way it no longer is (Dec 19) is kept again by itself
      3. a download the connection cuts carries on where it stopped (a stand-in server stalls it)
      4. a verse that can't load with no connection, while verses play one after another, waits and then plays
         (the owner's complaint: "when i lock the screen the audio eventually stops")
@@ -87,6 +87,25 @@ async function playAlone(p, n, v, opts = {}) {
       report(!r.error && /^blob:/.test(r.src) && r.stop - r.start > 3.4 && r.stop - r.start < 3.8, `113:2 with no connection plays ${r.error || r2(r.stop - r.start) + ' s from the kept copy'}`, 'should play its 3.6 s from a kept copy');
       await p.evaluate(() => Q.offline.drop(113, 'afasy'));
     }
+    // a copy kept the way it no longer is (Al-Infiṭār kept before Dec 19: cuts of his whole recording, by verse times
+    // found off): opened online, it is kept again by itself, and with no connection a verse then plays his own file
+    await ctx.setOffline(false);
+    await p.evaluate(async () => {
+      const old = 'https://download.quranicaudio.com/qdc/mishari_al_afasy/murattal/82.mp3', verses = {};
+      for (let v = 1; v <= 19; v++) verses[v] = { src: old, start: v * 4, end: v * 4 + 4 };
+      await (await caches.open('alif-audio')).put(new URL('offline/afasy/82.json', location.href).href, new Response(JSON.stringify({ n: 82, rid: 'afasy', at: 1, verses, ch: { url: old }, urls: [old] })));
+      await (await caches.open('alif-audio')).put(old, new Response(new Blob([new Uint8Array(1000)]), { headers: { 'Content-Type': 'audio/mpeg' } }));
+      Q.storage.set('alif.offline', { 'afasy:82': { at: 1, bytes: 1000 } });
+      Q.store.setQPref('reciter', 'afasy');
+    });
+    await p.goto('about:blank'); await p.goto(base + '#surah-82');
+    await p.waitForFunction(() => window.Q && Q.offline && /Kept on this device/.test((document.querySelector('.offline-control') || {}).textContent || '') && Q.offline.list()[0] && Q.offline.list()[0].at > 1, null, { timeout: 60000 }).catch(() => {});
+    const re = await p.evaluate(async () => ({ kept: Q.offline.list().map(k => k.rid + ':' + k.n + (k.at > 1 ? ' again' : '')), strays: (await Q.offline.strays()).urls.length }));
+    await ctx.setOffline(true);
+    const own = await playAlone(p, 82, 3);
+    report(re.kept.join() === 'afasy:82 again' && !re.strays && !own.error && /^blob:/.test(own.src) && own.start < 0.1, `82 kept before Dec 19, opened online: ${re.kept.join() === 'afasy:82' ? 'still the old copy' : re.kept.join() + ', ' + re.strays + ' files left over'}; then with no connection 82:3 plays ${own.error || (/^blob:/.test(own.src) ? 'from the phone' : own.src) + ' from ' + r2(own.start) + ' s'}`, 'should be kept again by itself, the old recording gone, and play his own verse file');
+    await ctx.setOffline(false);
+    await p.evaluate(() => Q.offline.drop(82, 'afasy'));
     await ctx.close();
   }
 

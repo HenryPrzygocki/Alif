@@ -45,10 +45,11 @@ and juz where the printed mushaf has them) and the readings (none left with Arab
 written three times, every practice word accepted as it is shown, in both spellings), one line per
 check, and fails if any does not hold.
 
-A change to the player, Keep offline or saved progress also needs `node tools/play-check.js` (about a
-minute and a half; needs Playwright with Chromium and a connection). It serves the app itself, opens it as
+A change to the player, Keep offline or saved progress also needs `node tools/play-check.js` (about four
+minutes; needs Playwright with Chromium and a connection). It serves the app itself, opens it as
 an Android phone and checks: progress saved by eight earlier versions (`tools/fixtures/old-saves.json`)
-opens with nothing lost; a kept surah plays with no connection; a download cut halfway carries on where
+opens with nothing lost; a kept surah plays with no connection, and one kept the way it no longer is (An-Naba
+before Dec 19) is kept again by itself when opened online; a download cut halfway carries on where
 it stopped; a verse that can't load with no connection, in a surah on repeat, waits for it and then plays; a long
 verse's first and last parts (Memorize, In parts) keep its first and last word; a surah on repeat, or a stretch of
 it, leaves about 2 s between his last word and the start again (measured from where his voice ends, not from the data

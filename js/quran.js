@@ -504,6 +504,10 @@
     return rec;
   }
 
+  /* a copy kept before its surah's verse times were found off (qdcOff): cuts of the whole recording, where his verse
+     files are played now. Offline it still plays (better than nothing); online it is passed over and kept again */
+  const outdated = (rec, r) => !!(rec && rec.ch && r && r.qdcOff && r.qdcOff.includes(rec.n));
+
   /* no connection, and this reciter is not kept: another reciter's copy of the surah, if there is one */
   const toldFallback = new Set();
   function keptOther(n, rid) {
@@ -608,8 +612,7 @@
   async function verseClips(n, v, reciterId) {
     const r = Q.RECITER[Q.verseReciter(reciterId)] || Q.RECITER.husary;
     const rec = await warm(n, r.id);
-    // a copy kept before its surah's verse times were found off holds cuts of the whole recording: online, his verse files
-    const stale = rec && rec.verses[v] && rec.verses[v].end != null && r.qdcOff && r.qdcOff.includes(n) && navigator.onLine !== false;
+    const stale = navigator.onLine !== false && outdated(rec, r);   // online: his verse files, not the old cuts
     if (rec && rec.verses[v] && !stale) return [Object.assign({}, rec.verses[v], { est: docs[n] && docs[n].verses[v - 1] ? wordWeights(docs[n].verses[v - 1].words) : null })];
     const t = await timings(n, r.id);
     const est = docs[n] && docs[n].verses[v - 1] ? wordWeights(docs[n].verses[v - 1].words) : null;
@@ -792,6 +795,8 @@
       const w = all[reciterId + ':' + n];
       return w ? { at: w.at, bytes: v.bytes + w.bytes } : null;
     },
+    /* kept, but no longer the way the surah is kept now (outdated, above): to be kept again */
+    async outdated(n, reciterId) { const rid = Q.verseReciter(reciterId); return outdated(await readRec(n, rid), Q.RECITER[rid]); },
     /* what keeping a surah takes: the verses' clips, the files to fetch (with a mirror for a whole-surah file) */
     async plan(n, reciterId) {
       const rid = Q.verseReciter(reciterId);
@@ -913,18 +918,22 @@
   Q.offlineControl = function (n, reciterId, opts = {}) {
     const h = Q.h;
     const box = h('span', { class: 'offline-control' });
-    const busy = (got, total) => `Downloading ${mbText(got)}${total && got <= total ? ' of ' + mbText(total) : ''} MB…`;   // an estimate passed: no "of"
+    let again = false;   // keeping an outdated copy again
+    const busy = (got, total) => `${again ? 'Updating' : 'Downloading'} ${mbText(got)}${total && got <= total ? ' of ' + mbText(total) : ''} MB…`;   // an estimate passed: no "of"
     const follow = () => {
       const btn = h('button', { class: opts.btnClass || 'btn sm', type: 'button', disabled: true }, busy(0, 0));
       box.replaceChildren(btn);
       let size = 0;
       Q.offline.keep(n, reciterId, (got, total) => { size = total || size; if (btn.isConnected) btn.textContent = busy(got, total); })
-        .then(bytes => { if (opts.onKept) opts.onKept(bytes); draw(); })
+        .then(async bytes => {
+          if (again) { again = false; await Q.offline.dropStrays().catch(() => {}); Q.toast('Kept copy updated: each verse now starts and ends where he does'); }   // the old recording goes
+          if (opts.onKept) opts.onKept(bytes); draw();
+        })
         .catch(err => {
           const full = err && (err.name === 'QuotaExceededError' || /quota/i.test(err.message || ''));
           Q.toast(full ? `Not enough room on this phone for this surah${size ? ' (' + mbText(size) + ' MB)' : ''}. Remove surahs you kept in Setup, or free some space.`
             : navigator.onLine ? 'Could not download the recitation. Try again later.' : 'You are offline: connect to download it.', full ? { label: 'Setup', fn: () => Q.go('setup') } : undefined);
-          draw();
+          again = false; draw();
         });
     };
     function draw() {
@@ -933,6 +942,8 @@
         box.replaceChildren(h('span', { class: 'small' + (opts.remove ? '' : ' muted') }, `✓ ${opts.keptLabel || 'Kept offline'} · ${mbText(k.bytes)} MB`,
             Q.iosTab && Q.iosTab() ? ' · kept for good once Alif is on your Home Screen' : Q.installOffer && Q.persisted === false ? ' · kept for good once Alif is installed' : ''),
           opts.remove ? h('button', { class: 'btn ghost sm', type: 'button', onclick: async () => { await Q.offline.drop(n, reciterId); Q.toast('Removed from this device'); draw(); } }, 'Remove') : null);
+        // kept the way it is no longer kept: online, kept again by itself (what you asked for, as it is meant to be)
+        if (navigator.onLine && !Q.offline.job(n, reciterId)) Q.offline.outdated(n, reciterId).then(o => { if (o && box.isConnected && !Q.offline.job(n, reciterId)) { again = true; follow(); } }).catch(() => {});
         return;
       }
       if (Q.offline.job(n, reciterId)) { follow(); return; }
