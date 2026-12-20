@@ -8,7 +8,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 |---|---|
 | (a) asked for, got only in part | 2026-12-20 17:54 UTC |
 | (b) wrong results | 2026-12-20 17:44 UTC |
-| (c) using it the owner's way, on the owner's screens | 2026-12-19 11:30 UTC |
+| (c) using it the owner's way, on the owner's screens | 2026-12-20 20:22 UTC |
 | (d) when something fails | 2026-12-20 17:41 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-20 16:14 UTC |
 | (f) what can go | 2026-12-20 16:47 UTC |
@@ -16,7 +16,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 ## Open
 
-Review 107, angle (a), 2026-12-20, found the 2 s breath held only for ʿAfāsī's Quran.com recordings; done (below), and what it found while doing it (al-Ḥudhayfī's last verses heard twice) is done too. Nothing open: the next run starts with a review, angle (c).
+Review 107, angle (a), 2026-12-20, found the 2 s breath held only for ʿAfāsī's Quran.com recordings; done (below), and what it found while doing it (al-Ḥudhayfī's last verses heard twice) is done too. Review 108, angle (c), 2026-12-20, used it as you do on a Pixel 7 (Learn, Memorize, Read, Options, a verse's menu, the lock-screen info) and found one fault, Learn's "Listen to verses 1–N" not repeating; done (below).
 
 Review 106, angle (b), 2026-12-20, found two wrong results in Revise's schedule; both are done (below). Review 105, angle (d), 2026-12-20, found every failure it tried handled (a surah never opened, Play with no connection, odd links, unreadable or full storage). Review 104, angle (g), 2026-12-20, found nothing new worth adding: what similar apps offer (Quran.com, Tarteel, Ayat, hifz apps) Alif has, or it waits under Needs the owner. Review 103's three are done (below).
 
@@ -31,6 +31,8 @@ Review 106, angle (b), 2026-12-20, found two wrong results in Revise's schedule;
 - **Remove the switched-off letter "Hear" / record-your-teacher code, or keep it for later?** It is off by design (js/voice.js: "SWITCHED OFF for now … no good recording of each letter yet") and nothing can turn it on, but about 7 KB and some 120 lines still ship with the Alphabet pages (letters.js recorder, practice.js "Hear" buttons, voice.js LETTER_AUDIO, the .rec-* styles). Removing it saves that space (git keeps the code); keeping it makes switching on easy once letter recordings exist. Your recitation recordings on surah pages are not affected either way. (Review 36 notes that js/voice.js loads on every page, and that "make sure that the dongle is optimized for space" may already be a yes; it is left for you to say.)
 
 ## Done
+
+- 2026-12-20 · **Learn's "Listen to verses 1–N" repeats** (review 108, angle (c); you asked to repeat a surah over and over). Half-way through a surah, that button played the verses you have learned once and stopped, whatever "When it ends" said, with no count, no Build up, and Options showing "Whole surah": it played a stretch of the page's range rather than a range of its own. Now it chooses Options' "what I've learned" (the same verses) and plays it, so Start again, the 2 s breath, How many times and Build up all go through those verses, and Options shows what is playing (it stays chosen for the surahs you are part way through; a surah known or not begun plays whole). Checked on Pixel 7: An-Nās 1–3 learned, Start again on: verse 3, "Again in a moment", verse 1 two seconds later, "time 2" and on; Options "1–3 · what I've learned"; play-check has the case (the previous code fails it).
 
 - 2026-12-20 · **Al-Ḥudhayfī's surahs no longer play their last verse twice** (from review 107). mp3quran's verse timings, the only ones for his whole-surah recordings, leave out the last verse of 108 of his 114 surahs (and the last eleven of An-Nisāʾ for al-Juhanī; one for ash-Shuraym's stand-in, 65). So back to back the verse before was taken for the last and played to the end of the recording, through the missing verse, which then played again from his verse file (112:3 played 12.69–22.98 s, then 112004.mp3). The other mp3quran-timed reciters and our own snapped copies have every verse (all 114 surahs checked for each). Its times run on with no break, so a verse left out is now the stretch between the one before and the one after, the last to the end of the recording (then the measured 2 s); a run of several stays out and plays from his verse files; and the last verse is the surah's last, not the last one timed. Kept copies take one file fewer (112: the recording alone, not also 112004.mp3), and copies kept before play right too. Checked on Pixel 7: 112 back to back plays 6.03–9.54, 9.57–12.68, 12.69–16.20, 16.21–21.52 s of the one recording; play-check has the case (the previous code fails it).
 

@@ -1320,8 +1320,12 @@
     drawMode();
     if (jumpTo) { store().qSetRead(n, pos, pageOf(doc, pos)); requestAnimationFrame(() => { const el = list.querySelector(`[data-verse="${pos}"]`); if (el) { showVerse(el, false); holdVerse(el); } }); }   // opened at a verse: you are there
     if (Q.autoPlay === n) {
-      const r = Q.autoPlayRange; Q.autoPlay = null; Q.autoPlayRange = null;   // from Learn: "Listen to verses 1–5"
-      setTimeout(() => { if (list.isConnected) whole() ? playWhole() : r ? playFrom(r[0], r[1]) : playFrom(1); }, 400);
+      // from Learn: "Listen to verses 1–5" is Options' "what I've learned", so "Start again", the count and Build up go
+      // through those verses as they do when it is chosen there, and Options shows what is playing
+      const r = Q.autoPlayRange; Q.autoPlay = null; Q.autoPlayRange = null;
+      const learned = r && learnedRange() && learnedRange().join() === r.join();
+      if (learned && prefs().readRange !== 'learned') { store().setQPref('readRange', 'learned'); drawVersesField(); }
+      setTimeout(() => { if (list.isConnected) whole() ? playWhole() : learned ? playFrom(r[0]) : r ? playFrom(r[0], r[1]) : playFrom(1); }, 400);
     }
 
     /* where you are reading, so "Continue reading" can bring you back. Only once you move: the page placed for you

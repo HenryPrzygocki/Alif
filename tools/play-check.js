@@ -13,7 +13,8 @@
         his voice, not from data/timings/*-tail.json; ʿAfāsī and al-Luḥaydān), keeps its count over a pause and stops after "How many times";
         Build up's steps, ⏭ and "Go on"; a stored build of null; Revise counting only the day's first recall; ʿAfāsī's 113:5 by "▶ Just this verse" whole and nothing
         of verse 4, verse by verse his own file; An-Naba's verses his files; Quran.com's API down, the stand-in to its end;
-        al-Ḥudhayfī's Al-Ikhlāṣ back to back, its last verse (missing from mp3quran's timings) heard once
+        al-Ḥudhayfī's Al-Ikhlāṣ back to back, its last verse (missing from mp3quran's timings) heard once; Learn's
+        "Listen to verses 1–3" on repeat
         (the owner: "it finishes the last ayah and it instantly starts", then "like 2 seconds", "still too long"; "just revert")
    Prints ok / FAIL for each and exits 1 if any failed. */
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
@@ -372,6 +373,20 @@ async function playAlone(p, n, v, opts = {}) {
     report(h3 && h4 && !h3.error && h3.src === 'r1/112.mp3' && h3.last < 16.6 && h4.src === 'r1/112.mp3' && h4.first > 15.9 && h4.first < 16.5 && h4.last > 20.6 && h4.last <= 23.06,
       `al-Ḥudhayfī's 112:3 then 112:4 back to back: ${hs(h3)}, then ${h4 ? hs(h4) : 'nothing'}`, 'should be verse 3 to 16.2 s, then verse 4 from there to past his voice: each once');
     await ctx4.close();
+    // Learn's "Listen to verses 1–3", half-way through a surah, with "When it ends: Start again": it went through once and
+    // stopped, and Options said "Whole surah" (review 108); now it is Options' "what I've learned", on repeat
+    const ctx5 = await phone(), p5 = await ctx5.newPage();
+    await p5.goto(base + '#today'); await p5.waitForFunction(() => window.Q && Q.store);
+    await p5.evaluate(() => { const s = Q.store; s.qMemorizeSurah(113, 5); for (let v = 1; v <= 3; v++) s.qLearned('114:' + v);
+      s.setQPref('reciter', 'afasy'); s.setQPref('verseReciter', 'afasy'); s.setQPref('loop', true); s.setQPref('speed', 2); });
+    await p5.reload(); await p5.waitForFunction(() => window.Q && Q.store);
+    const listen = p5.getByText(/Listen to verses 1–3/).first();
+    const hasBtn = await listen.waitFor({ timeout: 10000 }).then(() => true, () => false);
+    if (hasBtn) await listen.click();
+    const twice = hasBtn && await p5.waitForFunction(() => /time 2/.test((document.querySelector('.qplayer') || {}).textContent || ''), null, { timeout: 40000 }).then(() => true, () => false);
+    const chosen = await p5.evaluate(() => Q.store.qPrefs().readRange);
+    report(twice && chosen === 'learned', `Learn's "Listen to verses 1–3" with Start again on: ${!hasBtn ? 'no such button' : twice ? 'a second time through' : 'once, then stopped'}, Verses "${chosen}"`, 'should go round again, as "what I\'ve learned"');
+    await ctx5.close();
   }
 
   await browser.close(); app.close();
