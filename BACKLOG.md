@@ -12,7 +12,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | (d) when something fails | 2026-12-20 21:25 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-20 22:07 UTC |
 | (f) what can go | 2026-12-20 22:38 UTC |
-| (g) new things worth most | 2026-12-20 20:55 UTC |
+| (g) new things worth most | 2026-12-20 22:49 UTC |
 
 ## Open
 
@@ -22,7 +22,9 @@ Review 112, angle (d), 2026-12-20, tried what was added since the last (d): the 
 
 Review 117, angle (f), 2026-12-20, looked at what changed since review 110, every tracked file and what refers to it, function names, CSS classes, fonts and every request on Pixel 7, and found two things; both are done (below).
 
-Nothing open: the next run starts with a review, angle (g).
+Review 118, angle (g), 2026-12-20, compared Alif with Quran.com, Tarteel, Ayat and the hifẓ trackers and found one thing worth adding (below).
+
+1. **Mark a word your teacher corrected, from the surah page.** A word can be marked as slipped only on the "Say it from memory" card after Reveal, and only in a verse already learned (js/views/surahs.js, the one caller of `qSlip`); on Read, tapping a word only plays it. So a correction made in a lesson, on a verse still being learned or while reading with the teacher, has nowhere to go. The marking already exists and does the rest: a marked word is underlined in Read and Memorize, listed under Revise's "Verses that keep slipping", and cleared after two later days right. You get: your teacher's corrections kept on the words themselves, the per-word mistake tracking Tarteel and the hifẓ apps offer, on the store and backup you already have. Think first about the gesture: a tap already plays the word, so a long-press or a small action beside it, and whether a verse not yet learned can hold a mark without touching its schedule (store.js clears marks only on recall grades). Done when, on Pixel 7, قُلۡ in 114:1 marked from Read with An-Nās not begun is underlined in Read and Memorize and listed under "Verses that keep slipping", a second press removes it, and play-check has the case.
 
 Review 106, angle (b), 2026-12-20, found two wrong results in Revise's schedule; both are done (below). Review 105, angle (d), 2026-12-20, found every failure it tried handled (a surah never opened, Play with no connection, odd links, unreadable or full storage). Review 104, angle (g), 2026-12-20, found nothing new worth adding: what similar apps offer (Quran.com, Tarteel, Ayat, hifz apps) Alif has, or it waits under Needs the owner. Review 103's three are done (below).
 
