@@ -12,11 +12,11 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | (d) when something fails | 2026-12-19 11:46 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-20 16:14 UTC |
 | (f) what can go | 2026-12-20 16:47 UTC |
-| (g) new things worth most | 2026-12-19 10:15 UTC |
+| (g) new things worth most | 2026-12-20 17:39 UTC |
 
 ## Open
 
-Nothing open. Review 103, angle (f), 2026-12-20, found three things that could go or were wasted; all three are done (below).
+Nothing open. Review 104, angle (g), 2026-12-20, found nothing new worth adding: what similar apps offer (Quran.com, Tarteel, Ayat, hifz apps) Alif has, or it waits under Needs the owner. Review 103's three are done (below).
 
 ## Needs the owner
 
