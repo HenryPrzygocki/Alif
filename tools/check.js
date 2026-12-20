@@ -172,6 +172,14 @@ function check(name, problems) {
     ...Object.entries(ptFinds).flatMap(([q, ws]) => ws.filter(w => !ptWordRe(q).test(unaccent(`e o ${w}, foi`))).map(w => `${q} misses "${w}"`)),
     ...Object.entries(ptMisses).flatMap(([q, ws]) => ws.filter(w => ptWordRe(q).test(unaccent(`e o ${w}, foi`))).map(w => `${q} finds "${w}"`))]);
 
+  // only what the site uses is in the repository, so only that is published: test screenshots have slipped in three times
+  // (learn-span.png, ux2/, ptsearch/more.png, 298 KB on the live site). Every tracked file sits where the site's files do
+  const tracked = require('child_process').execFileSync('git', ['ls-files'], { cwd: require('path').join(__dirname, '..'), encoding: 'utf8' }).split('\n').filter(Boolean);
+  const TOP = ['.gitignore', '.nojekyll', 'BACKLOG.md', 'CLAUDE.md', 'README.md', 'index.html', 'manifest.webmanifest', 'sw.js', 'version.json'];
+  const DIRS = /^(img|audio|fonts|data|js|css|tools|\.github)\//;
+  check('the repository holds only the site and its tools: no screenshot or stray file anywhere (pictures only in img/)',
+    tracked.filter(f => !(TOP.includes(f) || DIRS.test(f)) || (/\.(png|jpe?g|gif|webp|webm|mp4)$/i.test(f) && !/^img\//.test(f))).map(f => f + ' should not be in the repository'));
+
   console.log(failed ? `${failed} check${failed > 1 ? 's' : ''} failed` : 'all checks passed');
   process.exit(failed ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

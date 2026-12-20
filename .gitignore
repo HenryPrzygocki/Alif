@@ -1,7 +1,10 @@
 __pycache__/
-ux2/
-# screenshots and recordings from test runs, never part of the site
-/*.png
-/*.jpg
-/*.webm
+# screenshots and recordings from test runs, never part of the site: anywhere but img/ (tools/check.js checks it)
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webm
+*.mp4
+!/img/**
 /*.ics
