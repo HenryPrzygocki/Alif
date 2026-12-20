@@ -11,12 +11,12 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | (c) using it the owner's way, on the owner's screens | 2026-12-20 20:22 UTC |
 | (d) when something fails | 2026-12-20 17:41 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-20 20:38 UTC |
-| (f) what can go | 2026-12-20 16:47 UTC |
+| (f) what can go | 2026-12-20 20:52 UTC |
 | (g) new things worth most | 2026-12-20 17:39 UTC |
 
 ## Open
 
-Review 107, angle (a), 2026-12-20, found the 2 s breath held only for ʿAfāsī's Quran.com recordings; done (below), and what it found while doing it (al-Ḥudhayfī's last verses heard twice) is done too. Review 108, angle (c), 2026-12-20, used it as you do on a Pixel 7 (Learn, Memorize, Read, Options, a verse's menu, the lock-screen info) and found one fault, Learn's "Listen to verses 1–N" not repeating; done (below). Review 109, angle (e), 2026-12-20, checked the numbers, texts and tests against the app (gaps, single verses, README's counts and ranges, offline with the real service worker) and found one untrue: each data file's URL said to carry a hash of its own content, but one hash covered all of data/; done (below).
+Review 107, angle (a), 2026-12-20, found the 2 s breath held only for ʿAfāsī's Quran.com recordings; done (below), and what it found while doing it (al-Ḥudhayfī's last verses heard twice) is done too. Review 108, angle (c), 2026-12-20, used it as you do on a Pixel 7 (Learn, Memorize, Read, Options, a verse's menu, the lock-screen info) and found one fault, Learn's "Listen to verses 1–N" not repeating; done (below). Review 109, angle (e), 2026-12-20, checked the numbers, texts and tests against the app (gaps, single verses, README's counts and ranges, offline with the real service worker) and found one untrue: each data file's URL said to carry a hash of its own content, but one hash covered all of data/; done (below). Review 110, angle (f), 2026-12-20, looked for what can go (every asset, data file, function name, style class and stored key) and found nothing beyond what waits below: the word sweep, under the highlight question, is wholly unused (no caller passes a word callback), about 20 lines in js/quran.js. Nothing open: the next run starts with a review, angle (d).
 
 Review 106, angle (b), 2026-12-20, found two wrong results in Revise's schedule; both are done (below). Review 105, angle (d), 2026-12-20, found every failure it tried handled (a surah never opened, Play with no connection, odd links, unreadable or full storage). Review 104, angle (g), 2026-12-20, found nothing new worth adding: what similar apps offer (Quran.com, Tarteel, Ayat, hifz apps) Alif has, or it waits under Needs the owner. Review 103's three are done (below).
 
