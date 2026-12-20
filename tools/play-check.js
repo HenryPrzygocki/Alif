@@ -435,6 +435,15 @@ async function playAlone(p, n, v, opts = {}) {
     const fresh = await summary('s => {}', true), known = await summary("s => { s.qMemorizeSurah(112, 4); s.setQPref('remind', true); }", false);
     report(/4 verses: .*4 missed/.test(fresh) && !/come back/.test(fresh) && /not learned/.test(fresh) && /4 verses: .*\(4 right the second time\)/.test(known) && /come back tomorrow/.test(known),
       `Test's summary, 112 not begun: "${fresh}"; known, reminders on: "${known}"`, 'should count verses, and promise they come back only when they will');
+    // Keep offline's size for a surah kept as verse files: 8 sampled files scaled by letters said about 6.0 MB for An-Naba's
+    // 4.75 (review 116); now every file's own size up to 50 of them, remembered so the next page asks nothing
+    const ctx9 = await phone(), p9 = await ctx9.newPage();
+    let heads = 0; p9.on('request', r => { if (r.method() === 'HEAD') heads++; });
+    await p9.goto(base + '#today'); await p9.waitForFunction(() => window.Q && Q.offline);
+    const s1 = await p9.evaluate(() => Q.offline.size(78, 'afasy')), h1 = heads; heads = 0;
+    const s2 = await p9.evaluate(() => Q.offline.size(78, 'afasy')), h2 = heads;
+    report(!s1.estimated && Math.abs(s1.bytes - 4749758) < 50000 && s2.bytes === s1.bytes && h2 === 0, `An-Naba with ʿAfāsī, Keep offline's size: ${s1.estimated ? 'about ' : ''}${r2(s1.bytes / 1e6)} MB (${h1} sizes asked), then ${h2} asked the next time`, 'should be what is kept, 4.75 MB, and asked once');
+    await ctx9.close();
   }
 
   await browser.close(); app.close();
