@@ -252,17 +252,31 @@
     // his verse files instead, kept copies too
     if (r.qdcOff && r.qdcOff.includes(n)) return Promise.resolve(null);
     const rk = r.id + ':' + n;
-    if (recMem[rk] && recMem[rk].ch) return Promise.resolve(recMem[rk].ch);
+    if (recMem[rk] && recMem[rk].ch) return Promise.resolve(gaps(recMem[rk].ch, n));
     const key = `huruf.ch3.${r.id}.${n}`;   // ch2: cuts snapped to the pauses (tools/snap_timings.py); ch3: mp3quran's marked
     if (chapMem[key] !== undefined) return Promise.resolve(chapMem[key]);
     const cached = Q.storage.get(key, null);
     // Quran.com's recording failed once and mp3quran's stood in: Quran.com's again tomorrow, not in a month
     const keep = cached && cached.d && cached.d.mq && r.qdcChapter ? 86400000 : 30 * 86400000;
-    if (cached && Date.now() - cached.t < keep) return Promise.resolve(chapMem[key] = cached.d);
+    if (cached && Date.now() - cached.t < keep) return Promise.resolve(chapMem[key] = gaps(cached.d, n));
     // a failure is not remembered: the next try (back online, the API answering again) fetches anew
-    if (!chapWait[key]) chapWait[key] = fetchChapter(r, n).then(d => { if (d) { chapMem[key] = d; Q.storage.set(key, { t: Date.now(), d }); } return d; })
+    if (!chapWait[key]) chapWait[key] = fetchChapter(r, n).then(d => { if (d) { chapMem[key] = gaps(d, n); Q.storage.set(key, { t: Date.now(), d }); } return d; })
       .catch(() => null).finally(() => { delete chapWait[key]; });
     return chapWait[key];
+  }
+  /* mp3quran leaves a verse out of some surahs' timings: the last of 108 surahs for al-Ḥudhayfī, the last eleven of
+     An-Nisāʾ for al-Juhanī. Its times run on with no break, so a verse left out lies between the one before and the
+     one after (the last: to the end of the recording); a longer run stays out and plays from his verse files */
+  function gaps(d, n) {
+    const N = (docs[n] && docs[n].verses.length) || (quran.meta(n) || {}).verses;
+    if (!d || !d.mq || !N) return d;
+    for (let k = 1; k <= N; k++) {
+      if (d.v[k] || !d.v[k - 1]) continue;
+      const from = d.v[k - 1].end;
+      if (k === N) d.v[k] = { start: from, end: null, seg: null };
+      else if (d.v[k + 1] && d.v[k + 1].start - from > 1) d.v[k] = { start: from, end: d.v[k + 1].start, seg: null };
+    }
+    return d;
   }
   /* Quran.com's whole-surah recording and its verse (and word) timings: { url, v: { 1: { start, end, seg } } } or null */
   async function qdcChapter(r, n) {
@@ -1010,7 +1024,7 @@
         if (ch && ch.v[v]) {
           const est = docs[n] && docs[n].verses[v - 1] ? wordWeights(docs[n].verses[v - 1].words) : null;
           const clip = { src: ch.url, start: ch.v[v].start, end: ch.v[v].end, seg: ch.v[v].seg, est };
-          const lastV = v === Math.max(...Object.keys(ch.v).map(Number));
+          const lastV = v === (docs[n] ? docs[n].verses.length : Math.max(...Object.keys(ch.v).map(Number)));
           if (lastV && ch.mq) clip.end = null;   // mp3quran's timings end the surah too soon: to the end of the recording
           // a verse before the last ends where the next begins: only his short breath (about 0.2 s) after his voice
           if (!lastV) clip.quiet = 0;

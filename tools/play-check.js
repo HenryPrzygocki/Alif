@@ -12,7 +12,8 @@
      6. a surah on repeat, or a stretch of it, leaves about 2 s between his last word and the start again (measured from
         his voice, not from data/timings/*-tail.json; ʿAfāsī and al-Luḥaydān), keeps its count over a pause and stops after "How many times";
         Build up's steps, ⏭ and "Go on"; a stored build of null; Revise counting only the day's first recall; ʿAfāsī's 113:5 by "▶ Just this verse" whole and nothing
-        of verse 4, verse by verse his own file; An-Naba's verses his files; Quran.com's API down, the stand-in to its end
+        of verse 4, verse by verse his own file; An-Naba's verses his files; Quran.com's API down, the stand-in to its end;
+        al-Ḥudhayfī's Al-Ikhlāṣ back to back, its last verse (missing from mp3quran's timings) heard once
         (the owner: "it finishes the last ayah and it instantly starts", then "like 2 seconds", "still too long"; "just revert")
    Prints ok / FAIL for each and exits 1 if any failed. */
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
@@ -351,6 +352,26 @@ async function playAlone(p, n, v, opts = {}) {
     const lg = await p3.evaluate(() => window.__gap), lHeard = lg ? (lg.ct - 24.15) / 2 + lg.wait : 0;
     report(lg && /luhaidan/.test(lg.src) && lg.ct > 24.6 && lHeard > 1.7 && lHeard < 2.4, `al-Luḥaydān's 113 on repeat at speed 2: ${lg ? `stopped at ${r2(lg.ct)} s, ${r2(lg.wait)} s waited: ${r2(lHeard)} s heard` : 'never started again'} between his last sound and the start again`, 'should be about 2 s too (it was about 4 s), his voice whole');
     await ctx3.close();
+    // mp3quran's timings for al-Ḥudhayfī leave out the last verse of 108 surahs: Al-Ikhlāṣ's rows stop at verse 3
+    // (12.66–16.2 s of 23.06; his voice ends at about 20.5 s). Back to back, 112:3 then ends at 16.2 s and 112:4 follows on
+    // in the same recording, so verse 4 is heard once (it played after 112:3 had run on to the end of the file)
+    const ctx4 = await phone(), p4 = await ctx4.newPage();
+    await p4.goto(base + '#today'); await p4.waitForFunction(() => window.Q && Q.audio && Q.quran);
+    const hud = await p4.evaluate(async () => {
+      await Q.quran.load(112); Q.audio.setRate(2);
+      const out = [];
+      for (const v of [3, 4]) {
+        let first = null, last = 0, src = '';
+        const iv = setInterval(() => { const a = Q.audio.el; if (a && a.src && !a.paused) { if (first === null) first = a.currentTime; last = a.currentTime; src = a.src; } }, 5);
+        try { await Q.audio.verse(112, v, 'hudhaify', null, { flow: true }); } catch (e) { clearInterval(iv); return [{ error: e.message }]; }
+        clearInterval(iv); out.push({ first, last, src: src.split('/').slice(-2).join('/') });
+      }
+      return out;
+    });
+    const [h3, h4] = hud, hs = h => h.error || `${h.src} ${r2(h.first)}–${r2(h.last)} s`;
+    report(h3 && h4 && !h3.error && h3.src === 'r1/112.mp3' && h3.last < 16.6 && h4.src === 'r1/112.mp3' && h4.first > 15.9 && h4.first < 16.5 && h4.last > 20.6 && h4.last <= 23.06,
+      `al-Ḥudhayfī's 112:3 then 112:4 back to back: ${hs(h3)}, then ${h4 ? hs(h4) : 'nothing'}`, 'should be verse 3 to 16.2 s, then verse 4 from there to past his voice: each once');
+    await ctx4.close();
   }
 
   await browser.close(); app.close();
