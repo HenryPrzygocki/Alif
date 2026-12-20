@@ -108,7 +108,6 @@
     return h('div', { class: 'tj-here' }, h('div', { class: 'row' }, chips), say);
   }
 
-  /* Words of one verse. hide(i) → 'show' | 'cue' | 'blank'. */
   /* "What comes next?" after a verse whose words come again in the surah (Al-Kāfirūn 3 and 5, Ar-Raḥmān's refrain 31 times):
      how many verses before it to show, so the place is one only: 0 for most, 3 at most in the whole Quran; -1 if none do */
   function placeCue(texts, v) {
@@ -120,6 +119,7 @@
     }
     return -1;
   }
+  /* Words of one verse. hide(i) → 'show' | 'cue' | 'blank'. */
   function wordLine(doc, v, opt = {}) {
     const p = prefs();
     const mode = opt.mode || p.text;

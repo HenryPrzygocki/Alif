@@ -663,14 +663,15 @@
     return clips;
   }
 
+  /* a file's size from its server (Content-Length), without fetching it; 0 when it does not come in 5 s */
+  async function head(u) {
+    const ctl = window.AbortController ? new AbortController() : null, t = ctl && setTimeout(() => ctl.abort(), 5000);
+    try { const r = await fetch(u, { method: 'HEAD', mode: 'cors', signal: ctl ? ctl.signal : undefined }); return Number(r.headers.get('content-length')) || 0; } catch (e) { return 0; } finally { clearTimeout(t); }
+  }
   /* what keeping a surah downloads, in bytes: each file's Content-Length; for a surah of more than 50 verse files, 24 of them
      spread over it and scaled by the length of every verse's text (within 4% for al-Muʿayqlī's 2, 26 and 55; 8 were 12–16%
      over, and ʿAfāsī's An-Naba 27%: how long a verse is recited does not follow its letters closely) */
   async function measure(pl, n) {
-      const head = async u => {
-        const ctl = window.AbortController ? new AbortController() : null, t = ctl && setTimeout(() => ctl.abort(), 5000);   // a size that does not come in 5 s: left out
-        try { const r = await fetch(u, { method: 'HEAD', mode: 'cors', signal: ctl ? ctl.signal : undefined }); return Number(r.headers.get('content-length')) || 0; } catch (e) { return 0; } finally { clearTimeout(t); }
-      };
       const sum = a => a.reduce((x, y) => x + y, 0);
       const own = Object.keys(pl.verses).map(Number).filter(v => pl.verses[v].src !== (pl.ch && pl.ch.url));
       let bytes, estimated = false;
@@ -694,9 +695,7 @@
   const jobs = {};
   /* how much of a file holds its first seconds: its share of the length, with room for the tags at its head */
   async function partBytes(part) {
-    const ctl = window.AbortController ? new AbortController() : null, t = ctl && setTimeout(() => ctl.abort(), 5000);
-    let size = 0;
-    try { size = Number((await fetch(part.from, { method: 'HEAD', mode: 'cors', signal: ctl ? ctl.signal : undefined })).headers.get('content-length')) || 0; } catch (e) { /* unknown: the whole file */ } finally { clearTimeout(t); }
+    const size = await head(part.from);   // unknown: the whole file
     if (!size || !(part.dur > part.sec)) return 0;
     return Math.min(size, Math.ceil(32768 + size * (part.sec / part.dur) * 1.1));
   }
