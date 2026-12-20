@@ -321,14 +321,23 @@
       }
       return Object.values(by).filter(g => g.due > 0).sort((a, b) => a.last - b.last);
     },
-    /* grade a recall: 'again' | 'hard' | 'good' */
+    /* grade a recall: 'again' | 'hard' | 'good'. Only the day's first recall of a verse moves it on: said again the
+       same day (a missed verse asked again in Revise, a second Test) right after hearing it, it may come back sooner,
+       never later, and doesn't count toward a slipped word's "right twice" */
     qGrade(key, grade) {
       const r = S.quran.v[key] || (S.quran.v[key] = { s: 0, due: Q.dayKey(), n: 0, miss: 0, last: 0 });
-      r.n++; r.last = Date.now();
+      const today = Q.dayKey(), sameDay = !!(r.n && r.last && Q.dayKey(new Date(r.last)) === today), was = { s: r.s, due: r.due };
+      if (!sameDay) r.n++;
+      r.last = Date.now();
       if (grade === 'again') { r.s = 1; r.miss++; r.due = Q.dayKey(Q.addDays(new Date(), 1)); }
       else if (grade === 'hard') { r.s = Math.max(1, r.s); r.due = Q.dayKey(Q.addDays(new Date(), Math.max(1, Math.floor(INTERVALS[r.s] / 2)))); }
       else { r.s = Math.min(6, r.s + 1); r.due = Q.dayKey(Q.addDays(new Date(), INTERVALS[r.s])); if (!r.mem) r.mem = Date.now(); }
-      if (r.slip) { r.slipOk = grade === 'good' ? (r.slipOk || 0) + 1 : 0; if (r.slipOk >= 2) { delete r.slip; delete r.slipOk; } }
+      if (sameDay) { r.s = Math.min(r.s, was.s); if (was.due < r.due) r.due = was.due; }
+      if (r.slip) {
+        if (grade !== 'good') r.slipOk = 0;
+        else if (!sameDay && r.slipDay !== today) r.slipOk = (r.slipOk || 0) + 1;   // not the sitting it was marked in
+        if (r.slipOk >= 2) { delete r.slip; delete r.slipOk; delete r.slipDay; }
+      }
       const d = store._day();
       d.q = (d.q || 0) + 1;
       if (grade === 'again') d.qw = (d.qw || 0) + 1;
@@ -342,7 +351,7 @@
         .map(([k, r]) => ({ key: k, miss: r.miss, words: r.slip ? Object.keys(r.slip).map(Number).sort((p, q) => p - q).map(i => r.slip[i]) : [] }));
     },
     /* a word you slipped on in a verse you know ("surah:verse", word index, its Arabic): marked, or unmarked
-       if it was; it clears itself once the verse is graded Got it twice in a row. Returns whether it is marked now */
+       if it was; it clears itself once the verse is graded Got it twice in a row, on later days. Returns whether it is marked now */
     qSlip(key, i, ar) {
       const r = S.quran.v[key];
       if (!r) return false;
@@ -350,7 +359,7 @@
       const on = sl[i] == null;
       if (on) sl[i] = String(ar); else delete sl[i];
       if (!Object.keys(sl).length) delete r.slip;
-      r.slipOk = 0;
+      r.slipOk = 0; r.slipDay = Q.dayKey();
       store.save();
       return on;
     },

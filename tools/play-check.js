@@ -11,7 +11,7 @@
      5. a long verse's first and last parts (Memorize, In parts) keep the verse's first and last word
      6. a surah on repeat, or a stretch of it, leaves about 2 s between his last word and the start again (measured from
         his voice, not from data/timings/afasy-tail.json), keeps its count over a pause and stops after "How many times";
-        Build up's steps, ⏭ and "Go on"; a stored build of null; ʿAfāsī's 113:5 by "▶ Just this verse" whole and nothing
+        Build up's steps, ⏭ and "Go on"; a stored build of null; Revise counting only the day's first recall; ʿAfāsī's 113:5 by "▶ Just this verse" whole and nothing
         of verse 4, verse by verse his own file; An-Naba's verses his files; Quran.com's API down, the stand-in to its end
         (the owner: "it finishes the last ayah and it instantly starts", then "like 2 seconds", "still too long"; "just revert")
    Prints ok / FAIL for each and exits 1 if any failed. */
@@ -208,6 +208,18 @@ async function playAlone(p, n, v, opts = {}) {
     await p.evaluate(() => { location.hash = '#surah-112'; }); await p.waitForTimeout(1500);
     const odd = await p.evaluate(() => document.querySelectorAll('.qverse').length);
     report(odd >= 4, `112 with a stored build of null: ${odd} verse rows shown`, 'should open as ever: its 4 verses (and the Bismillah)');
+    // Revise: only the day's first recall moves a verse on (a missed verse asked again and got right still comes back
+    // tomorrow), and a slipped word needs two right recitations on later days
+    const rev = await p.evaluate(() => {
+      const s = Q.store, v = k => s.qVerse(k), tomorrow = Q.dayKey(Q.addDays(new Date(), 1));
+      const nextDay = k => { const r = v(k); r.last -= 86400000; if (r.slipDay) r.slipDay = Q.dayKey(Q.addDays(new Date(), -1)); };
+      s.qMemorizeSurah(112, 4);
+      s.qGrade('112:1', 'again'); s.qGrade('112:1', 'good');
+      s.qSlip('112:2', 1, 'x'); s.qGrade('112:2', 'good'); nextDay('112:2'); s.qGrade('112:2', 'good'); const kept = !!v('112:2').slip;
+      nextDay('112:2'); s.qGrade('112:2', 'good');
+      return { missedDue: v('112:1').due === tomorrow ? 'tomorrow' : v('112:1').due, kept, cleared: !v('112:2').slip };
+    });
+    report(rev.missedDue === 'tomorrow' && rev.kept && rev.cleared, `Revise: missed then got it in the same session, due ${rev.missedDue}; a slipped word after one later Got it ${rev.kept ? 'still marked' : 'cleared'}, after two ${rev.cleared ? 'cleared' : 'still marked'}`, 'should come back tomorrow, and clear only after two later days right');
     await p.evaluate(() => localStorage.removeItem('alif.built'));
     // "Build up": verse 1, then 1–2, then 1–3, a breath before each step, the Bismillah once
     await p.evaluate(() => { Q.audio.stop(); const s = Q.store; s.setQPref('build', true); s.setQPref('loop', false); s.setQPref('speed', 2); });
