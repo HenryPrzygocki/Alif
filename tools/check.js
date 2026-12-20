@@ -154,6 +154,15 @@ function check(name, problems) {
     ...Object.entries(finds).flatMap(([q, ws]) => ws.filter(w => !wordRe(q).test(`and the ${w} was`)).map(w => `${q} misses "${w}"`)),
     ...Object.entries(misses).flatMap(([q, ws]) => ws.filter(w => wordRe(q).test(`and the ${w} was`)).map(w => `${q} finds "${w}"`))]);
 
+  // "What comes next?" after a verse that comes again (Al-Kāfirūn 3 and 5): the verses before it make the place one only,
+  // so what follows its other copy is a wrong answer for a reason you can see (review 113: it was marked wrong with no clue)
+  const ci = sv.indexOf('function placeCue(texts, v) {');
+  const placeCue = ci < 0 ? null : new Function(sv.slice(ci, sv.indexOf('\n  }\n', ci) + 4) + '; return placeCue;')();
+  const textsOf = d => d.verses.map(x => (x.words || x.ar.split(' ')).join(' '));
+  check('What comes next?: a verse that comes again shows the verses before it, enough to be one place (3 at most), Al-Kāfirūn 3 and 5 one each, 112:1 none', !placeCue ? ['placeCue not found in js/views/surahs.js'] : [
+    ...docs.flatMap((d, i) => { const t = textsOf(d), bad = []; for (let v = 1; v < t.length; v++) { const c = placeCue(t, v); if (c < 0 || c > 3) bad.push(`${index[i].n}:${v} ${c}`); } return bad; }),
+    ...[[109, 3, 1], [109, 5, 1], [109, 4, 0], [112, 1, 0], [55, 13, 1]].filter(([n, v, c]) => placeCue(textsOf(docs[n - 1]), v) !== c).map(([n, v, c]) => `${n}:${v} shows ${placeCue(textsOf(docs[n - 1]), v)}, not ${c}`)]);
+
   // in Portuguese, on text without its accents: the word and its plural, typed with or without accents, not a longer word
   const pi = sv.indexOf('const plain = '), pj = sv.indexOf('async function ptMatches');
   const [unaccent, ptWordRe] = pi < 0 || pj < 0 ? [] : new Function(sv.slice(pi, pj) + '; return [plain, ptWordRe];')();

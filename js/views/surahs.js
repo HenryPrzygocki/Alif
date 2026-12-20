@@ -109,6 +109,17 @@
   }
 
   /* Words of one verse. hide(i) → 'show' | 'cue' | 'blank'. */
+  /* "What comes next?" after a verse whose words come again in the surah (Al-Kāfirūn 3 and 5, Ar-Raḥmān's refrain 31 times):
+     how many verses before it to show, so the place is one only: 0 for most, 3 at most in the whole Quran; -1 if none do */
+  function placeCue(texts, v) {
+    for (let c = 0; c < v; c++) {
+      const seq = texts.slice(v - 1 - c, v).join('|');
+      let k = 0;
+      for (let s = c; s < texts.length; s++) if (texts.slice(s - c, s + 1).join('|') === seq) k++;
+      if (k === 1) return c;
+    }
+    return -1;
+  }
   function wordLine(doc, v, opt = {}) {
     const p = prefs();
     const mode = opt.mode || p.text;
@@ -1952,6 +1963,7 @@
     function nextRun() {
       const p = prefs();
       const order = Q.shuffle(nextQs());
+      const texts = doc.verses.map(x => x.words.join(' '));
       let k = 0, right = 0;
       const opening = (v) => {
         const verse = doc.verses[v - 1];
@@ -1962,9 +1974,12 @@
       function draw() {
         const v = order[k];
         const target = v + 1;
+        // verse v's words come again: the verses before it say which time it is, and what follows it the other time stays
+        // among the choices (the slip these surahs are known for); where nothing tells the place apart, it is left out
+        const c = placeCue(texts, v), twin = x => x > 1 && x !== target && texts[x - 2] === texts[v - 1];
         const seen = new Set([opening(target).ar]);
         const opts = [target];
-        Q.shuffle(doc.verses.map(x => x.n).filter(x => x !== target && x !== v)).forEach(x => {
+        Q.shuffle(doc.verses.map(x => x.n).filter(x => x !== target && x !== v && !(c < 0 && twin(x)))).forEach(x => {
           const o = opening(x).ar;
           if (opts.length < 4 && !seen.has(o)) { seen.add(o); opts.push(x); }
         });
@@ -1980,7 +1995,7 @@
             if (ok) right++;
             grid.querySelectorAll('.nopt').forEach((b, j) => { if (shuffled[j] === target) b.classList.add('right'); else if (b === btn) b.classList.add('picked-wrong'); else b.classList.add('dim'); });
             fb.className = 'feedback ' + (ok ? 'good' : 'bad');
-            fb.textContent = ok ? 'Right' : `Verse ${target} starts differently. Listen:`;
+            fb.textContent = ok ? 'Right' : twin(x) ? `That follows it at verse ${x - 1}. Here verse ${target} comes. Listen:` : `Verse ${target} starts differently. Listen:`;
             store()._day().q = (store()._day().q || 0) + 1; store().save();
             const tok = makeRun(); stopRun(); run = tok; setRun(tok);
             Q.audio.verse(n, target, prefs().reciter).catch(audioProblem);
@@ -1998,6 +2013,8 @@
         show(
           h('div', { class: 'stage-top' }, h('span', { class: 'eyebrow' }, `What comes next? · ${k + 1} of ${order.length}`), h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { stopRun(); const asked = k + (grid.querySelector('.right') ? 1 : 0); asked ? done(asked) : menu(); } }, 'End test')),
           h('div', { class: 'frame lstage' },
+            c > 0 ? h('div', { class: 'qcue' }, h('span', { class: 'eyebrow' }, c === 1 ? `Verse ${v - 1}, and then` : `Verses ${v - c}–${v - 1}, and then`),
+              ...Array.from({ length: c }, (_, i) => wordLine(doc, v - c + i, { size: 'sm', meaning: false }))) : null,
             h('div', { class: 'eyebrow' }, `After verse ${v}…`),
             h('div', { class: 'qverse' }, verseBadge(v, { tabindex: -1 }), h('div', { class: 'qverse-main' }, wordLine(doc, v, { size: 'lg', meaning: false }))),
             h('div', { class: 'eyebrow' }, `…verse ${target} begins with`),
