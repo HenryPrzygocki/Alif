@@ -10,7 +10,7 @@
         (the owner's complaint: "when i lock the screen the audio eventually stops")
      5. a long verse's first and last parts (Memorize, In parts) keep the verse's first and last word
      6. a surah on repeat, or a stretch of it, leaves about 2 s between his last word and the start again (measured from
-        his voice, not from data/timings/afasy-tail.json), keeps its count over a pause and stops after "How many times";
+        his voice, not from data/timings/*-tail.json; ʿAfāsī and al-Luḥaydān), keeps its count over a pause and stops after "How many times";
         Build up's steps, ⏭ and "Go on"; a stored build of null; Revise counting only the day's first recall; ʿAfāsī's 113:5 by "▶ Just this verse" whole and nothing
         of verse 4, verse by verse his own file; An-Naba's verses his files; Quran.com's API down, the stand-in to its end
         (the owner: "it finishes the last ayah and it instantly starts", then "like 2 seconds", "still too long"; "just revert")
@@ -199,7 +199,7 @@ async function playAlone(p, n, v, opts = {}) {
     await p.locator('.qplayer button.btn.primary').first().click();
     await p.waitForFunction(() => window.__gap !== null, null, { timeout: 45000 }).catch(() => {});
     const gap = await p.evaluate(() => window.__gap);
-    // measured from his voice, not from afasy-tail.json, so a wrong value there fails here: his last word in
+    // measured from his voice, not from afasy-tail.json (tools/tails.js), so a wrong value there fails here: his last word in
     // murattal/113.mp3 ends at 22.67 s (ffmpeg silencedetect, -30 dB; after it only his echo fading, -42 dB and down)
     const inFile = gap ? gap.ct - AFASY_113_END : 0, heard = gap ? gap.wait + inFile / 2 : 0;   // played at speed 2
     report(gap && heard > 1.7 && heard < 2.4 && inFile > 0.5 && inFile < 1.2, `113 on repeat at speed 2: ${gap == null ? 'never started again' : `stopped ${r2(inFile)} s after his last word, ${r2(gap.wait)} s waited: ${r2(heard)} s heard`} between his last word and the start again`, 'should be about 2 s, his last word whole and about a second of his quiet');
@@ -319,7 +319,8 @@ async function playAlone(p, n, v, opts = {}) {
     const naba = await playAlone(p, 78, 2, { continuous: true });
     report(!naba.error && /\/078002\.mp3$/.test(naba.src) && naba.start < 0.1 && naba.stop > 4.9, `78:2 back to back plays ${naba.error || naba.src.split('/').pop() + ' ' + r2(naba.start) + '–' + r2(naba.stop) + ' s'}`, 'should be his whole 078002.mp3, not a cut of 78.mp3 at 6.43–11.55 s');
     await ctx.close();
-    // Quran.com's API down: mp3quran's copy of his recording stands in, which ends differently: its last verse to its end
+    // Quran.com's API down: mp3quran's copy of his recording stands in, which ends differently: its last verse to a second
+    // after his voice, which ends at 63.83 s of its 64.94 (ffmpeg silencedetect, -30 dB), by its own measured quiet
     const ctx2 = await phone(); await ctx2.route(/api\.qurancdn\.com/, r => r.abort());
     const p2 = await ctx2.newPage();
     await p2.goto(base + '#today'); await p2.waitForFunction(() => window.Q && Q.audio && Q.quran);
@@ -328,8 +329,28 @@ async function playAlone(p, n, v, opts = {}) {
       try { await Q.audio.verse(95, 8, 'afasy', null, { flow: true }); } catch (e) { return { error: e.message }; }
       return { src: Q.audio.el.src, t: Q.audio.el.currentTime, d: Q.audio.el.duration, quiet: Q.audio.lastQuiet() };
     });
-    report(!fb.error && /mp3quran/.test(fb.src) && fb.t > fb.d - 0.3 && fb.quiet == null, `95:8 with Quran.com's API down: ${fb.error || `${fb.src.split('/').slice(-3).join('/')} played to ${r2(fb.t)} of ${r2(fb.d)} s`}`, 'should play mp3quran\'s copy to its end, none of its last words cut');
+    report(!fb.error && /mp3quran/.test(fb.src) && fb.t > 63.83 + 0.5 && fb.t <= fb.d && fb.quiet > 500 && fb.quiet <= 1100, `95:8 with Quran.com's API down: ${fb.error || `${fb.src.split('/').slice(-3).join('/')} played to ${r2(fb.t)} of ${r2(fb.d)} s, ${r2((fb.quiet || 0) / 1000)} s of quiet told`}`, 'should play mp3quran\'s copy to about a second after his voice (63.83 s), none of its last words cut');
     await ctx2.close();
+    // another reciter, his whole-surah files: al-Luḥaydān's 113 ends in about 4 s of his own quiet after his voice (24.15 s
+    // of 28.03: 50 ms steps under -40 dB from there, measured with ffmpeg; only a faint echo, -43 dB and down, after it), so the start again also comes about 2 s after it
+    const ctx3 = await phone(), p3 = await ctx3.newPage();
+    await p3.goto(base + '#surah-113'); await p3.waitForFunction(() => window.Q && Q.store && Q.audio);
+    await p3.evaluate(() => { const s = Q.store; s.setQPref('reciter', 'luhaidan'); s.setQPref('loop', true); s.setQPref('gap', false); s.setQPref('repeat', 1); s.setQPref('speed', 2); location.hash = '#surahs'; });
+    await p3.waitForTimeout(300); await p3.evaluate(() => { location.hash = '#surah-113'; }); await p3.waitForTimeout(1500);
+    await p3.evaluate(() => {
+      window.__gap = null; let at = 0, ct = 0;
+      const iv = setInterval(() => {
+        const a = Q.audio.el;
+        if (!at && a.src && !a.paused) ct = a.currentTime;
+        if (!at && a.paused && ct > 3) at = performance.now();
+        else if (at && !a.paused) { window.__gap = { wait: (performance.now() - at) / 1000, ct, src: a.src }; clearInterval(iv); }
+      }, 10);
+    });
+    await p3.locator('.qplayer button.btn.primary').first().click();
+    await p3.waitForFunction(() => window.__gap !== null, null, { timeout: 60000 }).catch(() => {});
+    const lg = await p3.evaluate(() => window.__gap), lHeard = lg ? (lg.ct - 24.15) / 2 + lg.wait : 0;
+    report(lg && /luhaidan/.test(lg.src) && lg.ct > 24.6 && lHeard > 1.7 && lHeard < 2.4, `al-Luḥaydān's 113 on repeat at speed 2: ${lg ? `stopped at ${r2(lg.ct)} s, ${r2(lg.wait)} s waited: ${r2(lHeard)} s heard` : 'never started again'} between his last sound and the start again`, 'should be about 2 s too (it was about 4 s), his voice whole');
+    await ctx3.close();
   }
 
   await browser.close(); app.close();
