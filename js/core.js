@@ -303,8 +303,10 @@
   /* Version stamp (tools/stamp.py): added to data URLs so updates are never stuck in the cache */
   Q.VERSION = window.APP_VERSION || '';
   // data/ carries a hash of the data itself (tools/stamp.py), so a release that changes only code fetches no data again
-  Q.DATA_VERSION = window.DATA_VERSION || '';
-  Q.asset = path => { const v = path.startsWith('data/') && Q.DATA_VERSION || Q.VERSION; return path + (v ? (path.includes('?') ? '&' : '?') + 'v=' + v : ''); };
+  // a hash for each data folder (tools/stamp.py): a data file's URL changes only when a file in its folder does
+  Q.DATA_VERSION = window.DATA_VERSION || {};
+  const dataVer = path => { const D = Q.DATA_VERSION; return typeof D === 'string' ? D : D[path.slice(5, Math.max(4, path.split('?')[0].lastIndexOf('/')))]; };
+  Q.asset = path => { const v = path.startsWith('data/') && dataVer(path) || Q.VERSION; return path + (v ? (path.includes('?') ? '&' : '?') + 'v=' + v : ''); };
 
   /* Arabic font helpers */
   Q.arabicFontCss = id => (Q.FONT[id] || Q.FONT.hafs).css;

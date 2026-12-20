@@ -62,9 +62,9 @@ recording plays to its end.
 
 Then run `python3 tools/stamp.py` before committing. It puts a new version on every script and stylesheet
 (so browsers fetch the new files instead of cached ones) and updates `version.json`, which open tabs
-check to show a "Reload now" bar. The data (`data/`) carries a hash of its own content instead (`window.DATA_VERSION`),
+check to show a "Reload now" bar. The data (`data/`) carries a hash of each folder's content instead (`window.DATA_VERSION`),
 which the service worker answers from its copy at once: a release that changes only code makes no phone
-download the texts again.
+download the texts again, and one that changes a reciter's timings fetches only that folder again.
 
 ### Share images and icons
 
