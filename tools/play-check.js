@@ -406,6 +406,17 @@ async function playAlone(p, n, v, opts = {}) {
     const all = await p6.evaluate(() => [...document.querySelectorAll('.verse-hit b')].map(x => x.textContent));
     report(all.length === 142 && /90:17$/.test(all[all.length - 1]), `"misericórdia" in Portuguese: ${all.length} verses reached, the last ${all[all.length - 1] || 'none'}`, 'should reach all 142, to Al-Balad 90:17');
     await ctx6.close();
+    // Revise (Listen to all my surahs, Keep my surahs offline, slipping verses) with reminders off, as they are unless turned on:
+    // no way to it at all (review 116); now a plain link on Learn once a verse is memorized, none before
+    const ctx7 = await phone(), p7 = await ctx7.newPage();
+    await p7.goto(base + '#today'); await p7.waitForFunction(() => window.Q && Q.store); await p7.waitForTimeout(800);
+    const links = () => p7.$$eval('a[href="#review"]', els => els.filter(e => e.offsetParent).length);
+    const before = await links();
+    await p7.evaluate(() => { Q.store.qMemorizeSurah(114, 6); location.hash = '#progress'; }); await p7.waitForTimeout(300);
+    await p7.evaluate(() => { location.hash = '#today'; }); await p7.waitForTimeout(1200);
+    const after = await links(), remind = await p7.evaluate(() => Q.store.remindOn());
+    report(!remind && before === 0 && after === 1, `Learn with reminders ${remind ? 'on' : 'off'}: ${before} links to Revise with nothing memorized, ${after} with An-Nās known`, 'should be none, then one');
+    await ctx7.close();
   }
 
   await browser.close(); app.close();

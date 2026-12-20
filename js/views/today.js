@@ -23,10 +23,13 @@
     const iq = iqraLink();
     const iqraCard = iq ? h('section', { class: 'card review-cta slim iqra-cta' }, iq.text,
       h('a', { class: 'btn sm', href: '#practice', onclick: iq.go }, 'Read the page')) : null;
+    const knowsAny = () => Object.keys(Q.store.state.quran.v).some(k => Q.store.qStatus(k) === 'memorized');
     const tools = h('section', { class: 'card tools-row' },
       readLink(),
       iq ? null : h('a', { href: '#practice' }, h('b', null, 'Learn to read Arabic'), h('span', { class: 'small muted' }, 'Letters, then words, the Iqra way')),
-      Q.store.remindOn() ? h('a', { href: '#review' }, h('b', null, 'Revise'), h('span', { class: 'small muted' }, 'Recite surahs you know')) : null,
+      // Revise, a plain link (no count: reminders are yours to turn on): reciting, "Listen to all my surahs", "Keep my
+      // surahs offline" and the verses that keep slipping live there, so it is here once a verse is memorized
+      Q.store.remindOn() || knowsAny() ? h('a', { href: '#review' }, h('b', null, 'Revise'), h('span', { class: 'small muted' }, Q.store.remindOn() ? 'Recite surahs you know' : 'Recite, listen to or keep the surahs you know')) : null,
       h('a', { href: '#progress' }, h('b', null, 'Your progress'), h('span', { class: 'small muted' }, 'Surahs, verses and streak')));
 
     // revision reminders on and surahs waiting: say so here, where the Learn badge points
