@@ -678,15 +678,25 @@
           if (!m.length && named) { box.remove(); return; }   // a surah's name: no need to say no verse says it
           if (!m.length) { box.replaceChildren(h('p', { class: 'small muted' }, `No verse mentions “${q}” in the ${lang} meaning.`)); return; }
           const name = n => (index.find(x => x.n === n) || {}).name || 'Surah ' + n;
-          box.replaceChildren(h('p', { class: 'eyebrow' }, `Verses that mention “${q}” · ${m.length}${m.length > 30 ? ', the first 30' : ''}`),
-            ...m.slice(0, 30).map(({ n, v, text }) =>
-              h('a', { class: 'srow page-row verse-hit', href: `#surah-${n}-${v}`, onclick: e => {
-                e.preventDefault(); store().qSetLast({ n, tab: 'listen' }); Q.readAt = { n, v }; Q.go('surah-' + n);
-              } },
-                h('span', { class: 'snum' }, '۝'),
-                h('span', { class: 'srow-name' }, h('b', null, `${name(n)} ${n}:${v}`), h('span', { class: 'small muted' }, text)),
-                h('span'), h('span'), h('span'))),
+          // thirty at a time, in the Quran's order: a common word (misericórdia, 142) reaches the short surahs too
+          const row = ({ n, v, text }) => h('a', { class: 'srow page-row verse-hit', href: `#surah-${n}-${v}`, onclick: e => {
+            e.preventDefault(); store().qSetLast({ n, tab: 'listen' }); Q.readAt = { n, v }; Q.go('surah-' + n);
+          } },
+            h('span', { class: 'snum ayah', 'aria-hidden': 'true' }, Q.toArabicDigits(v)),   // the verse's number in its marker, as in the mushaf
+            h('span', { class: 'srow-name' }, h('b', null, `${name(n)} ${n}:${v}`), h('span', { class: 'small muted' }, text)),
+            h('span'), h('span'), h('span'));
+          let shown = 0;
+          const moreBtn = h('button', { class: 'btn ghost sm verse-more', type: 'button', onclick: () => { more(); } });
+          const more = () => {
+            const next = m.slice(shown, shown + 30); shown += next.length;
+            moreBtn.before(...next.map(row));
+            const left = m.length - shown;
+            if (left > 0) moreBtn.textContent = `Show ${Math.min(30, left)} more · ${left} left`; else moreBtn.remove();
+          };
+          const surahs = new Set(m.map(x => x.n)).size;
+          box.replaceChildren(h('p', { class: 'eyebrow' }, `Verses that mention “${q}” · ${m.length}${surahs > 1 ? ' in ' + surahs + ' surahs' : ''}`), moreBtn,
             missing ? h('p', { class: 'small muted' }, `${missing} ${missing === 1 ? 'surah' : 'surahs'} could not be searched with no connection.`) : null);
+          more();
         }, 600);
       }
       const search = h('input', { id: 'surah-search', class: 'input', type: 'search', placeholder: `Find a surah, a page (“page 50”) or a word (“${Q.quran.lang() === 'pt' ? 'paciência' : 'patience'}”)`, value: filter, oninput: e => { filter = e.target.value; renderRows(); } });

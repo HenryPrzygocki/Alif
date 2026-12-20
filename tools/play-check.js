@@ -400,6 +400,11 @@ async function playAlone(p, n, v, opts = {}) {
     const second = await hits('paciencia');
     const n1 = (first.match(/· (\d+)/) || [])[1], n2 = (second.match(/· (\d+)/) || [])[1];
     report(/1 surah could not be searched/.test(first) && n2 === '20' && !/could not/.test(second), `Portuguese search with Al-Baqarah's file cut short: ${n1 ? n1 + ' verses' : first.slice(0, 40) || 'nothing'}${/1 surah could not/.test(first) ? ', one surah not searched' : ''}; the next search ${n2 ? n2 + ' verses' : second.slice(0, 40) || 'nothing'}`, 'should answer without that surah and say so, then find all 20 the next time');
+    // a common word: thirty at a time, all of them reachable (review 115: the first 30 only, Al-Aʿrāf 7:63 the last)
+    await p6.fill('#surah-search', 'misericórdia'); await p6.waitForSelector('.verse-more', { timeout: 15000 }).catch(() => {});
+    for (let i = 0; i < 10 && await p6.locator('.verse-more').count(); i++) await p6.locator('.verse-more').click();
+    const all = await p6.evaluate(() => [...document.querySelectorAll('.verse-hit b')].map(x => x.textContent));
+    report(all.length === 142 && /90:17$/.test(all[all.length - 1]), `"misericórdia" in Portuguese: ${all.length} verses reached, the last ${all[all.length - 1] || 'none'}`, 'should reach all 142, to Al-Balad 90:17');
     await ctx6.close();
   }
 

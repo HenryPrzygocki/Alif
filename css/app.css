@@ -1127,6 +1127,7 @@ dialog.sheet::backdrop { background: rgba(10, 25, 20, .45); }
 .mushaf .qverse.current { background: var(--gold-soft); }
 .mushaf .qw { display: inline; padding: 0; border: 0; background: none; transition: color .15s; }
 .mushaf .ayah { font-family: var(--f-quran); color: var(--gold); white-space: nowrap; }
+.verse-hit .snum.ayah { font: 24px/1 var(--f-quran); color: var(--gold); }
 .surah-nav { display: flex; justify-content: space-between; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
 .vcard { display: grid; gap: 6px; padding: 10px 12px; margin-bottom: 8px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--paper, var(--sheet)); max-height: 40vh; overflow: auto; }
 .vcard[hidden] { display: none; }
