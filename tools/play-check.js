@@ -417,6 +417,24 @@ async function playAlone(p, n, v, opts = {}) {
     const after = await links(), remind = await p7.evaluate(() => Q.store.remindOn());
     report(!remind && before === 0 && after === 1, `Learn with reminders ${remind ? 'on' : 'off'}: ${before} links to Revise with nothing memorized, ${after} with An-Nās known`, 'should be none, then one');
     await ctx7.close();
+    // Test's summary: it promised "Missed verses come back tomorrow" when nothing would (a verse not learned is not marked;
+    // reminders off schedule nothing) and counted tries, not verses (review 116); now verses, and the promise only when true
+    const summary = async (setup, missTwice) => {
+      const c = await phone(), pg = await c.newPage();
+      await pg.goto(base + '#today'); await pg.waitForFunction(() => window.Q && Q.store);
+      await pg.evaluate(`(${setup})(Q.store); Q.store.qSetLast({ n: 112, tab: 'test' }); Q.audio.verse = () => Promise.resolve(); location.hash = '#surah-112'`);
+      await pg.waitForTimeout(1200); await pg.getByText('Say it from memory').first().click(); await pg.waitForTimeout(300);
+      const seen = new Set();
+      for (let k = 0; k < 12 && !(await pg.locator('.summary').count()); k++) {
+        await pg.keyboard.press('Space'); await pg.waitForTimeout(200);
+        const v = await pg.evaluate(() => document.querySelector('.stage-top .small.muted').textContent);
+        await pg.keyboard.press(missTwice || !seen.has(v) ? '1' : '3'); seen.add(v); await pg.waitForTimeout(200);
+      }
+      const t = (await pg.locator('.summary').innerText().catch(() => '')).replace(/\n+/g, ' / '); await c.close(); return t;
+    };
+    const fresh = await summary('s => {}', true), known = await summary("s => { s.qMemorizeSurah(112, 4); s.setQPref('remind', true); }", false);
+    report(/4 verses: .*4 missed/.test(fresh) && !/come back/.test(fresh) && /not learned/.test(fresh) && /4 verses: .*\(4 right the second time\)/.test(known) && /come back tomorrow/.test(known),
+      `Test's summary, 112 not begun: "${fresh}"; known, reminders on: "${known}"`, 'should count verses, and promise they come back only when they will');
   }
 
   await browser.close(); app.close();

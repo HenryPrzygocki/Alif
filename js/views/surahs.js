@@ -2116,7 +2116,9 @@
     if (recallCleanup) recallCleanup();
     const queue = keys.slice();
     const requeued = new Set();
-    let i = 0, revealed = false, got = 0, shaky = 0, missed = 0;
+    let i = 0, revealed = false;
+    // each verse counts once, by its first answer (what memory gave); a missed one comes again, its last answer kept apart
+    const first = new Map(), last = new Map(), marked = new Set();
     let run = null;
     function stopRun() { if (run) { run.cancel(); run = null; setRun(null); setLocalRun(null); } }
 
@@ -2145,9 +2147,10 @@
           revealed ? similarNote(key) : null));
       const grade = g => {
         stopRun();
-        if (store().qStatus(key) !== 'new') store().qGrade(key, g);   // a test never marks a verse you have not learned yet
-        if (g === 'again') { missed++; if (!requeued.has(key)) { requeued.add(key); queue.push(key); } }
-        else if (g === 'hard') shaky++; else got++;
+        if (store().qStatus(key) !== 'new') { store().qGrade(key, g); marked.add(key); }   // a test never marks a verse you have not learned yet
+        if (!first.has(key)) first.set(key, g);
+        last.set(key, g);
+        if (g === 'again' && !requeued.has(key)) { requeued.add(key); queue.push(key); }
         i++; revealed = false;
         if (i < queue.length) draw(); else finish();
       };
@@ -2178,12 +2181,17 @@
       });
     }
     function finish() {
-      const total = got + shaky + missed;
-      const score = total ? got / total : 0;
+      const f = [...first.values()], count = g => f.filter(x => x === g).length;
+      const got = count('good'), shaky = count('hard'), missed = count('again');
+      const fixed = [...requeued].filter(k => last.get(k) !== 'again').length;
+      const score = f.length ? got / f.length : 0;
+      const unmarked = f.length - [...first.keys()].filter(k => marked.has(k)).length;
       body.replaceChildren(h('div', { class: 'frame lstage' }, h('div', { class: 'summary' },
         h('div', { class: 'big num' }, Q.pct(score)),
-        h('p', null, `${got} got it · ${shaky} shaky · ${missed} missed`),
-        h('p', { class: 'muted' }, 'Missed verses come back tomorrow, shaky ones soon, solid ones later.'))),
+        h('p', null, `${f.length} ${f.length === 1 ? 'verse' : 'verses'}: ${got} got it · ${shaky} shaky · ${missed} missed${fixed ? ` (${fixed} right the second time)` : ''}`),
+        // only what will happen: verses come back only with revision reminders on, and only verses you have learned are marked
+        marked.size && store().remindOn() ? h('p', { class: 'muted' }, 'Missed verses come back tomorrow, shaky ones soon, solid ones later.') : null,
+        unmarked ? h('p', { class: 'muted' }, unmarked === f.length ? 'You have not learned these verses yet, so nothing was marked.' : `${unmarked} of them you have not learned yet, so they were not marked.`) : null)),
         h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'button', onclick: () => onExit() }, opts.doneLabel || 'Back to tests')));
       onDone({ score });
     }
