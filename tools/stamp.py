@@ -12,6 +12,18 @@ import re, json, datetime, hashlib, pathlib, subprocess
 NOT_SERVED = re.compile(r'^(tools/|\.github/|[^/]+\.md$|version\.json$|\.gitignore$|\.nojekyll$)')
 
 
+def data_hash():
+    """the data/ files alone: their URLs carry this, so they are fetched again only when one of them changes"""
+    files = subprocess.run(['git', 'ls-files', '--cached', '--others', '--exclude-standard', 'data'],
+                           capture_output=True, text=True, check=True).stdout.split('\n')
+    h = hashlib.sha256()
+    for f in sorted(set(files)):
+        p = pathlib.Path(f)
+        if f and p.is_file():
+            h.update(f.encode() + b'\0' + hashlib.sha256(p.read_bytes()).digest())
+    return h.hexdigest()[:12]
+
+
 def served_hash():
     """the files the site serves (tracked or new, not ignored), index.html without its version strings"""
     files = subprocess.run(['git', 'ls-files', '--cached', '--others', '--exclude-standard'],
@@ -25,6 +37,8 @@ def served_hash():
         if f == 'index.html':
             b = re.sub(rb'\?v=\d+', b'?v=', b)
             b = re.sub(rb'window\.APP_VERSION = "\d*"', b'window.APP_VERSION = ""', b)
+            b = re.sub(rb'window\.DATA_VERSION = "\w*"', b'window.DATA_VERSION = ""', b)
+            b = re.sub(rb'index\.json\?v=\w+', b'index.json?v=', b)
         h.update(f.encode() + b'\0' + hashlib.sha256(b).digest())
     return h.hexdigest()[:16]
 
@@ -41,8 +55,10 @@ idx = pathlib.Path('index.html')
 s = idx.read_text(encoding='utf8')
 s = re.sub(r'(href="css/app\.css)(\?v=\d+)?"', rf'\g<1>?v={v}"', s)
 s = re.sub(r'(src="js/[^"?]+\.js)(\?v=\d+)?"', rf'\g<1>?v={v}"', s)
-s = re.sub(r'("data/quran/index\.json)(\?v=\d+)?"', rf'\g<1>?v={v}"', s)
+d = data_hash()
+s = re.sub(r'("data/quran/index\.json)(\?v=\w+)?"', rf'\g<1>?v={d}"', s)
 s = re.sub(r'window\.APP_VERSION = "\d*"', f'window.APP_VERSION = "{v}"', s)
+s = re.sub(r'window\.DATA_VERSION = "\w*"', f'window.DATA_VERSION = "{d}"', s)
 idx.write_text(s, encoding='utf8')
 ver.write_text(json.dumps({'v': v, 'h': h}) + '\n', encoding='utf8')
 print('version', v)

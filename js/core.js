@@ -302,7 +302,9 @@
 
   /* Version stamp (tools/stamp.py): added to data URLs so updates are never stuck in the cache */
   Q.VERSION = window.APP_VERSION || '';
-  Q.asset = path => path + (Q.VERSION ? (path.includes('?') ? '&' : '?') + 'v=' + Q.VERSION : '');
+  // data/ carries a hash of the data itself (tools/stamp.py), so a release that changes only code fetches no data again
+  Q.DATA_VERSION = window.DATA_VERSION || '';
+  Q.asset = path => { const v = path.startsWith('data/') && Q.DATA_VERSION || Q.VERSION; return path + (v ? (path.includes('?') ? '&' : '?') + 'v=' + v : ''); };
 
   /* Arabic font helpers */
   Q.arabicFontCss = id => (Q.FONT[id] || Q.FONT.hafs).css;
