@@ -94,6 +94,7 @@
   Q.STARTER_SURAHS = [1, 112, 113, 114, 108, 103, 110, 109, 111, 106, 105, 107];
 
   const docs = {};
+  let ptAllWait = null;
   function addPt(doc) {
     if (doc.ptOk) return doc.ptOk;
     return (doc.ptOk = fetch(Q.asset(`data/quran/pt/${doc.n}.json`)).then(r => (r.ok ? r.json() : Promise.reject(new Error('pt'))))
@@ -129,6 +130,13 @@
     /* the Portuguese translation is a file of its own (data/quran/pt/N.json), fetched only by those who read it;
        call after switching to Português so the surahs already open have it */
     usePt() { return Promise.all(Object.values(docs).map(addPt)); },
+    /* every surah's Portuguese meaning, to search them: [[verse, …] or null, …] for surahs 1–114. Fetched once (about 320 KB
+       as sent), the phone's copy after that; a surah that could not load (no connection) is tried again next time */
+    ptAll() {
+      if (!ptAllWait) ptAllWait = Promise.all(Array.from({ length: 114 }, (_, i) => fetch(Q.asset(`data/quran/pt/${i + 1}.json`)).then(r => (r.ok ? r.json() : null), () => null)))
+        .then(all => { if (all.some(x => !Array.isArray(x))) ptAllWait = null; return all; });
+      return ptAllWait;
+    },
     /* tajweed colours for a loaded surah: doc.tj[v - 1][i] = [[text, code], …] or 0 */
     async tajweed(n) {
       const doc = await quran.load(n);

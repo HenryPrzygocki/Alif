@@ -154,6 +154,15 @@ function check(name, problems) {
     ...Object.entries(finds).flatMap(([q, ws]) => ws.filter(w => !wordRe(q).test(`and the ${w} was`)).map(w => `${q} misses "${w}"`)),
     ...Object.entries(misses).flatMap(([q, ws]) => ws.filter(w => wordRe(q).test(`and the ${w} was`)).map(w => `${q} finds "${w}"`))]);
 
+  // in Portuguese, on text without its accents: the word and its plural, typed with or without accents, not a longer word
+  const pi = sv.indexOf('const plain = '), pj = sv.indexOf('async function ptMatches');
+  const [unaccent, ptWordRe] = pi < 0 || pj < 0 ? [] : new Function(sv.slice(pi, pj) + '; return [plain, ptWordRe];')();
+  const ptFinds = { paciência: ['paciência', 'Paciência'], paciencia: ['paciência'], oração: ['oração', 'orações'], oracao: ['orações'], homem: ['homens'], animal: ['animais'], pai: ['pai', 'pais'], mulher: ['mulheres'], 'boas obras': ['boas obras'] };
+  const ptMisses = { mar: ['Maria', 'marido', 'amar'], pai: ['paixão'], paciência: ['pacientes'], fe: ['feito'] };
+  check('verse search in Portuguese: with or without accents, the word and its plural, not a longer word (mar, not Maria)', !ptWordRe ? ['ptWordRe not found in js/views/surahs.js'] : [
+    ...Object.entries(ptFinds).flatMap(([q, ws]) => ws.filter(w => !ptWordRe(q).test(unaccent(`e o ${w}, foi`))).map(w => `${q} misses "${w}"`)),
+    ...Object.entries(ptMisses).flatMap(([q, ws]) => ws.filter(w => ptWordRe(q).test(unaccent(`e o ${w}, foi`))).map(w => `${q} finds "${w}"`))]);
+
   console.log(failed ? `${failed} check${failed > 1 ? 's' : ''} failed` : 'all checks passed');
   process.exit(failed ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

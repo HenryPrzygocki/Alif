@@ -611,8 +611,10 @@
         if (!items.length && !pm && !jm && !vm) rows.append(h('p', { class: 'empty' }, 'No surah matches “' + filter + '”.'));
         verseSearch(rows, pm || jm || vm ? '' : filter, items.length > 0);
       };
-      /* a word or two ("patience", "parents"): the verses whose English meaning mentions it, from alquran.cloud's search
-         of Saheeh International, the translation these pages show. Asked only after you stop typing. */
+      /* a word or two ("patience", "parents"): the verses whose meaning mentions it, in the translation these pages show.
+         English: alquran.cloud's search of Saheeh International. Português (or a word with accents, which can only be
+         Portuguese): Helmi Nasr's meanings searched on the phone, with or without the accents ("paciencia" finds paciência),
+         offline once they have been fetched. Asked only after you stop typing. */
       let vsTimer = null, vsAsked = 0;
       function wordRe(q) {
         const t = q.trim().toLowerCase().replace(/[^a-z' -]/g, '').replace(/\s+/g, '\\s+'), last = t.slice(-1);
@@ -621,40 +623,62 @@
         const ends = ['s', 'es', 'ed', 'er', 'ers', 'ing', 'ings', 'ness', 'en', 'ful'].concat(/[aeiouwy]$/.test(t) ? ['d', 'r', 'rs', 'n'] : [], t.length > 3 ? ['ly'] : []);
         return new RegExp(`\\b${stem}(${ends.join('|')})?\\b`, 'i');
       }
+      /* Portuguese, on text without its accents (plain()): the word and its plural (pai, pais; oração, orações; animal,
+         animais; homem, homens; mulher, mulheres), not a longer word (mar, not Maria or marido) */
+      const plain = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      function ptWordRe(q) {
+        const t = plain(q).trim().replace(/[^a-z' -]/g, '').replace(/\s+/g, '\\s+');
+        const forms = [t + '(s|es)?'];
+        if (/ao$/.test(t)) forms.push(t.slice(0, -2) + '(oes|aes)');
+        if (/[aeiou]l$/.test(t)) forms.push(t.slice(0, -1) + 'is');
+        if (/m$/.test(t)) forms.push(t.slice(0, -1) + 'ns');
+        return new RegExp(`(^|[^a-z])(${forms.join('|')})(?![a-z])`);
+      }
+      async function ptMatches(q) {
+        const all = await Q.quran.ptAll(), word = ptWordRe(q), m = [];
+        all.forEach((vs, i) => { if (vs) vs.forEach((text, j) => { if (word.test(plain(text))) m.push({ n: i + 1, v: j + 1, text }); }); });
+        return { m, missing: all.filter(vs => !vs).length };
+      }
+      async function enMatches(q) {
+        let d = null;
+        try {
+          const res = await fetch(`https://api.alquran.cloud/v1/search/${encodeURIComponent(q)}/all/en.sahih`, { signal: window.AbortSignal && AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined });   // a service that never answers gets an answer from us
+          d = res.ok ? await res.json() : (res.status === 404 ? { data: { count: 0, matches: [] } } : null);
+        } catch (e) { d = null; }
+        // the search matches inside words ("ant" in servant, "fig" in fight): keep the verses with the word itself, or with
+        // a common ending ("pray": prayer, prayed; "believe": believers, believing; "forgive": forgiveness; "sin": sinners)
+        const word = wordRe(q);
+        const m = d && d.data && Array.isArray(d.data.matches) ? d.data.matches.filter(x => word.test(String(x.text || ''))).map(x => ({ n: x.surah && x.surah.number, v: x.numberInSurah, text: String(x.text || '') })) : null;
+        return { m, missing: m ? 0 : 114 };
+      }
       function verseSearch(rows, q, named) {
         clearTimeout(vsTimer); const my = ++vsAsked;
         q = q.trim();
-        if (q.length < 3 || !/^[a-z' -]+$/i.test(q)) return;
+        const latin = /^[a-z' -]+$/i.test(q), pt = Q.quran.lang() === 'pt' || (!latin && /^[a-zà-öø-ÿ' -]+$/i.test(q));
+        if (q.length < 3 || !(latin || pt)) return;
+        const lang = pt ? 'Portuguese' : 'English';
         const box = h('div', { class: 'verse-hits' }, h('p', { class: 'small muted' }, `Looking for verses that mention “${q}”…`));
         rows.append(box);
         vsTimer = setTimeout(async () => {
-          let d = null;
-          try {
-            const res = await fetch(`https://api.alquran.cloud/v1/search/${encodeURIComponent(q)}/all/en.sahih`, { signal: window.AbortSignal && AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined });   // a service that never answers gets an answer from us
-            d = res.ok ? await res.json() : (res.status === 404 ? { data: { count: 0, matches: [] } } : null);
-          } catch (e) { d = null; }
+          const { m, missing } = pt ? await ptMatches(q) : await enMatches(q);
           if (my !== vsAsked || !box.isConnected) return;
-          // the search matches inside words ("ant" in servant, "fig" in fight): keep the verses with the word itself, or with
-          // a common ending ("pray": prayer, prayed; "believe": believers, believing; "forgive": forgiveness; "sin": sinners)
-          const word = wordRe(q);
-          const m = d && d.data && Array.isArray(d.data.matches) ? d.data.matches.filter(x => word.test(String(x.text || ''))) : null;
-          if (!m) { box.replaceChildren(h('p', { class: 'small muted' }, navigator.onLine === false ? 'Searching the verses needs a connection.' : 'The verse search did not answer. Try again in a moment.')); return; }
+          const offline = navigator.onLine === false;
+          if (!m || (!m.length && missing)) { box.replaceChildren(h('p', { class: 'small muted' }, offline ? 'Searching the verses needs a connection the first time.' : 'The verse search did not answer. Try again in a moment.')); return; }
           if (!m.length && named) { box.remove(); return; }   // a surah's name: no need to say no verse says it
-          if (!m.length) { box.replaceChildren(h('p', { class: 'small muted' }, `No verse mentions “${q}” in the English meaning.`)); return; }
+          if (!m.length) { box.replaceChildren(h('p', { class: 'small muted' }, `No verse mentions “${q}” in the ${lang} meaning.`)); return; }
           const name = n => (index.find(x => x.n === n) || {}).name || 'Surah ' + n;
           box.replaceChildren(h('p', { class: 'eyebrow' }, `Verses that mention “${q}” · ${m.length}${m.length > 30 ? ', the first 30' : ''}`),
-            ...m.slice(0, 30).map(x => {
-              const n = x.surah && x.surah.number, v = x.numberInSurah;
-              return h('a', { class: 'srow page-row verse-hit', href: `#surah-${n}-${v}`, onclick: e => {
+            ...m.slice(0, 30).map(({ n, v, text }) =>
+              h('a', { class: 'srow page-row verse-hit', href: `#surah-${n}-${v}`, onclick: e => {
                 e.preventDefault(); store().qSetLast({ n, tab: 'listen' }); Q.readAt = { n, v }; Q.go('surah-' + n);
               } },
                 h('span', { class: 'snum' }, '۝'),
-                h('span', { class: 'srow-name' }, h('b', null, `${name(n)} ${n}:${v}`), h('span', { class: 'small muted' }, String(x.text || ''))),
-                h('span'), h('span'), h('span'));
-            }));
+                h('span', { class: 'srow-name' }, h('b', null, `${name(n)} ${n}:${v}`), h('span', { class: 'small muted' }, text)),
+                h('span'), h('span'), h('span'))),
+            missing ? h('p', { class: 'small muted' }, `${missing} ${missing === 1 ? 'surah' : 'surahs'} could not be searched with no connection.`) : null);
         }, 600);
       }
-      const search = h('input', { id: 'surah-search', class: 'input', type: 'search', placeholder: 'Find a surah, a page (“page 50”) or a word (“patience”)', value: filter, oninput: e => { filter = e.target.value; renderRows(); } });
+      const search = h('input', { id: 'surah-search', class: 'input', type: 'search', placeholder: `Find a surah, a page (“page 50”) or a word (“${Q.quran.lang() === 'pt' ? 'paciência' : 'patience'}”)`, value: filter, oninput: e => { filter = e.target.value; renderRows(); } });
       const sortSeg = h('div', { class: 'seg' }, [['mushaf', 'Mushaf order'], ['short', 'Shortest first']].map(([val, label]) =>
         h('button', { type: 'button', 'aria-pressed': String(sort === val), onclick: e => { sort = val; Q.storage.set('huruf.surahSort2', val); sortSeg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget))); renderRows(); } }, label)));
       const hideToggle = knownCount ? h('label', { class: 'toggle hide-learned' },
