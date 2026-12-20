@@ -50,8 +50,13 @@ minute and a half; needs Playwright with Chromium and a connection). It serves t
 an Android phone and checks: progress saved by eight earlier versions (`tools/fixtures/old-saves.json`)
 opens with nothing lost; a kept surah plays with no connection; a download cut halfway carries on where
 it stopped; a verse that can't load with no connection, in a surah on repeat, waits for it and then plays; a long
-verse's first and last parts (Memorize, In parts) keep its first and last word; and a surah on repeat waits about a
-second before starting again and stops after “How many times”, while ʿAfāsī's last verse alone plays his whole file.
+verse's first and last parts (Memorize, In parts) keep its first and last word; a surah on repeat, or a stretch of
+it, leaves about 2 s between his last word and the start again (measured from where his voice ends, not from the data
+that sets the cut), keeps its count over a pause and stops after “How many times”; Build up goes 1, 1–2, 1–3, with
+⏭, “Go on” and ⏭ in the breath; odd stored data doesn't stop a surah opening; with ʿAfāsī, “▶ Just this verse” on
+113:5 plays all of it and nothing of verse 4 (cut from his surah recording, where the app plays it from), verse by
+verse it plays his own verse file, An-Naba's verses play his files, and with Quran.com's API down the stand-in
+recording plays to its end.
 
 Then run `python3 tools/stamp.py` before committing. It puts a new version on every script and stylesheet
 (so browsers fetch the new files instead of cached ones) and updates `version.json`, which open tabs

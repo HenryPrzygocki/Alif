@@ -9,9 +9,11 @@
      4. a verse that can't load with no connection, while verses play one after another, waits and then plays
         (the owner's complaint: "when i lock the screen the audio eventually stops")
      5. a long verse's first and last parts (Memorize, In parts) keep the verse's first and last word
-     6. a surah on repeat waits about a second before it starts again, counts the times and stops after "How many times",
-        and ʿAfāsī's last verse alone is his whole file
-        (the owner: "it finishes the last ayah and it instantly starts", then "still too long"; "just revert")
+     6. a surah on repeat, or a stretch of it, leaves about 2 s between his last word and the start again (measured from
+        his voice, not from data/timings/afasy-tail.json), keeps its count over a pause and stops after "How many times";
+        Build up's steps, ⏭ and "Go on"; a stored build of null; ʿAfāsī's 113:5 by "▶ Just this verse" whole and nothing
+        of verse 4, verse by verse his own file; An-Naba's verses his files; Quran.com's API down, the stand-in to its end
+        (the owner: "it finishes the last ayah and it instantly starts", then "like 2 seconds", "still too long"; "just revert")
    Prints ok / FAIL for each and exits 1 if any failed. */
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 let chromium, devices;
@@ -33,6 +35,7 @@ const site = (q, s) => {
 let failed = 0;
 const report = (ok, what, detail) => { if (!ok) failed++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${what}${detail ? '  (' + detail + ')' : ''}`); };
 const r2 = x => Math.round(x * 100) / 100;
+const AFASY_113_END = 22.67;   // where ʿAfāsī's last word ends in his recording of Al-Falaq (murattal/113.mp3)
 
 /* where a verse played alone starts and stops in its recording, at double speed */
 async function playAlone(p, n, v, opts = {}) {
@@ -157,8 +160,8 @@ async function playAlone(p, n, v, opts = {}) {
   }
 
   // 6. the owner's last asks of the player: a short breath before a surah on repeat starts again ("still too long" at 2 s
-  // waited after his recording's own quiet): about 2 s of quiet heard in all, his file's quiet counted (data/timings/
-  // afasy-tail.json) and never more than a second of it played, and ʿAfāsī's verse played whole from its own file ("just revert")
+  // waited after his recording's own quiet): about 2 s heard in all, his last word whole and about a second of his quiet
+  // played; and ʿAfāsī's verse played whole, none of the verse before ("just revert")
   console.log('A surah on repeat, a verse alone');
   {
     const ctx = await phone(), p = await ctx.newPage();
@@ -177,9 +180,10 @@ async function playAlone(p, n, v, opts = {}) {
     await p.locator('.qplayer button.btn.primary').first().click();
     await p.waitForFunction(() => window.__gap !== null, null, { timeout: 45000 }).catch(() => {});
     const gap = await p.evaluate(() => window.__gap);
-    const tail = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/timings/afasy-tail.json'), 'utf8'))['113'] / 1000;
-    const inFile = gap ? gap.ct - (gap.dur - tail) : 0, heard = gap ? gap.wait + inFile / 2 : 0;   // played at speed 2
-    report(gap && heard > 1.7 && heard < 2.4 && inFile > 0.9, `113 on repeat at speed 2: ${gap == null ? 'never started again' : `${r2(inFile)} s of his quiet played, ${r2(gap.wait)} s waited: ${r2(heard)} s heard`} between his last word and the start again`, 'should be about 2 s, with a second of his quiet');
+    // measured from his voice, not from afasy-tail.json, so a wrong value there fails here: his last word in
+    // murattal/113.mp3 ends at 22.67 s (ffmpeg silencedetect, -30 dB; after it only his echo fading, -42 dB and down)
+    const inFile = gap ? gap.ct - AFASY_113_END : 0, heard = gap ? gap.wait + inFile / 2 : 0;   // played at speed 2
+    report(gap && heard > 1.7 && heard < 2.4 && inFile > 0.5 && inFile < 1.2, `113 on repeat at speed 2: ${gap == null ? 'never started again' : `stopped ${r2(inFile)} s after his last word, ${r2(gap.wait)} s waited: ${r2(heard)} s heard`} between his last word and the start again`, 'should be about 2 s, his last word whole and about a second of his quiet');
     // a build kept in odd stored data (null) must not stop the surah opening
     await p.evaluate(() => { Q.audio.stop(); localStorage.setItem('alif.built', 'null'); location.hash = '#surahs'; }); await p.waitForTimeout(300);
     await p.evaluate(() => { location.hash = '#surah-112'; }); await p.waitForTimeout(1500);
@@ -263,8 +267,23 @@ async function playAlone(p, n, v, opts = {}) {
       `113 twice, paused once: ${times('Done: 2 times') ? `verse 1 heard as time 1 ${times('Verse 1 of 5 · time 1 of 2')}×, as time 2 ${times('Verse 1 of 5 · time 2 of 2')}×, then stopped` : 'did not stop'}${counted.playing ? ', still playing' : ''}`, 'should count on over the pause and stop after the second time, at verse 1');
     await p.evaluate(() => Q.store.setQPref('loopTimes', 0));
     await p.evaluate(() => { Q.audio.stop(); Q.store.setQPref('speed', 1); });
+    // 113:5 alone, as you play it: the verse's number, then "▶ Just this verse". It is cut from his surah recording,
+    // where verse 4's voice ends at 17.96 s and verse 5's at 22.67 s
+    await p.evaluate(() => { location.hash = '#surahs'; }); await p.waitForTimeout(300);
+    await p.evaluate(() => { location.hash = '#surah-113'; }); await p.waitForTimeout(1500);
+    await p.locator('.qverse[data-verse="5"] .vbadge').click();
+    await p.evaluate(() => {
+      window.__alone = { first: null, last: 0, src: '' };
+      const iv = setInterval(() => { const a = Q.audio.el, w = window.__alone; if (a && a.src && !a.paused) { if (w.first === null) w.first = a.currentTime; w.last = a.currentTime; w.src = a.src; } else if (w.first !== null) { w.done = true; clearInterval(iv); } }, 5);
+    });
+    await p.getByRole('button', { name: '▶ Just this verse' }).click();
+    await p.waitForFunction(() => window.__alone.done, null, { timeout: 30000 }).catch(() => {});
+    const just = await p.evaluate(() => window.__alone), jname = just.src.split('/').slice(-2).join('/');
+    const justOk = /murattal\/113\.mp3$/.test(just.src) ? just.first > 17.96 && just.first < 18.3 && just.last > AFASY_113_END + 0.3 : /\/113005\.mp3$/.test(just.src) && just.first < 0.1 && just.last > 5.4;
+    report(just.done && justOk, `113:5, ▶ Just this verse: ${just.first == null ? 'never played' : jname + ' ' + r2(just.first) + '–' + r2(just.last) + ' s'}`, 'should be all of verse 5 and nothing of verse 4: in murattal/113.mp3 from after 17.96 s to past 22.97 s');
+    // verse by verse (Pause for you to repeat, or the meaning after each verse), his own file
     const alone = await playAlone(p, 113, 5);
-    report(!alone.error && /\/113005\.mp3$/.test(alone.src) && alone.start < 0.1 && alone.stop > 5.4, `113:5 alone plays ${alone.error || alone.src.split('/').pop() + ' ' + r2(alone.start) + '–' + r2(alone.stop) + ' s'}`, 'should be his whole 113005.mp3, 0 to 5.5 s');
+    report(!alone.error && /\/113005\.mp3$/.test(alone.src) && alone.start < 0.1 && alone.stop > 5.4, `113:5 verse by verse plays ${alone.error || alone.src.split('/').pop() + ' ' + r2(alone.start) + '–' + r2(alone.stop) + ' s'}`, 'should be his whole 113005.mp3, 0 to 5.5 s');
     // An-Naba: Quran.com's verse times for his whole recording are off by up to 2.7 s, so even back to back, his verse files
     const naba = await playAlone(p, 78, 2, { continuous: true });
     report(!naba.error && /\/078002\.mp3$/.test(naba.src) && naba.start < 0.1 && naba.stop > 4.9, `78:2 back to back plays ${naba.error || naba.src.split('/').pop() + ' ' + r2(naba.start) + '–' + r2(naba.stop) + ' s'}`, 'should be his whole 078002.mp3, not a cut of 78.mp3 at 6.43–11.55 s');

@@ -10,13 +10,13 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | (b) wrong results | 2026-12-19 10:31 UTC |
 | (c) using it the owner's way, on the owner's screens | 2026-12-19 11:30 UTC |
 | (d) when something fails | 2026-12-19 11:46 UTC |
-| (e) are the texts, numbers and tests true | 2026-12-19 09:45 UTC |
+| (e) are the texts, numbers and tests true | 2026-12-20 16:14 UTC |
 | (f) what can go | 2026-12-19 09:54 UTC |
 | (g) new things worth most | 2026-12-19 10:15 UTC |
 
 ## Open
 
-Nothing open. Review 101, angle (d), 2026-12-19, found two ways the kept build failed; both are done (below), as are review 100's two.
+Nothing open. Review 102, angle (e), 2026-12-20, found two places where play-check and README claimed more than was checked; both are done (below).
 
 ## Needs the owner
 
@@ -30,6 +30,7 @@ Nothing open. Review 101, angle (d), 2026-12-19, found two ways the kept build f
 
 ## Done
 
+- 2026-12-20 · **play-check now plays ʿAfāsī's last verse and the repeat the way you do, and says what it checks** (review 102, angle (e), items 1 and 2, fixed together: the same lines). It played 113:5 through the player's inner call, which gets his 113005.mp3, while "▶ Just this verse" plays a cut of his surah recording whose end comes from `data/timings/afasy-tail.json`; and it took the quiet before a repeat from that same file. So a wrong value there (113 set to 4000 ms: the button stopped at 20.78 s, before his last word) passed every check, reporting "2.03 s heard". Now it taps the verse number and "▶ Just this verse", and both cases are measured against where his voice ends in the recording (22.67 s, ffmpeg's silence detection; verse 4's at 17.96 s). README and play-check's own list said the repeat waits "about a second" and left out the checks added since; both now list what is checked. Checked: the real data passes (113:5 plays murattal/113.mp3 18.15–23.59 s; 0.93 s after his last word, 1.97 s heard), and a copy with 113's tail at 4000 ms fails both cases.
 - 2026-12-19 · **A paused build survives a quick Pause and odd stored data** (review 101, angle (d), items 1 and 2, fixed together: the same few lines of the kept build). Pressed Pause while a build was starting (the timings still loading, seconds on a phone connection the first time), the build's place was dropped: "Go on: 1–3" became "Play surah" and ⏮ ⏭ went by verse again. And a stored build of `null` (corrupt or hand-edited storage) stopped every surah opening, with a message blaming the connection. Now the place is let go only once playing has begun, and odd stored data counts as none kept. Checked with review 101's scripts: Pause 0.4 s after Play with the timings delayed 6 s, still "Go on: 1–3"; with `alif.built` = null, 112 opens with its verses; play-check has the second case.
 - 2026-12-19 · **Build up holds its place through a reload, Memorize and back, and ⏭ in a breath** (review 100, angle (c), items 1 and 2, fixed together: the same few lines). Where a build stood lived only in the open Read page, so after a reload (a phone drops a page left in the background) or Memorize → Read, paused at "Verse 2 of 30 · 1–3", Play built 2, 2–3… and verse 1 was never in it; and ⏭ during "Again in a moment" stepped a verse, so the next time through built from verse 2. Now a paused build is kept per surah (cleared when a build ends) and Play says "▶ Go on: 1–3"; in a breath ⏭ starts what comes next now (the next step, or the next time through from verse 1). Checked with review 100's scripts on Pixel 7: after a reload "▶ Go on: 1–3" and Play gives "Verse 1 of 30 · 1–3"; Memorize and back, the same; ⏭ in "Again in a moment" gives "Bismillah · 1 · time 2", "Verse 1 of 5 · 1 · time 2"; play-check has the ⏭ case.
 - 2026-12-19 · **All 114 surahs scanned: aṣ-Ṣāffāt and al-Mumtaḥanah join An-Naba and Al-Infiṭār** (follow-up of review 99). `tools/afasy_cuts.py` on surahs 2–77 (the rest were scanned by review 99): off are 37 (90 of 181 verse ends away from his pauses, worst 2.3 s at 37:106; review 94 had seen its last verse end early) and 60 (60:12's cut 0.4 s into 60:13's first word: his pause ends at 414.3 s, the cut is at 414.73 s in full voice); 2:50 was flagged but is right (he joins it to 2:51 with no pause, and the cut is on the dip between the words). All others: every verse end in a pause. afasy's `qdcOff` is now 37, 60, 78, 82. Checked: 37:106 and 60:13 play his own files whole (037106.mp3 0–8.64 s, 060013.mp3 0–25.65 s), back to back too; 59 is still cut from the whole recording.
