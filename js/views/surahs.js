@@ -648,7 +648,7 @@
         const ends = ['s', 'es', 'ed', 'er', 'ers', 'ing', 'ings', 'ness', 'en', 'ful', 'ren', 'ment', 'ments', 'hood'].concat(/[aeiouwy]$/.test(t) ? ['d', 'r', 'rs', 'n'] : [], t.length > 3 ? ['ly'] : []);
         // and not a word of its own that only looks made from it (review 127: "bee" found 285 verses with been, being)
         const own = { be: ['been', 'being'], seed: ['seed', 'seeds'], manner: ['manner', 'manners'], former: ['former'], even: ['even'], ever: ['ever'], witness: ['witness'] };
-        const not = Object.entries(own).filter(([w]) => w !== t).flatMap(([, ws]) => ws);
+        const not = Object.entries(own).filter(([w, ws]) => w !== t && !ws.includes(t)).flatMap(([, ws]) => ws);   // never a form of the word asked for (review 130: "seeds", "being")
         return new RegExp(`\\b(?!(?:${not.join('|')})\\b)${stem}(${ends.join('|')})?\\b`, 'i');
       }
       /* Portuguese, on text without its accents (plain()): the word and its plural (pai, pais; oração, orações; animal,
