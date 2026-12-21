@@ -652,7 +652,12 @@
         const not = /^[a-z']+$/.test(t) ? Object.entries(own).filter(([w, ws]) => w !== t && !ws.includes(t)).flatMap(([, ws]) => ws) : [];   // never a form of the word asked for (review 130: "seeds", "being")
         // and the words the translation joins ("Hellfire", 30 verses that say neither hell nor fire alone: review 134)
         const joined = { hell: ['hellfire'], fire: ['hellfire'] }[t] || [];
-        return new RegExp(`\\b(?:${not.length ? `(?!(?:${not.join('|')})\\b)` : ''}${stem}(${ends.join('|')})?${joined.map(j => '|' + j).join('')})\\b`, 'i');
+        // one syllable ending in one vowel and one consonant doubles it before a vowel: starring, ridding, sinners; so
+        // "star" must not find staring (from stare), nor "rid" riding (review 134)
+        const core = /^[^aeiou]*[aeiou][bdgklmnprt]$/.test(t)
+          ? `${t}(${ends.filter(e => !/^[aeiou]/.test(e)).join('|')})?|${t}${last}(${ends.filter(e => /^[aeiou]/.test(e)).join('|')})`
+          : `${stem}(${ends.join('|')})?`;
+        return new RegExp(`\\b(?:${not.length ? `(?!(?:${not.join('|')})\\b)` : ''}(?:${core})${joined.map(j => '|' + j).join('')})\\b`, 'i');
       }
       /* Portuguese, on text without its accents (plain()): the word and its plural (pai, pais; oração, orações; animal,
          animais; homem, homens; mulher, mulheres), not a longer word (mar, not Maria or marido) */
