@@ -375,15 +375,26 @@
     const n = m && Number(m[1]);
     return n >= 1 && n <= 604 ? n : 0;
   }
-  /* a verse asked for: "2:255", "2 255", "2.255", or a verse known by name */
+  /* a verse asked for: "2:255", "2 255", "2.255", a surah's name and the verse ("kahf 10", "surat al-baqarah 255", "cave 10",
+     as a khuṭbah or a teacher names it: review 136), or a verse known by name */
   const NAMED_VERSES = [[/^(ayat\s*)?((al|ul)\s*)?kursi$|^ayatulkursi$/, 2, 255, 'Āyat al-Kursī']];
-  function verseQuery(f) {
+  function verseQuery(f, index) {
     const q = String(f).trim().toLowerCase().replace(/[-'’ʾ]/g, '');
     for (const [re, n, v, name] of NAMED_VERSES) if (re.test(q)) return { n, v, name };
     const m = q.match(/^(\d{1,3})\s*[:.\s]\s*(\d{1,3})$/);
-    if (!m) return null;
+    if (!m) return index ? namedVerse(q, index) : null;
     const n = Number(m[1]), v = Number(m[2]);
     return n >= 1 && n <= 114 && v >= 1 ? { n, v } : null;
+  }
+  function namedVerse(q, index) {
+    const m = q.match(/^(?:s[uū]rat?h?\s+)?(.*?[a-z].*?)[\s:.,]+(?:(?:verse|ayah?|ayat|v)\.?\s*)?(\d{1,3})$/);
+    if (!m || /^(?:p|pg|page|p[aá]gina|pag|juz|jus|para|parte|ajza|verse|ayah?|ayat|s[uū]rat?h?)\.?$/.test(m[1])) return null;
+    const bare = x => norm(x).replace(/^(?:al|an|at|as|ad|ar|az|ash|adh|ath)(?=[a-z]{3})/, '');
+    const found = index.filter(s => matches(s, m[1]));
+    // one surah by that name; or, of several ("nas" is in An-Nas and An-Nasr), the one it names exactly
+    const one = found.length === 1 ? found[0] : found.find(s => [s.name, s.en, ...(ALIASES[s.n] || [])].some(t => bare(t) === bare(m[1])));
+    const v = Number(m[2]);
+    return one && v >= 1 ? { n: one.n, v } : null;
   }
   /* a juz asked for: "juz 30", "juz' 30", "para 30", "parte 30"; "juz amma" is 30 */
   function juzQuery(f) {
@@ -595,7 +606,7 @@
         }));
         // "page 50" (or just 50): the page of the printed mushaf, opened at its first verse
         // "2:255", "2 255" or "kursi": that verse, opened where it is
-        const vq = verseQuery(filter);
+        const vq = verseQuery(filter, index);
         const vm = vq && index.find(m => m.n === vq.n);
         if (vm) {
           const ok = vq.v <= vm.verses;

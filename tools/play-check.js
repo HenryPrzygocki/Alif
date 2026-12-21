@@ -539,6 +539,14 @@ async function playAlone(p, n, v, opts = {}) {
     await p15.evaluate(() => { location.hash = '#surahs'; }); await p15.waitForSelector('#surah-search'); await p15.fill('#surah-search', 'page 50'); await p15.waitForTimeout(700);
     const across = await p15.evaluate(() => { const r = document.querySelector('.page-row'); return r ? Math.round(100 * r.querySelector('.srow-name').getBoundingClientRect().width / r.getBoundingClientRect().width) : 0; });
     report(across >= 80, `"page 50" found: its text takes ${across}% of the row on a 412 px phone`, 'should run across the row (it was about half), as a verse found does');
+    // a verse named as a khuṭbah or a teacher names it, "kahf 10", found nothing; only "18:10" did (review 136)
+    const named = [];
+    for (const q of ['kahf 10', 'al-kahf 10', 'baqarah 255', 'yasin 58', 'mulk 15', 'nas 3', 'surah 18', 'juz 30', '36 58', 'mulk']) {
+      await p15.fill('#surah-search', q); await p15.waitForTimeout(400);
+      named.push(q + ' → ' + await p15.evaluate(() => { const r = document.querySelector('#surah-list .srow, .srow'); return r ? r.querySelector('b').innerText : 'none'; }));
+    }
+    report(named.join('; ') === 'kahf 10 → Al-Kahf 18:10; al-kahf 10 → Al-Kahf 18:10; baqarah 255 → Al-Baqarah 2:255; yasin 58 → Ya-Sin 36:58; mulk 15 → Al-Mulk 67:15; nas 3 → An-Nas 114:3; surah 18 → Al-Kahf; juz 30 → Juz 30; 36 58 → Ya-Sin 36:58; mulk → Al-Mulk',
+      `searched by a surah's name and a verse: ${named.join('; ')}`, 'each should open at that verse first, and "surah 18", "juz 30", "36 58" and "mulk" as before');
     await ctx15.close();
     // one verse could be sent only as a link to a range chosen in Options, with its name and no words (review 132): now
     // Share on the verse number (Word by word) and on the Mushaf card sends its Arabic, its meaning, where it is and a link
