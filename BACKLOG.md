@@ -11,7 +11,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | (c) using it the owner's way, on the owner's screens | 2026-12-21 05:48 UTC |
 | (d) when something fails | 2026-12-21 04:33 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-21 05:53 UTC |
-| (f) what can go | 2026-12-20 22:38 UTC |
+| (f) what can go | 2026-12-21 05:59 UTC |
 | (g) new things worth most | 2026-12-20 22:49 UTC |
 
 ## Open
@@ -28,7 +28,7 @@ Review 119, angle (d), 2026-12-21, tried what was added since review 112 when th
 
 Review 120, angle (b), 2026-12-21, looked at what was added since review 113 (marking a word, Test's summary, Revise's schedule, Show more, the verse searches), the juz starts, streaks, Progress counts, "Words you know", page and juz search, and found three wrong results; all three are done (below).
 
-Review 121, angle (a), 2026-12-21, checked each of your requests against the code, this file and GitHub (Pages builds: all succeeded since the 2026-12-15 server error; offline audio for the surah being memorized; the 2 s breath; 113:5 and single ʿAfāsī verses whole; the lock-screen fixes; word highlighting off) and found nothing new: each is done or waits on you below. Review 122, angle (c), 2026-12-21, used it as you do on a Pixel 7 (every main page, 113:5 by "Just this verse" whole and then stopping, 112 on "Start again" with its breath and the keep-alive sound through it, the player's options and Memorize's first step) and found nothing that failed, confused or was slow; the locked phone is still yours to try. Review 123, angle (e), 2026-12-21, checked README's numbers (29 reciters, text sizes, 15 prostrations, the Portuguese size, the quiet at the ends, the breaths, the repeat counts), the parts in Memorize (1,044 verses, none under 4 words or over 16), and the texts on every page (days to Ramadan, counts, the daily goal, the revision steps) and found them true but for two code comments that gave recordings 0 to 6 s of quiet at the end (some have up to 16 s); fixed the same day.
+Review 121, angle (a), 2026-12-21, checked each of your requests against the code, this file and GitHub (Pages builds: all succeeded since the 2026-12-15 server error; offline audio for the surah being memorized; the 2 s breath; 113:5 and single ʿAfāsī verses whole; the lock-screen fixes; word highlighting off) and found nothing new: each is done or waits on you below. Review 122, angle (c), 2026-12-21, used it as you do on a Pixel 7 (every main page, 113:5 by "Just this verse" whole and then stopping, 112 on "Start again" with its breath and the keep-alive sound through it, the player's options and Memorize's first step) and found nothing that failed, confused or was slow; the locked phone is still yours to try. Review 123, angle (e), 2026-12-21, checked README's numbers (29 reciters, text sizes, 15 prostrations, the Portuguese size, the quiet at the ends, the breaths, the repeat counts), the parts in Memorize (1,044 verses, none under 4 words or over 16), and the texts on every page (days to Ramadan, counts, the daily goal, the revision steps) and found them true but for two code comments that gave recordings 0 to 6 s of quiet at the end (some have up to 16 s); fixed the same day. Review 124, angle (f), 2026-12-21, looked for what can go (every picture, font, data and timings file, Google Font, shared function, CSS class and tool, each used; no stray file shipped) and found nothing beyond the word sweep and the letter Hear code, which wait on you below.
 
 Nothing is open.
 
