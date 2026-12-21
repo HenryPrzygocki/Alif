@@ -8,7 +8,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 |---|---|
 | (a) asked for, got only in part | 2026-12-21 05:47 UTC |
 | (b) wrong results | 2026-12-21 05:15 UTC |
-| (c) using it the owner's way, on the owner's screens | 2026-12-20 21:53 UTC |
+| (c) using it the owner's way, on the owner's screens | 2026-12-21 05:48 UTC |
 | (d) when something fails | 2026-12-21 04:33 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-20 22:07 UTC |
 | (f) what can go | 2026-12-20 22:38 UTC |
@@ -28,7 +28,7 @@ Review 119, angle (d), 2026-12-21, tried what was added since review 112 when th
 
 Review 120, angle (b), 2026-12-21, looked at what was added since review 113 (marking a word, Test's summary, Revise's schedule, Show more, the verse searches), the juz starts, streaks, Progress counts, "Words you know", page and juz search, and found three wrong results; all three are done (below).
 
-Review 121, angle (a), 2026-12-21, checked each of your requests against the code, this file and GitHub (Pages builds: all succeeded since the 2026-12-15 server error; offline audio for the surah being memorized; the 2 s breath; 113:5 and single ʿAfāsī verses whole; the lock-screen fixes; word highlighting off) and found nothing new: each is done or waits on you below.
+Review 121, angle (a), 2026-12-21, checked each of your requests against the code, this file and GitHub (Pages builds: all succeeded since the 2026-12-15 server error; offline audio for the surah being memorized; the 2 s breath; 113:5 and single ʿAfāsī verses whole; the lock-screen fixes; word highlighting off) and found nothing new: each is done or waits on you below. Review 122, angle (c), 2026-12-21, used it as you do on a Pixel 7 (every main page, 113:5 by "Just this verse" whole and then stopping, 112 on "Start again" with its breath and the keep-alive sound through it, the player's options and Memorize's first step) and found nothing that failed, confused or was slow; the locked phone is still yours to try.
 
 Nothing is open.
 
