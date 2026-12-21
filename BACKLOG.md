@@ -12,7 +12,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | (d) when something fails | 2026-12-21 12:16 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-21 13:42 UTC |
 | (f) what can go | 2026-12-21 15:29 UTC |
-| (g) new things worth most | 2026-12-21 11:58 UTC |
+| (g) new things worth most | 2026-12-21 15:47 UTC |
 
 ## Open
 
@@ -43,6 +43,10 @@ Review 145, angle (f), 2026-12-21, looked at what changed since review 138 (ever
 1. Done (below): the words "surah" and "verse" each in one place, with "aya".
 2. Done (below): this file down to 25 KB, the rest in BACKLOG-done.md.
 
+Review 146, angle (g), 2026-12-21, read every earlier (g) review, the Quran search, the Text options and transliteration code, tried 9 phrases written as they sound on a Pixel 7, built a sound search over the app's own transliteration of all 6,236 verses and tried it on 6,032 verse openings, Juz ʿAmma in another spelling and English phrases, compared Quran.com's search, and found two things worth adding (the second is under Needs the owner). In passing: README still offered "Transliteration, both, or Arabic only", though "Both" went on 2026-12-09; fixed.
+
+1. **Find a verse by how it sounds: "qul huwa allahu ahad", "inna a'tayna", "alhakumu".** The search finds surahs by name, verses by number, and words in the meaning, but nothing by sound, which is all you have when the imam recites something in prayer or a teacher says "the one that starts alhākumu"; all of those, "bismillah" and "tabarakalladhi" give "No surah matches". Quran.com finds them. A prototype over the app's own transliteration, reduced to a sound skeleton (marks dropped, doubled letters one, q→k, dh/z→z, th→s, ee/oo→i/u, dj→j), found the right verse for 5,993 of 6,032 verse openings typed without marks (first for 4,933; most others open with the same words), and 499 of 533 in Juz ʿAmma in alquran.cloud's spelling; short English words match too much ("allah" 1,785 verses), so only phrases of 7–8 letters or more, listed after the meaning's hits. Cost: one data file, about 225 KB as sent, fetched on the first such search and kept offline. You get: what the imam recited found in one search. Done when on a Pixel 7 those phrases open their verse, "patience", "man" and "allah" give what they give today, and check.js has the phrases.
+
 ## Needs the owner
 
 - **On "Start again", the Bismillah once or every time round?** (review 135) Now it is recited before each round of a surah on repeat (about 4 s at 1.5×, beside about 9 s of verses in Al-Ikhlāṣ); Build up says it once. Saying it at each surah's start is the usual practice, and Options can turn it off; if you would rather hear it only at the first round when repeating, say so and it is a small change.
@@ -54,6 +58,7 @@ Review 145, angle (f), 2026-12-21, looked at what changed since review 138 (ever
 - **Retry a Pages deploy when GitHub fails?** (review 43) The one failed deploy, on 2026-12-15 (11:39 UTC, the email you got), was GitHub's own server error ("Failed to create deployment (status: 500) … re-run the deployment at a later time"); the build was fine, the next run deployed and every run since has succeeded. The built-in "pages build and deployment" can't retry, so each such hiccup sends a failure email. A small workflow of our own (.github/workflows/pages.yml: build, deploy, and deploy once more after 30 s if that fails) would stop those emails; it needs one setting only you can change: Settings → Pages → Source: "GitHub Actions". Say yes and I add the workflow for you to switch on.
 - **Keep Māhir al-Muʿayqlī's verses at 64 kbps instead of 128 kbps?** (review 36) EveryAyah has both; the 64 kbps files are half the size (67:1 96,549 → 49,318 bytes; 2:255 669,989 → 336,038) at the same timing, so kept Al-Mulk would take about 2.2 MB instead of 4.3 (as the app measures it), Al-Baqarah about 46 MB instead of 92 (also for at-Turkī and al-Luḥaydān, whose Memorize verses are his). The sound is a little less full; since you listen closely to copy him, this is your call. Copies already kept would still play.
 - **Remove the switched-off letter "Hear" / record-your-teacher code, or keep it for later?** It is off by design (js/voice.js: "SWITCHED OFF for now … no good recording of each letter yet") and nothing can turn it on, but about 7 KB and some 120 lines still ship with the Alphabet pages (letters.js recorder, practice.js "Hear" buttons, voice.js LETTER_AUDIO, the .rec-* styles). Removing it saves that space (git keeps the code); keeping it makes switching on easy once letter recordings exist. Your recitation recordings on surah pages are not affected either way. (Review 36 notes that js/voice.js loads on every page, and that "make sure that the dongle is optimized for space" may already be a yes; it is left for you to say.)
+- **Transliteration only on words past your Iqra book?** (review 146) Text is all ("With transliteration") or nothing ("Arabic only"). A third choice could show the reading only on words with marks your Iqra book has not yet taught (the app already grades each word by Iqra level, and Setup holds your book): in Juz ʿAmma 15% of words are readable after books 2–3, 50% after book 4, 78% after book 5; a tap on a word still shows its reading. Off unless chosen. Whether it suits your teacher's way is yours to judge: say if you want it.
 
 ## Done
 
