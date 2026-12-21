@@ -1,6 +1,7 @@
 /* Alif — works offline for what you have opened before.
-   Network first: with a connection you get the latest files, exactly as without this. The data is the exception: its
-   URLs carry a hash of their folder's content, so a copy kept here is the very same file and answers at once.
+   Network first: with a connection you get the latest files, exactly as without this. The scripts, the stylesheet and
+   the data are the exception: their URLs carry a hash of their own content (tools/stamp.py; a data file: its folder's),
+   so a copy kept here is the very same file and answers at once, and a release fetches only what it changed.
    Only when the network fails, or hangs for 3.5 s, is the copy from your last visit used. Recitation audio (from other
    sites) does not pass through here: a surah you choose to keep offline is stored by the page itself
    (js/quran.js, cache 'alif-audio') and played from there. */
@@ -37,9 +38,9 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   const url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;   // audio and APIs: straight to the network
-  // the data (texts, timings, words) carries a hash of its folder's content in ?v=: the same URL is the same file, so a
-  // copy kept here answers at once, with no download on mobile data and no wait on one bar; a changed folder, new URLs
-  if (url.pathname.includes('/data/') && url.searchParams.get('v') && !/^\d{14}$/.test(url.searchParams.get('v'))) {
+  // a hash of the content in ?v= (code and data; a release's time, 14 digits, is not one): the same URL is the same file,
+  // so a copy kept here answers at once, with no download on mobile data and no wait on one bar; a change, a new URL
+  if (url.searchParams.get('v') && !/^\d{14}$/.test(url.searchParams.get('v'))) {
     e.respondWith((async () => {
       const cache = await caches.open(CACHE);
       const hit = await cache.match(req);

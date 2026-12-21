@@ -1,7 +1,8 @@
 """Stamp a new version before each release, so browsers fetch the new files instead of old cached ones.
 
-Rewrites the ?v= on every script and stylesheet in index.html and writes version.json,
-which open tabs check to offer a reload. Run from the repo root:  python3 tools/stamp.py
+Gives every script, the stylesheet and the data a ?v= that is a hash of its own content (a data file: of its
+folder's), so a release fetches again only what changed, and sw.js can answer the rest from the phone at once;
+and writes version.json, which open tabs check to offer a reload. Run from the repo root:  python3 tools/stamp.py
 
 The version changes only when something the site serves has changed: a hash of those files is kept in
 version.json, and while it is the same the version stays. A commit of notes alone (BACKLOG.md, README.md,
@@ -27,6 +28,17 @@ def data_hashes():
     return {d: h.hexdigest()[:12] for d, h in sorted(hs.items())}
 
 
+def file_hash(f):
+    return hashlib.sha256(pathlib.Path(f).read_bytes()).hexdigest()[:12]
+
+
+def code_files():
+    """the code and other files the page asks for by name: js/, css/, audio/"""
+    files = subprocess.run(['git', 'ls-files', '--cached', '--others', '--exclude-standard', 'js', 'css', 'audio'],
+                           capture_output=True, text=True, check=True).stdout.split('\n')
+    return sorted(f for f in set(files) if f and pathlib.Path(f).is_file())
+
+
 def served_hash():
     """the files the site serves (tracked or new, not ignored), index.html without its version strings"""
     files = subprocess.run(['git', 'ls-files', '--cached', '--others', '--exclude-standard'],
@@ -38,7 +50,8 @@ def served_hash():
             continue
         b = p.read_bytes()
         if f == 'index.html':
-            b = re.sub(rb'\?v=\d+', b'?v=', b)
+            b = re.sub(rb'\?v=\w+', b'?v=', b)
+            b = re.sub(rb'window\.FILE_VERSION = \{[^}]*\}', b'window.FILE_VERSION = {}', b)
             b = re.sub(rb'window\.APP_VERSION = "\d*"', b'window.APP_VERSION = ""', b)
             b = re.sub(rb'window\.DATA_VERSION = (?:"\w*"|\{[^}]*\})', b'window.DATA_VERSION = ""', b)
             b = re.sub(rb'index\.json\?v=\w+', b'index.json?v=', b)
@@ -56,8 +69,11 @@ if old.get('h') == h and old.get('v'):
 v = datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d%H%M%S')
 idx = pathlib.Path('index.html')
 s = idx.read_text(encoding='utf8')
-s = re.sub(r'(href="css/app\.css)(\?v=\d+)?"', rf'\g<1>?v={v}"', s)
-s = re.sub(r'(src="js/[^"?]+\.js)(\?v=\d+)?"', rf'\g<1>?v={v}"', s)
+# each script and the stylesheet by its own content; the files loaded later (js/app.js's LATER, audio/) by FILE_VERSION
+s = re.sub(r'((?:href|src)="((?:css|js)/[^"?]+))(\?v=\w+)?"', lambda m: f'{m.group(1)}?v={file_hash(m.group(2))}"', s)
+tagged = set(re.findall(r'(?:href|src)="((?:css|js)/[^"?]+)\?', s))
+fv = {f: file_hash(f) for f in code_files() if f not in tagged}
+s = re.sub(r'window\.FILE_VERSION = \{[^}]*\}', 'window.FILE_VERSION = ' + json.dumps(fv, separators=(',', ':')), s)
 d = data_hashes()
 s = re.sub(r'("data/quran/index\.json)(\?v=\w+)?"', rf'\g<1>?v={d["quran"]}"', s)
 s = re.sub(r'window\.APP_VERSION = "\d*"', f'window.APP_VERSION = "{v}"', s)

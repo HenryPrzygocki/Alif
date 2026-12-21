@@ -11,7 +11,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | (c) using it the owner's way, on the owner's screens | 2026-12-21 07:46 UTC |
 | (d) when something fails | 2026-12-21 06:41 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-21 08:20 UTC |
-| (f) what can go | 2026-12-21 05:59 UTC |
+| (f) what can go | 2026-12-21 08:31 UTC |
 | (g) new things worth most | 2026-12-21 06:20 UTC |
 
 ## Open
@@ -42,6 +42,8 @@ Review 129, angle (c), 2026-12-21, used the Quran page, the verse search ("wife"
 
 Review 130, angle (e), 2026-12-21, checked every number in the Done entries since review 123 against the service and the page (the searches, the rows' widths, the speeds, Restore's counts, the Portuguese size, the links, the data hashes) and both test tools, and found two things untrue; both are done (below).
 
+Review 131, angle (f), 2026-12-21, read everything added since review 124 (Combine and its removal records, the restore box, speeds, the search's endings, exclusions and plurals, the rows found, the phone's pause, the new checks), every lock-screen handler and pause, and every function and class for use, and found one thing of dead weight; it is done (below).
+
 Review 106, angle (b), 2026-12-20, found two wrong results in Revise's schedule; both are done (below). Review 105, angle (d), 2026-12-20, found every failure it tried handled (a surah never opened, Play with no connection, odd links, unreadable or full storage). Review 104, angle (g), 2026-12-20, found nothing new worth adding: what similar apps offer (Quran.com, Tarteel, Ayat, hifz apps) Alif has, or it waits under Needs the owner. Review 103's three are done (below).
 
 ## Needs the owner
@@ -56,6 +58,8 @@ Review 106, angle (b), 2026-12-20, found two wrong results in Revise's schedule;
 - **Remove the switched-off letter "Hear" / record-your-teacher code, or keep it for later?** It is off by design (js/voice.js: "SWITCHED OFF for now … no good recording of each letter yet") and nothing can turn it on, but about 7 KB and some 120 lines still ship with the Alphabet pages (letters.js recorder, practice.js "Hear" buttons, voice.js LETTER_AUDIO, the .rec-* styles). Removing it saves that space (git keeps the code); keeping it makes switching on easy once letter recordings exist. Your recitation recordings on surah pages are not affected either way. (Review 36 notes that js/voice.js loads on every page, and that "make sure that the dongle is optimized for space" may already be a yes; it is left for you to say.)
 
 ## Done
+
+- 2026-12-21 · **A release downloads only the code it changed** (review 131, angle (f)). Every release gave all 15 scripts and the stylesheet a new address (the release's time), so the phone fetched all 165 KB (gzipped) again, though 108 of the 202 releases since Dec 14 changed one file and 22 none. Now each script, the stylesheet and the files loaded later (the other pages, the keep-alive sound) carry a hash of their own content, as the data has since review 103, and the service worker answers those addresses from the phone's copy at once: no download and no wait for them, online or on one bar. The page itself stays network first, so a release still arrives at once. check.js now fails if a file changed without tools/stamp.py, and if index.html's own small scripts do not parse (a slip made while doing this, caught by a test before release). Checked on Pixel 7 against a copy of the site, its server logging every request: a reload with nothing changed asked for no code at all; after a change to js/store.js only js/store.js; offline the app opened with all 114 surahs and no errors; play-check and the page-error run pass.
 
 - 2026-12-21 · **README and play-check say what play-check checks, and how long** (review 130, angle (e)). Both said about four minutes and named only the cases from before Dec 20; a run takes 5 to 8 minutes (5 min 16 s and about 6 min today), and 13 of its 46 cases were named nowhere. README also never mentioned Speed. Now both give 5 to 8 minutes and name what was added since Dec 20 (Revise link, Test's summary, Keep offline's size, marking a word, Send to my teacher, "Words you know", speeds, rows found, Combine, the phone's pause), and README's player options include Speed, 0.5× to 1.5×. Checked each named group against the case lines play-check prints.
 

@@ -316,7 +316,9 @@
   // a hash for each data folder (tools/stamp.py): a data file's URL changes only when a file in its folder does
   Q.DATA_VERSION = window.DATA_VERSION || {};
   const dataVer = path => { const D = Q.DATA_VERSION; return typeof D === 'string' ? D : D[path.slice(5, Math.max(4, path.split('?')[0].lastIndexOf('/')))]; };
-  Q.asset = path => { const v = path.startsWith('data/') && dataVer(path) || Q.VERSION; return path + (v ? (path.includes('?') ? '&' : '?') + 'v=' + v : ''); };
+  // and the files loaded later (the other pages, the keep-alive sound) a hash of their own: fetched again only when changed
+  Q.FILE_VERSION = window.FILE_VERSION || {};
+  Q.asset = path => { const v = path.startsWith('data/') ? dataVer(path) || Q.VERSION : Q.FILE_VERSION[path] || Q.VERSION; return path + (v ? (path.includes('?') ? '&' : '?') + 'v=' + v : ''); };
 
   /* Arabic font helpers */
   Q.arabicFontCss = id => (Q.FONT[id] || Q.FONT.hafs).css;

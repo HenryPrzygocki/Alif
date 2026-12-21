@@ -1,4 +1,4 @@
-/* Checks that the Quran data and the readings still hold. Run before tools/stamp.py:
+/* Checks that the Quran data and the readings still hold, and that tools/stamp.py was run. Run after it:
      node tools/check.js
    One line per check; exits with 1 if any fails. Plain Node, no browser: the site's own
    js/data.js, js/translit.js, js/quran-translit.js and js/words.js are loaded with a stand-in for window. */
@@ -186,6 +186,19 @@ function check(name, problems) {
   const DIRS = /^(img|audio|fonts|data|js|css|tools|\.github)\//;
   check('the repository holds only the site and its tools: no screenshot or stray file anywhere (pictures only in img/)',
     tracked.filter(f => !(TOP.includes(f) || DIRS.test(f)) || (/\.(png|jpe?g|gif|webp|webm|mp4)$/i.test(f) && !/^img\//.test(f))).map(f => f + ' should not be in the repository'));
+
+  // the phone keeps a script, the stylesheet or the keep-alive sound by its address and asks again only when the address
+  // changes (sw.js): each address must carry the hash of the file as it is now, so a release never leaves an old copy
+  const sha = f => require('crypto').createHash('sha256').update(fs.readFileSync(path.join(ROOT, f))).digest('hex').slice(0, 12);
+  const idx = rd('index.html'), fvm = idx.match(/window\.FILE_VERSION = (\{[^}]*\})/), fv = fvm ? JSON.parse(fvm[1]) : {};
+  const tags = [...idx.matchAll(/(?:href|src)="((?:css|js)\/[^"?]+)(?:\?v=(\w+))?"/g)].map(m => [m[1], m[2]]);
+  // index.html's own small scripts (the versions, the early surah list): one slip and nothing else runs
+  check("index.html's inline scripts parse", [...idx.matchAll(/<script>([\s\S]*?)<\/script>/g)].flatMap((m, i) => { try { new vm.Script(m[1]); return []; } catch (e) { return [`inline script ${i + 1}: ${e.message}`]; } }));
+  check('every script, the stylesheet and the files loaded later carry the hash of their content (else: python3 tools/stamp.py)', [
+    ...(fvm ? [] : ['index.html has no window.FILE_VERSION']),
+    ...tags.filter(([f, v]) => v !== sha(f)).map(([f]) => f + ' has an old hash'),
+    ...Object.entries(fv).filter(([f, v]) => !fs.existsSync(path.join(ROOT, f)) || v !== sha(f)).map(([f]) => f + ' in FILE_VERSION has an old hash'),
+    ...tracked.filter(f => /^(js|css|audio)\//.test(f) && !tags.some(([t]) => t === f) && !(f in fv)).map(f => f + ' has no hash')]);
 
   console.log(failed ? `${failed} check${failed > 1 ? 's' : ''} failed` : 'all checks passed');
   process.exit(failed ? 1 : 0);

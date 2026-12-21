@@ -40,7 +40,7 @@ Then open <http://localhost:8000>.
 
 ### Releasing a change
 
-First run `node tools/check.js`: it checks the Quran data (114 surahs, 6,236 verses, mushaf pages
+First run `python3 tools/stamp.py` (below), then `node tools/check.js`: it checks the Quran data (114 surahs, 6,236 verses, mushaf pages
 and juz where the printed mushaf has them) and the readings (none left with Arabic, no letter
 written three times, every practice word accepted as it is shown, in both spellings), one line per
 check, and fails if any does not hold.
@@ -63,9 +63,10 @@ Read and its save; Send to my teacher on Linux; Test's summary and "Words you kn
 offered and the one chosen kept; Restore's Combine both (two phones, the same verse on both, a removal kept removed); the phone pausing the
 sound (a call, headphones out) taken as a pause; and a verse, page or juz found reading across the row.
 
-Then run `python3 tools/stamp.py` before committing. It puts a new version on every script and stylesheet
-(so browsers fetch the new files instead of cached ones) and updates `version.json`, which open tabs
-check to show a "Reload now" bar. The data (`data/`) carries a hash of each folder's content instead (`window.DATA_VERSION`),
+`python3 tools/stamp.py` gives every script, the stylesheet and the files loaded later (`window.FILE_VERSION`:
+the other pages, the keep-alive sound) a hash of its own content in its address, which the service worker answers
+from its copy at once, so a release downloads only the files it changed (check.js fails if one was changed without
+it); and updates `version.json`, which open tabs check to show a "Reload now" bar. The data (`data/`) carries a hash of each folder's content instead (`window.DATA_VERSION`),
 which the service worker answers from its copy at once: a release that changes only code makes no phone
 download the texts again, and one that changes a reciter's timings fetches only that folder again.
 
@@ -83,7 +84,7 @@ Repository **Settings → Pages → Build and deployment → Deploy from a branc
 
 ```
 index.html          shell + script tags
-sw.js               offline: network first, the last copy when there is no connection
+sw.js               offline: code and data by their content's hash from the phone's copy; the page network first, the last copy with no connection
 css/app.css         all styles (colour tokens at the top, light + dark)
 fonts/              Quran fonts (self-hosted)
 js/core.js          helpers: element builder, dates, storage, random
