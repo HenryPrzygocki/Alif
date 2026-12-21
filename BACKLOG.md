@@ -10,7 +10,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | (b) wrong results | 2026-12-21 09:36 UTC |
 | (c) using it the owner's way, on the owner's screens | 2026-12-21 10:26 UTC |
 | (d) when something fails | 2026-12-21 09:08 UTC |
-| (e) are the texts, numbers and tests true | 2026-12-21 08:20 UTC |
+| (e) are the texts, numbers and tests true | 2026-12-21 11:01 UTC |
 | (f) what can go | 2026-12-21 08:31 UTC |
 | (g) new things worth most | 2026-12-21 08:46 UTC |
 
@@ -53,6 +53,11 @@ Review 134, angle (b), 2026-12-21, ran the page's own search filter on the servi
 Review 135, angle (a), 2026-12-21, measured your requests again on a Pixel 7 (the breath: 2.09 s at 2×, 2.00 s on a looped stretch, six rounds of 112 at 1.5× with no stop; 113 kept offline and played on repeat from the phone with the same breath; every Pages build since 07:55 succeeded and the live version matches; nothing Apple-only shown elsewhere; a first visit of about 0.9 MB) and found nothing new; one choice is yours, below (the Bismillah on repeat).
 
 Review 136, angle (c), 2026-12-21, used Save, Share, Saved verses, a shared link in a new tab and the verse search on a Pixel 7 and a 1366×768 desktop, and found three things; all three are done (below).
+
+Review 137, angle (e), 2026-12-21, checked every Done entry since review 130 against the running app on a Pixel 7 (about 70 surah-name verse searches; the English search's counts against the service: hell 113, fire 185, hear 136, know 562, star 23; a verse link, Share, Saved verses and notes), README's feature table and its account of play-check, the items waiting on you, and both test tools (check.js passed; play-check 54 ok in 5 min 55 s), and found two things untrue:
+
+1. **A verse by surah name forgives spelling only without a verse number.** "rehman" lists Ar-Raḥmān, but "rehman 13" says "No surah matches"; the same for "kauthar 1", "falak 5", "ikhlass 2", "kafiroon 6", "anbiya 30", "yaseen 1". "yaseen", "anbiya", "yousef", "muminoon" and "nabaa" alone list no surah, though a code comment names yaseen and anbiya as handled; "baqarah versículo 255" and "surata al-mulk 1" find nothing, though the list takes "surata". The verse path uses only the exact match, not the list's spelling-forgiving one. You get: a verse your teacher names opens however you spell the surah. Done when those open their verse, "fire", "there" and "women" show no new surah row, and check.js covers it.
+2. **README's account of play-check stops at review 129, and one Done entry is wrong about check.js.** README names none of the seven cases since (Share, Saved verses and notes, the plural search half failing ×2, Restore naming saved verses, the surah-name search, a verse link leaving your choice alone); review 136's entry says check.js "has no surah list", but it loads data/quran/index.json; the Pages item says "today" of 2026-12-15. You get: texts that say truly what is tested. Done when README names the seven, check.js has the surah-name search, and both texts are corrected.
 
 Review 106, angle (b), 2026-12-20, found two wrong results in Revise's schedule; both are done (below). Review 105, angle (d), 2026-12-20, found every failure it tried handled (a surah never opened, Play with no connection, odd links, unreadable or full storage). Review 104, angle (g), 2026-12-20, found nothing new worth adding: what similar apps offer (Quran.com, Tarteel, Ayat, hifz apps) Alif has, or it waits under Needs the owner. Review 103's three are done (below).
 
