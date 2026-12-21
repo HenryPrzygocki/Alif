@@ -650,7 +650,9 @@
         const own = { be: ['been', 'being'], seed: ['seed', 'seeds'], manner: ['manner', 'manners'], former: ['former'], even: ['even'], ever: ['ever'], witness: ['witness'] };
         // a single word only: a phrase ("ever-living", "even if") is matched as written, so "been" can never pass for "bee of"
         const not = /^[a-z']+$/.test(t) ? Object.entries(own).filter(([w, ws]) => w !== t && !ws.includes(t)).flatMap(([, ws]) => ws) : [];   // never a form of the word asked for (review 130: "seeds", "being")
-        return new RegExp(`\\b${not.length ? `(?!(?:${not.join('|')})\\b)` : ''}${stem}(${ends.join('|')})?\\b`, 'i');
+        // and the words the translation joins ("Hellfire", 30 verses that say neither hell nor fire alone: review 134)
+        const joined = { hell: ['hellfire'], fire: ['hellfire'] }[t] || [];
+        return new RegExp(`\\b(?:${not.length ? `(?!(?:${not.join('|')})\\b)` : ''}${stem}(${ends.join('|')})?${joined.map(j => '|' + j).join('')})\\b`, 'i');
       }
       /* Portuguese, on text without its accents (plain()): the word and its plural (pai, pais; oração, orações; animal,
          animais; homem, homens; mulher, mulheres), not a longer word (mar, not Maria or marido) */

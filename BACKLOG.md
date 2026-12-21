@@ -7,7 +7,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | Angle | Last used |
 |---|---|
 | (a) asked for, got only in part | 2026-12-21 07:43 UTC |
-| (b) wrong results | 2026-12-21 06:59 UTC |
+| (b) wrong results | 2026-12-21 09:36 UTC |
 | (c) using it the owner's way, on the owner's screens | 2026-12-21 07:46 UTC |
 | (d) when something fails | 2026-12-21 09:08 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-21 08:20 UTC |
@@ -47,6 +47,11 @@ Review 131, angle (f), 2026-12-21, read everything added since review 124 (Combi
 Review 132, angle (g), 2026-12-21, looked for what Quran.com, Ayat and Tarteel offer that reviews 104, 111, 118 and 125 did not cover (Portuguese word meanings: Quran.com has none; sound for Iqra's made-up syllables: waits on you; app and keyboard shortcuts: little gain), and found two things worth adding; both are done (below).
 
 Review 133, angle (d), 2026-12-21, tried what was added since review 126 when things fail (one of the two plural searches failing, phrases and odd input, the code kept by its hash, odd shared links, a note left mid-typing, Restore with an old backup) and found three; all three are done (below).
+
+Review 134, angle (b), 2026-12-21, ran the page's own search filter on the service's answers (star, hell, fire, hear, know, knew, win, rid), searched on a Pixel 7, and checked Share and Saved verses, and found three wrong results; the first is done (below):
+
+1. **A short word finds another that begins the same: "star" brings 21:97 "staring", "rid" brings 2:239 "riding".** The stem allows its last letter once or twice before any ending, but English doubles it on such words (starring, ridding, sinners). You get: no verse in the list without the word asked for. Done when on one-syllable words like these -ing, -ed, -er, -en need the doubled letter (sinners, sinned still found), "star" no longer lists 21:97, "rid" finds none, and check.js has the cases.
+2. **Past tenses are missed: "hear" leaves out the 16 verses with only "heard" (72:1), "know" the 24 with only "knew".** As with wife and wives, a form not made by an ending. You get: "hear" lists every verse where hearing happens. Done when "hear" lists 136 and "know" includes "knew", from a short table beside the plurals (hear/heard, know/knew, see/saw, give/gave, come/came, say/said, forgive/forgave), with check.js cases.
 Review 106, angle (b), 2026-12-20, found two wrong results in Revise's schedule; both are done (below). Review 105, angle (d), 2026-12-20, found every failure it tried handled (a surah never opened, Play with no connection, odd links, unreadable or full storage). Review 104, angle (g), 2026-12-20, found nothing new worth adding: what similar apps offer (Quran.com, Tarteel, Ayat, hifz apps) Alif has, or it waits under Needs the owner. Review 103's three are done (below).
 
 ## Needs the owner
@@ -61,6 +66,8 @@ Review 106, angle (b), 2026-12-20, found two wrong results in Revise's schedule;
 - **Remove the switched-off letter "Hear" / record-your-teacher code, or keep it for later?** It is off by design (js/voice.js: "SWITCHED OFF for now … no good recording of each letter yet") and nothing can turn it on, but about 7 KB and some 120 lines still ship with the Alphabet pages (letters.js recorder, practice.js "Hear" buttons, voice.js LETTER_AUDIO, the .rec-* styles). Removing it saves that space (git keeps the code); keeping it makes switching on easy once letter recordings exist. Your recitation recordings on surah pages are not affected either way. (Review 36 notes that js/voice.js loads on every page, and that "make sure that the dongle is optimized for space" may already be a yes; it is left for you to say.)
 
 ## Done
+
+- 2026-12-21 · **"hell" and "fire" find "Hellfire"** (review 134, angle (b)). Saheeh International writes "Hellfire" as one word, and the search kept only verses with the word alone: "hell" listed 82 of 113, from 3:12, missing 2:206; "fire" 155 of 185. Now a word the translation joins counts for both its parts. Checked against the service with the page's own filter: hell 113, fire 185; bee, seeds, ever-living, even if, star and hear as before. check.js has hell and fire finding Hellfire.
 
 - 2026-12-21 · **Restore says what Replace would take of your own: saved verses, notes, marked words** (review 133, angle (d)). The box before Combine or Replace counted verses learned, surahs and days only: a device with two saved verses, one with the teacher's note, said "0 verses learned, 0 surahs marked memorized, 0 days of practice", and Replace took them unseen. Now, when either side has any, both lines also give the saved verses, how many have a note, and the words marked, the things only you can make again. Checked on Pixel 7: an empty backup over a device with 2:286 (noted) and 112:3 saved and قُلۡ marked in 114:1 says "In the backup: … 0 saved verses, 0 words marked" and "On this device now: … 2 saved verses (1 with a note), 1 word marked"; with nothing of the kind on either side the lines are as before. play-check has the case.
 
