@@ -512,6 +512,15 @@ async function playAlone(p, n, v, opts = {}) {
       Q.store.qSlip('112:2', 1, 'ٱلصَّمَدُ'); return a.concat(Q.store.qShaky().length).join(' · '); });
     report(ghost === '0 · ٱلصَّمَدُ · 1 · 0', `a save with 112:2 begun and its mark kept apart: marks apart, on the verse, listed, listed after Mark off: ${ghost}`, 'should be 0 · ٱلصَّمَدُ · 1 · 0 (on the verse, cleared by one press)');
     await ctx13.close();
+    // "Words you know" took a surah half learned as known, so all its words counted and it showed itself first at 100% (review 120)
+    const ctx14 = await phone(), p14 = await ctx14.newPage();
+    await p14.goto(base + '#today'); await p14.waitForFunction(() => window.Q && Q.store);
+    await p14.evaluate(() => { for (let v = 1; v <= 15; v++) Q.store.qLearned('67:' + v); Q.store.qLearned('36:1'); Q.store.qMemorizeSurah(112, 4); Q.storage.set('huruf.nextBy', 'familiar'); });
+    await p14.reload(); await p14.waitForFunction(() => window.Q && Q.store); await p14.waitForTimeout(2500);
+    const famText = (await p14.locator('.next-panel').first().innerText().catch(() => '')).replace(/\n+/g, ' / ');
+    const mulk = (famText.match(/Al-Mulk[^%]*?(\d+)% of its words/) || [])[1], top = (famText.match(/(\d+)% of its words/) || [])[1];
+    report(top != null && Number(top) < 100 && (mulk == null || Number(mulk) < 100), `"Words you know" with Al-Mulk half learned and Al-Ikhlāṣ known: first at ${top}%, Al-Mulk ${mulk == null ? 'not in the first rows' : mulk + '%'}`, 'should rank by surahs known in full: none at 100%');
+    await ctx14.close();
   }
 
   await browser.close(); app.close();

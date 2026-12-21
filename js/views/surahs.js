@@ -350,9 +350,10 @@
     }
     return vocabLoading;
   }
-  /* surahs you know (or know most of) → share of each other surah's words that you have seen */
+  /* surahs you know → share of each other surah's words that you have met in them. Known as everywhere else (all its verses,
+     or marked known): one half learned counted all its words, and so showed itself at 100% (review 120) */
   function familiarity(index) {
-    const known = index.filter(m => { const x = store().qSummary(m.n, m.verses); return store().qDone(m.n) || x.mem >= Math.max(1, x.count / 2); });
+    const known = index.filter(m => isKnown(m.n));
     if (!known.length || !vocab) return null;
     const seen = new Set();
     known.forEach(m => (vocab[m.n] || []).forEach(([id]) => seen.add(id)));
