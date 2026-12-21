@@ -7,7 +7,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | Angle | Last used |
 |---|---|
 | (a) asked for, got only in part | 2026-12-21 10:21 UTC |
-| (b) wrong results | 2026-12-21 09:36 UTC |
+| (b) wrong results | 2026-12-21 12:50 UTC |
 | (c) using it the owner's way, on the owner's screens | 2026-12-21 10:26 UTC |
 | (d) when something fails | 2026-12-21 12:16 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-21 11:01 UTC |
@@ -61,6 +61,13 @@ Review 138, angle (f), 2026-12-21, read everything added since review 131 (19 co
 Review 139, angle (g), 2026-12-21, looked for what Quran.com, Tarteel, Ayat, Hifz Musaa'id, HeifzLoop and the daily sabaq / sabqi / manzil routine offer (words hidden while memorizing, joining verses, set repeats, the meaning spoken, revising earlier verses, look-alike verses, pace, offline, recording for the teacher, Save, Share, notes) and found each already here or waiting on you below; nothing new. It weighed a one-tap "say verses 1–N from memory" on Learn's card while revision reminders are off and left it out, unshown to fall short.
 
 Review 140, angle (d), 2026-12-21, tried what fails since review 133 on a Pixel 7 (odd links such as #surah-112-9, -112-3-1, -115-1; a surah not kept, opened offline from a link and from a verse found, which opens at its verse once back online; "know" with "knew" cut; odd searches: "kahf 0", "kahf 999", "page 605", "juz 31", ranges, Arabic digits; two tabs with Saved verses; Back from a verse found) and found three things; all three are done (below).
+
+Review 141, angle (b), 2026-12-21, tried 37 range searches ("3:190-200", "al-imran 190-200", "18.1-10", "kahf v. 1-10", "112:1-9", "kahf 10-10", "112:3-1", "page 1-2"…: all right), Back from a search and its kept answers, and what Play does after a verse opened from the search, on a Pixel 7, and found two wrong results:
+
+1. **Play ignores the verse you just opened and plays a range left from earlier.** After "mulk 1-5" (or with "Chosen 1–5"), opening "mulk 20" shows "Verse 20 of 30", but Play starts at the Bismillah and plays 1–5: a place outside the range goes back to its first verse. You get: the verse you looked up is the one you hear. Done when, after "mulk 1-5" or with "Chosen 1–5", opening "mulk 20" and pressing Play plays from verse 20, and play-check has the case.
+2. **The Quran tab brings back a search left two pages ago.** Search "kahf 10", open it, go to Learn, then Progress, then tap Quran: the box says "kahf 10" with one row. The kept search was meant for Back only. You get: the Quran tab always opens on the surah list. Done when that sequence shows the full list and Back still returns to the search.
+
+Smaller, not listed as an item: "Al-Kahf, verses 1-10", "kahf 1 to 10", "kahf 1 a 10", "sura 2, 255" and "3:190-3:200" find nothing.
 
 Review 106, angle (b), 2026-12-20, found two wrong results in Revise's schedule; both are done (below). Review 105, angle (d), 2026-12-20, found every failure it tried handled (a surah never opened, Play with no connection, odd links, unreadable or full storage). Review 104, angle (g), 2026-12-20, found nothing new worth adding: what similar apps offer (Quran.com, Tarteel, Ayat, hifz apps) Alif has, or it waits under Needs the owner. Review 103's three are done (below).
 
