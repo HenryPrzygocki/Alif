@@ -1452,3 +1452,6 @@ dialog.sheet::backdrop { background: rgba(10, 25, 20, .45); }
   .lstage > .qverse.big .qline.size-xl { row-gap: 4px; }
   .lstage > .qverse.big .qline.size-xl .qw-ar { line-height: 1.55; }
 }
+/* Setup → Restore from backup: combine with this device, or replace it */
+.restore-box { padding: 12px 14px; border-radius: var(--r-sm); background: var(--gold-soft); gap: 6px; }
+.restore-box p { margin: 0; }

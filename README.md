@@ -24,7 +24,7 @@ Read, listen and memorize the Quran, even if you don't read Arabic yet: every wo
 | **Progress** | Surahs by heart and in progress first, with how far you are through Juz ʿAmma, then streak, calendar (tap a day to see it; letters read and time listening and repeating both count) and alphabet stats |
 | **Setup** (gear) | Iqra book (or none), Ramadan countdown, a daily reminder in your phone’s calendar (an .ics file, or a Google Calendar link), revision reminders, font, theme, backup / restore |
 
-Progress and every setting are saved in the browser (`localStorage`), per device: nothing is sent anywhere. Use **Setup → Download backup** (on a phone, **Save backup**, through the share sheet) to move to another device. Setup also lists the recitations kept on this phone for offline use, with their size and Remove.
+Progress and every setting are saved in the browser (`localStorage`), per device: nothing is sent anywhere. Use **Setup → Download backup** (on a phone, **Save backup**, through the share sheet) to move to another device. **Restore from backup** then offers **Combine both**, which keeps what was done on both devices (each verse as last met, every day practised, marked words, Iqra pages; settings as on this device), or **Replace with the backup**; either can be undone. Setup also lists the recitations kept on this phone for offline use, with their size and Remove.
 
 On phones the four pages (Learn, Quran, Alphabet, Progress) sit in a bar at the bottom; the gear at the top opens Setup.
 

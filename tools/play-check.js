@@ -532,6 +532,28 @@ async function playAlone(p, n, v, opts = {}) {
     const keptSpeed = await p15.evaluate(() => Q.store.state.quran.prefs.speed);
     report(speeds === '0.5× 0.75× 1× 1.25× 1.5×' && wide <= 412 && keptSpeed === 0.5, `Speed offers ${speeds}, page ${wide} px wide on a 412 px phone; 0.5× chosen, after a reload ${keptSpeed}`, 'should offer 0.5× to 1.5×, fit the phone, and keep the choice');
     await ctx15.close();
+    // Restore could only replace this device's progress with the backup's, so using Alif on two devices meant losing one
+    // side (review 125); now "Combine both" keeps both, settings as here, Undo as before; combining a copy of itself adds nothing
+    const ctxA = await phone(), pA = await ctxA.newPage();
+    await pA.goto(base + '#today'); await pA.waitForFunction(() => window.Q && Q.store);
+    const fromA = await pA.evaluate(() => { for (let v = 1; v <= 4; v++) Q.store.qLearned('112:' + v); Q.store.qSlip('114:1', 0, 'قُلۡ');
+      Q.store.state.days[Q.dayKey(Q.addDays(new Date(), -1))] = { n: 40, w: 2, ms: 60000, rounds: 1, rMs: 0, rUnits: 0 }; Q.store.save(true); return Q.store.exportJSON(); });
+    await ctxA.close();
+    const ctxB = await phone(), pB = await ctxB.newPage();
+    await pB.goto(base + '#today'); await pB.waitForFunction(() => window.Q && Q.store);
+    await pB.evaluate(() => { for (let v = 1; v <= 5; v++) Q.store.qLearned('113:' + v); Q.store.setQPref('speed', 0.75); Q.store.save(true); location.hash = '#setup'; });
+    await pB.waitForTimeout(1000);
+    await pB.locator('#set-import').setInputFiles({ name: 'alif-backup.json', mimeType: 'application/json', buffer: Buffer.from(fromA) }); await pB.waitForTimeout(300);
+    await pB.getByRole('button', { name: 'Combine both' }).click(); await pB.waitForTimeout(400);
+    const stB = () => pB.evaluate(() => [Q.store.qStatus('112:4'), Q.store.qStatus('113:5'), Object.values(Q.store.qSlips('114:1') || {}).join() || '-', Object.values(Q.store.state.days).filter(Q.store.dayActive).length + ' days', Q.store.state.quran.prefs.speed + '×'].join(' · '));
+    const both = await stB();
+    const again = await pB.evaluate(() => { const a = Q.store.exportJSON(); Q.store.combineJSON(a); const x = JSON.parse(a), y = JSON.parse(Q.store.exportJSON());
+      return Object.keys(x.quran.v).length === Object.keys(y.quran.v).length && JSON.stringify(x.days) === JSON.stringify(y.days) && JSON.stringify(x.iqra) === JSON.stringify(y.iqra) ? 'unchanged' : 'changed'; });
+    await pB.locator('#toast .toast-btn').click().catch(() => {}); await pB.waitForTimeout(300);
+    const undone = await stB();
+    report(both === 'memorized · memorized · قُلۡ · 2 days · 0.75×' && again === 'unchanged' && undone === 'new · memorized · - · 1 days · 0.75×',
+      `a backup with 112 learned combined into a device with 113: ${both}; combined with itself: ${again}; Undo: ${undone}`, 'should keep both surahs, the marked word and both days, the settings here; add nothing twice; and Undo to how it was');
+    await ctxB.close();
   }
 
   await browser.close(); app.close();

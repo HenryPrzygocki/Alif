@@ -523,6 +523,52 @@
       S = merge(fresh(), JSON.parse(text));
       store.save(true);
     },
+    /* a backup from another device (or browser) put together with the progress here, nothing lost on either side:
+       a verse keeps the record met last (with the words marked on either), finished surahs, marked words, letters, Iqra
+       pages and words to fix are joined, a day keeps the larger of each count (the same day practised on both is not
+       counted twice), the readings and sessions are joined; settings, preferences and where you were stay as here */
+    combineJSON(text) {
+      store.peekJSON(text);   // throws a plain message for a wrong file
+      const o = merge(fresh(), JSON.parse(text)), c = JSON.parse(JSON.stringify(S));
+      const later = (a, b, t) => ((b[t] || 0) > (a[t] || 0) ? b : a);
+      // verses: the record met last; its first day learned, and the words marked on either
+      Object.entries(o.quran.v).forEach(([k, r]) => {
+        const h = c.quran.v[k];
+        if (!h) { c.quran.v[k] = r; return; }
+        const w = JSON.parse(JSON.stringify(later(h, r, 'last'))), other = w === h ? r : h;
+        if (other.mem && (!w.mem || other.mem < w.mem)) w.mem = other.mem;
+        if (other.slip) {
+          const add = Object.keys(other.slip).filter(i => !(w.slip && i in w.slip));
+          if (add.length) { w.slip = Object.assign({}, other.slip, w.slip); w.slipOk = 0; w.slipDay = w.slipDay || other.slipDay; }
+        }
+        c.quran.v[k] = w;
+      });
+      Object.entries(o.quran.marks).forEach(([k, m]) => { c.quran.marks[k] = Object.assign({}, m, c.quran.marks[k]); });
+      Object.entries(o.quran.done).forEach(([n, d]) => { const h = c.quran.done[n]; c.quran.done[n] = !h || (d.at && d.at < h.at) ? d : h; });
+      c.quran.list = [...new Set([...c.quran.list, ...o.quran.list])];
+      // days: the larger of each count
+      Object.entries(o.days).forEach(([k, d]) => {
+        const h = c.days[k] || (c.days[k] = {});
+        Object.keys(d).forEach(f => { if (typeof d[f] === 'number' && !(h[f] >= d[f])) h[f] = d[f]; });
+      });
+      // letters: the one practised last; letter sounds, modes and mix-ups: the larger count
+      Object.entries(o.letters).forEach(([id, r]) => { c.letters[id] = c.letters[id] ? later(c.letters[id], r, 'last') : r; });
+      Object.entries(o.modes).forEach(([m, r]) => { if (!c.modes[m] || (r.n || 0) > (c.modes[m].n || 0)) c.modes[m] = r; });
+      Object.entries(o.syl).forEach(([k, r]) => { if (!c.syl[k] || (r[0] || 0) > (c.syl[k][0] || 0)) c.syl[k] = r; });
+      Object.entries(o.conf).forEach(([k, n]) => { if (!(c.conf[k] >= n)) c.conf[k] = n; });
+      const join = (a, b, key) => { const seen = new Set(a.map(key)); return a.concat(b.filter(x => !seen.has(key(x)))).sort((x, y) => (x.t || x.at || 0) - (y.t || y.at || 0)); };
+      c.sessions = join(c.sessions, o.sessions, x => x.t + ':' + x.mode).slice(-20);
+      // Iqra: the readings joined; a page read more times or fluent on either; a word to fix kept, at the fewer right
+      c.iqra.log = join(c.iqra.log, o.iqra.log, x => [x.b, x.p, x.at].join(':')).slice(-300);
+      Object.entries(o.iqra.pages).forEach(([k, e]) => {
+        const h = c.iqra.pages[k];
+        c.iqra.pages[k] = !h ? e : { n: Math.max(h.n || 0, e.n || 0), fluent: !!(h.fluent || e.fluent), at: Math.max(h.at || 0, e.at || 0) };
+      });
+      Object.entries(o.iqra.fix).forEach(([ar, e]) => { const h = c.iqra.fix[ar]; c.iqra.fix[ar] = !h ? e : Object.assign({}, h, { ok: Math.min(h.ok || 0, e.ok || 0) }); });
+      if (o.createdAt && o.createdAt < c.createdAt) c.createdAt = o.createdAt;
+      S = merge(fresh(), c);
+      store.save(true);
+    },
     reset() { S = fresh(); store.save(true); },
 
     /* backups: the date of the last one, and whether it is time for one */

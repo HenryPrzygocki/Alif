@@ -53,6 +53,9 @@
       } }, t[0].toUpperCase() + t.slice(1))));
 
     /* data */
+    /* restore: put the backup together with what is here (from another device: nothing lost on either side), or
+       let it replace what is here; either way Undo brings back how it was */
+    const restoreBox = h('div', { class: 'restore-box stack', hidden: true });
     const fileIn = h('input', { id: 'set-import', type: 'file', accept: 'application/json,.json', hidden: true, onchange: async e => {
       const f = e.target.files[0];
       if (!f) return;
@@ -61,11 +64,22 @@
         const text = await f.text();
         const got = Q.store.peekJSON(text), now = Q.store.peekJSON(Q.store.exportJSON());
         const say = x => `${x.verses} ${x.verses === 1 ? 'verse' : 'verses'} learned, ${x.surahs} ${x.surahs === 1 ? 'surah' : 'surahs'} marked memorized, ${x.days} ${x.days === 1 ? 'day' : 'days'} of practice${x.last ? ' (last on ' + Q.fmtDate(Q.parseDay(x.last), { day: 'numeric', month: 'short', year: 'numeric' }) + ')' : ''}`;
-        if (!confirm(`Replace the progress on this device with this backup?\n\nIn the backup: ${say(got)}.\nOn this device now: ${say(now)}.`)) return;
-        const before = Q.store.exportJSON();
-        Q.store.importJSON(text);
-        Q.go('setup');
-        Q.toast('Backup restored', { label: 'Undo', fn: () => { Q.store.importJSON(before); Q.go('setup'); Q.toast('Back as it was'); } });
+        const run = (fn, done) => () => {
+          const before = Q.store.exportJSON();
+          try { fn(text); } catch (err) { Q.toast(err.message || 'Could not read that file'); return; }
+          Q.go('setup');
+          Q.toast(done, { label: 'Undo', fn: () => { Q.store.importJSON(before); Q.go('setup'); Q.toast('Back as it was'); } });
+        };
+        restoreBox.hidden = false;
+        restoreBox.replaceChildren(
+          h('p', { class: 'small' }, h('b', null, 'In the backup: '), say(got) + '.'),
+          h('p', { class: 'small' }, h('b', null, 'On this device now: '), say(now) + '.'),
+          h('div', { class: 'row' },
+            h('button', { class: 'btn primary', type: 'button', onclick: run(t => Q.store.combineJSON(t), 'Backup combined with this device') }, 'Combine both'),
+            h('button', { class: 'btn', type: 'button', onclick: run(t => Q.store.importJSON(t), 'Backup restored') }, 'Replace with the backup'),
+            h('button', { class: 'btn ghost', type: 'button', onclick: () => { restoreBox.hidden = true; } }, 'Cancel')),
+          h('p', { class: 'small muted' }, 'Combine keeps what you did on both devices; your settings stay as on this one.'));
+        restoreBox.scrollIntoView({ block: 'nearest' });
       } catch (err) { Q.toast(err.message || 'Could not read that file'); }
     } });
     let armed = false;
@@ -173,6 +187,7 @@
         h('p', { class: 'small', style: { color: 'var(--ink-2)', maxWidth: '70ch' } },
           'Your progress lives only in this browser on this device. Download a backup now and then, and use it to move your progress to another device or browser. Your own recordings and the recitations kept offline stay on this device; they are not in the backup.'),
         h('div', { class: 'row' }, exportBtn, h('button', { class: 'btn', type: 'button', onclick: () => fileIn.click() }, 'Restore from backup'), fileIn, resetBtn),
+        restoreBox,
         lastBackup,
         keptList(),
         h('p', { class: 'small muted' }, (() => { const v = Q.store.qTotals().learned, d = Object.values(st.days).filter(Q.store.dayActive).length, n = Q.store.totals().n; return `Saved here: ${v} ${v === 1 ? 'verse' : 'verses'} you know, ${d} ${d === 1 ? 'day' : 'days'} of practice, ${Q.fmtInt(n)} letters read.`; })())),
