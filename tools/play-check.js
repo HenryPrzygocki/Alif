@@ -16,7 +16,11 @@
         al-Ḥudhayfī's Al-Ikhlāṣ back to back, its last verse (missing from mp3quran's timings) heard once; Learn's
         "Listen to verses 1–3" on repeat; the Portuguese verse search with a file cut short
         (the owner: "it finishes the last ayah and it instantly starts", then "like 2 seconds", "still too long"; "just revert")
-   Prints ok / FAIL for each and exits 1 if any failed. */
+     7. added since Dec 20: Learn's Revise link; Test's summary; Keep offline's size, also with sizes not answering; a word
+        marked from Read and a mark kept apart in a save; Send to my teacher with no file sharing (Linux); "Words you
+        know"; the speeds offered and the one chosen kept; a page found reading across the row; Restore's Combine both (two
+        phones, the same verse on both, a removal kept removed); the phone taking the sound away (a call, headphones out)
+   Takes 5 to 8 minutes. Prints ok / FAIL for each and exits 1 if any failed. */
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 let chromium, devices;
 try { ({ chromium, devices } = require('playwright')); } catch (e) { console.error('Needs Playwright: npm i -g playwright && npx playwright install chromium'); process.exit(2); }
