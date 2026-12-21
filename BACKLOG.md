@@ -10,7 +10,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | (b) wrong results | 2026-12-21 06:59 UTC |
 | (c) using it the owner's way, on the owner's screens | 2026-12-21 07:46 UTC |
 | (d) when something fails | 2026-12-21 06:41 UTC |
-| (e) are the texts, numbers and tests true | 2026-12-21 05:53 UTC |
+| (e) are the texts, numbers and tests true | 2026-12-21 08:20 UTC |
 | (f) what can go | 2026-12-21 05:59 UTC |
 | (g) new things worth most | 2026-12-21 06:20 UTC |
 
@@ -39,6 +39,11 @@ Review 127, angle (b), 2026-12-21, tried what was added since review 120 (Combin
 Review 128, angle (a), 2026-12-21, checked each of your requests again (Pages: every run since the 2026-12-15 server error succeeded and the live version matches; Keep offline for 112 with ʿAfāsī played from the kept file with the network off, single verses whole and back to back; the 2 s breath at each speed; the lock-screen code; word highlighting off) and found nothing new: each is done or waits on you below.
 
 Review 129, angle (c), 2026-12-21, used the Quran page, the verse search ("wife"), Al-Ikhlāṣ's Read page and the player's options on a Pixel 7 and a 1366×768 laptop, and found one thing; it is done (below).
+
+Review 130, angle (e), 2026-12-21, checked every number in the Done entries since review 123 against the service and the page (the searches, the rows' widths, the speeds, Restore's counts, the Portuguese size, the links, the data hashes) and both test tools, and found two things untrue:
+
+1. **"seeds" finds no verse and "being" 5 of 73.** The words kept out of other searches (been, being, seed, manner…) were kept out of their own other forms too: `wordRe` leaves a group out unless you typed its first word, so "seeds" leaves out seed and seeds. On the page: "No verse mentions “seeds”", though 6:95 says "date seeds". You get: the search never says the Quran lacks a word it has. Done when "seeds" finds 6:95, "being" about 73, "bee" still 1, and check.js has seeds and being.
+2. **README and play-check's header say it takes about four minutes and list only the first groups of cases.** It takes 5 to 8 minutes; Combine, the phone's pause, speeds, marking a word, Send to my teacher, Keep offline's size, "Words you know", search rows and more are not named; and README never mentions Speed. You get: you know what a pass proves and how long to wait, and README names every player option. Done when both give the measured time and the groups added since Dec 20, and README has Speed.
 
 Review 106, angle (b), 2026-12-20, found two wrong results in Revise's schedule; both are done (below). Review 105, angle (d), 2026-12-20, found every failure it tried handled (a surah never opened, Play with no connection, odd links, unreadable or full storage). Review 104, angle (g), 2026-12-20, found nothing new worth adding: what similar apps offer (Quran.com, Tarteel, Ayat, hifz apps) Alif has, or it waits under Needs the owner. Review 103's three are done (below).
 
