@@ -646,7 +646,8 @@
         const t = q.trim().toLowerCase().replace(/[^a-z' -]/g, '').replace(/\s+/g, '\\s+'), last = t.slice(-1);
         const stem = last === 'e' ? t.slice(0, -1) + 'e?' : t + (/[bdgklmnprt]/.test(last) ? last + '?' : '');   // believ(e)ing, sin(n)ers
         // after a vowel only: (believ)ed, freed, believer(s), seen, known; "ly" on a longer word (kindly, not early from ear)
-        const ends = ['s', 'es', 'ed', 'er', 'ers', 'ing', 'ings', 'ness', 'en', 'ful'].concat(/[aeiouwy]$/.test(t) ? ['d', 'r', 'rs', 'n'] : [], t.length > 3 ? ['ly'] : []);
+        // and the words made from it: children, punishment, judg(e)ment, prophethood (review 120: "child" found 12 verses of 107)
+        const ends = ['s', 'es', 'ed', 'er', 'ers', 'ing', 'ings', 'ness', 'en', 'ful', 'ren', 'ment', 'ments', 'hood'].concat(/[aeiouwy]$/.test(t) ? ['d', 'r', 'rs', 'n'] : [], t.length > 3 ? ['ly'] : []);
         return new RegExp(`\\b${stem}(${ends.join('|')})?\\b`, 'i');
       }
       /* Portuguese, on text without its accents (plain()): the word and its plural (pai, pais; oração, orações; animal,
