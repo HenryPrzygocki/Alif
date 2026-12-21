@@ -440,8 +440,9 @@
   // a leading an-/as- may be the name's own letters ("anbiya", "ashams"), not the article: try both
   const skels = x => [...new Set([skel(x), fold(norm(x))])];
   const bares = x => [...new Set([bare(x), norm(x)])];
-  // best first: the name itself, then a name that contains it, then a meaning that does
-  const rank = (m, f) => { const q = bare(f); return bare(m.name) === q ? 0 : norm(m.name).includes(norm(f)) ? 1 : 2; };
+  // best first: the name itself or another name it goes by, whole ("amma": An-Naba before Muhammad, review 138), then a name
+  // that contains it, then a meaning that does
+  const rank = (m, f) => { const q = bare(f); return [m.name, ...(ALIASES[m.n] || []), ...(SPELLED[m.n] || [])].some(t => bare(t) === q) ? 0 : norm(m.name).includes(norm(f)) ? 1 : 2; };
   function lev(a, b) {
     const d = Array.from({ length: b.length + 1 }, (_, j) => j);
     for (let i = 1; i <= a.length; i++) {
