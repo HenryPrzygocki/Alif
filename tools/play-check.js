@@ -596,7 +596,7 @@ async function playAlone(p, n, v, opts = {}) {
     const ctxSD = await phone(), pSD = await ctxSD.newPage();
     await pSD.goto(base + '#surahs'); await pSD.waitForSelector('#surah-search');
     const heardSD = async q => { await pSD.fill('#surah-search', q); await pSD.waitForTimeout(2500); return pSD.evaluate(() => [...document.querySelectorAll('.sound-hits .verse-hit b')].map(b => b.textContent).join(', ') || 'none'); };
-    const sd1 = await heardSD('qul huwa allahu ahad'); await ctxSD.setOffline(true);
+    const sd1 = await heardSD('qul huwa allahu ahad'), sd4 = await heardSD('qul aʿúdhu birobbi l-falaq'); await ctxSD.setOffline(true);   // marks and the Portuguese spelling too (review 147)
     const sd2 = await heardSD('alhakumu takathur'), sd3 = await heardSD('patience');
     await pSD.fill('#surah-search', 'alhakumu takathur'); await pSD.waitForTimeout(2500); await pSD.click('.sound-hits .verse-hit'); await pSD.waitForTimeout(2000);
     const sdAt = await pSD.evaluate(() => location.hash); await ctxSD.close();
@@ -607,8 +607,8 @@ async function playAlone(p, n, v, opts = {}) {
     const okSS = await pSS.waitForFunction(() => /mention “patience” · \d+/i.test((document.querySelector('.verse-hits') || {}).innerText || ''), null, { timeout: 15000 }).then(() => true, () => false);
     const msSS = Date.now() - tSS; await ctxSS.close();
     report(okSS, `"patience" with the sound file stalled: ${okSS ? 'its verses after ' + (msSS / 1000).toFixed(1) + ' s' : 'still nothing after 15 s'}`, 'should not wait for the sound file');
-    report(sd1 === 'Al-Ikhlas 112:1' && sd2 === 'At-Takathur 102:1' && sd3 === 'none' && sdAt === '#surah-102',
-      `sounds like: "qul huwa allahu ahad" ${sd1}; offline "alhakumu takathur" ${sd2}, opened ${sdAt}; "patience" ${sd3}`, 'should find each verse by its sound, offline too, and nothing for an English word');
+    report(sd1 === 'Al-Ikhlas 112:1' && sd4 === 'Al-Falaq 113:1' && sd2 === 'At-Takathur 102:1' && sd3 === 'none' && sdAt === '#surah-102',
+      `sounds like: "qul huwa allahu ahad" ${sd1}; "qul aʿúdhu birobbi l-falaq" ${sd4}; offline "alhakumu takathur" ${sd2}, opened ${sdAt}; "patience" ${sd3}`, 'should find each verse by its sound, offline too, and nothing for an English word');
     // Back from a verse the search found came back to an empty box, and each return asked the network again (review 140)
     const ctxK = await phone(), pK = await ctxK.newPage(); let callsK = 0; await ctxK.route('**/api.alquran.cloud/**', r => { callsK++; r.continue(); });
     await pK.goto(base + '#surahs'); await pK.waitForSelector('#surah-search'); await pK.fill('#surah-search', 'patience');

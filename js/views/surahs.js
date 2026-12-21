@@ -409,6 +409,9 @@
     .replace(/dj/g, 'j').replace(/ch/g, 'sh').replace(/rh/g, 'kh').replace(/ee/g, 'i').replace(/oo|ou/g, 'u').replace(/oi|ay/g, 'ai').replace(/aw/g, 'au')
     .replace(/e/g, 'i').replace(/o/g, 'a').replace(/q/g, 'k').replace(/dh|z/g, 'z').replace(/th/g, 's').replace(/\s+/g, '').replace(/(.)\1+/g, '$1');
   const SOUND_LEAST = 7;   // letters: shorter ("allah", "man") is in too many verses to find one
+  // what is searched by sound: letters only once the key has forgiven marks, accents, ’ and full stops ("qul huwa
+  // llāhu aḥad", "llóhu", "inna a’tayna", "Qul huwa Allahu ahad."; review 147: only plain a–z was); no digits, no Arabic
+  const soundAsked = q => { const k = soundKey(q); return k.length >= SOUND_LEAST && /^[a-z]+$/.test(k) && !/\d/.test(q); };
   function soundIndex(all) {   // all[n - 1][v - 1]: the verse's transliteration
     const idx = [], keyed = new Map();   // each word keyed once (77,000 words, 18,000 different)
     all.forEach((vs, i) => vs.forEach((t, j) => {
@@ -425,7 +428,7 @@
   }
   function soundFind(idx, q) {
     const k = soundKey(q);
-    if (k.length < SOUND_LEAST || /\d/.test(q)) return [];
+    if (!soundAsked(q)) return [];
     const hits = [];
     for (const x of idx) {
       const at = x.key.indexOf(k);
@@ -815,12 +818,13 @@
         clearTimeout(vsTimer); const my = ++vsAsked;
         q = q.trim();
         const latin = /^[a-z' -]+$/i.test(q), pt = Q.quran.lang() === 'pt' || (!latin && /^[a-zà-öø-ÿ' -]+$/i.test(q));
-        if (q.length < 3 || !(latin || pt)) return false;
+        const meant = latin || pt, soundy = !named && soundAsked(q);   // "qul huwa llāhu aḥad": by its sound only
+        if (q.length < 3 || !(meant || soundy)) return false;
         const lang = pt ? 'Portuguese' : 'English';
         const looking = () => h('p', { class: 'small muted' }, `Looking for verses that mention “${q}”…`);
         // two parts, each filled when its own answer comes (review 147: the meaning's waited for the sound file, 20 s on a
         // slow one, for ever on a stalled one): what it sounds like, from the file on the phone; what it means, often online
-        const soundBox = h('div'), meanBox = h('div', null, looking());
+        const soundBox = h('div'), meanBox = h('div', null, meant ? looking() : null);
         const box = h('div', { class: 'verse-hits' }, soundBox, meanBox);
         rows.append(box);
         let heard = [];
@@ -828,17 +832,17 @@
         const none = (...kids) => { const p = h('p', { class: 'small muted verse-none' }, ...kids); p.hidden = heard.length > 0; return p; };
         // a search that did not answer: Try again, and by itself once the phone is back online (review 140: only retyping did)
         const again = () => {
-          const b = h('button', { class: 'btn ghost sm verse-again', type: 'button', onclick: () => { if (my !== vsAsked || !box.isConnected) return; meanBox.replaceChildren(looking()); go(); } }, 'Try again');
+          const b = h('button', { class: 'btn ghost sm verse-again', type: 'button', onclick: () => { if (my !== vsAsked || !box.isConnected) return; if (meant) { meanBox.replaceChildren(looking()); go(); } else { meanBox.replaceChildren(); hear(); } } }, 'Try again');
           window.addEventListener('online', () => { if (b.isConnected) b.click(); }, { once: true });
           return b;
         };
         const key = (pt ? 'pt:' : 'en:') + q.toLowerCase();
         // and by how it sounds ("qul huwa allahu ahad"; review 146): on the phone once the file is there, so offline too
         const sounds = async () => {
-          if (named || !latin || soundKey(q).length < SOUND_LEAST) return [];
+          if (!soundy) return [];
           const all = await Q.quran.soundAll();
           if (all && !soundIdx) soundIdx = soundIndex(all);
-          return soundIdx ? soundFind(soundIdx, q) : [];
+          return soundIdx ? soundFind(soundIdx, q) : null;   // null: no file yet (no connection)
         };
         const name = n => (index.find(x => x.n === n) || {}).name || 'Surah ' + n;
         const row = ({ n, v, text }) => h('a', { class: 'srow page-row verse-hit', href: `#surah-${n}-${v}`, onclick: e => {
@@ -852,8 +856,13 @@
         const soundList = heard => !heard.length ? null : h('div', { class: 'stack sound-hits' }, h('p', { class: 'eyebrow' }, `Verses that sound like “${q}” · ${heard.length}`),
           ...heard.slice(0, SHOWN).map(row),
           heard.length > SHOWN ? h('p', { class: 'small muted' }, `and ${heard.length - SHOWN} more: a few more words find the one you mean.`) : null);
-        const hear = () => sounds().catch(() => []).then(found => {
-          if (my !== vsAsked || !box.isConnected || !found.length) return;
+        const hear = () => sounds().catch(() => null).then(found => {
+          if (my !== vsAsked || !box.isConnected) return;
+          if (!meant && !(found && found.length)) {   // searched by its sound alone, and not found (or no file: no connection)
+            meanBox.replaceChildren(h('p', { class: 'small muted' }, found ? `No verse sounds like “${q}”.` : 'Searching by sound needs a connection the first time. ', found ? null : again()));
+            return;
+          }
+          if (!found || !found.length) return;
           heard = found; soundBox.replaceChildren(soundList(found));
           meanBox.querySelectorAll('.verse-none').forEach(p => { p.hidden = true; });
         });
@@ -889,7 +898,7 @@
             requestAnimationFrame(() => window.scrollTo(0, back.y));
           }
         };
-        vsTimer = setTimeout(() => { hear(); go(); }, vsCache.has(key) ? 0 : 600);
+        vsTimer = setTimeout(() => { hear(); if (meant) go(); }, vsCache.has(key) ? 0 : 600);
         return true;
       }
       const search = h('input', { id: 'surah-search', class: 'input', type: 'search', placeholder: `Find a surah, a page (“page 50”) or a word (“${Q.quran.lang() === 'pt' ? 'paciência' : 'patience'}”)`, value: filter, oninput: e => { filter = e.target.value; renderRows(); } });

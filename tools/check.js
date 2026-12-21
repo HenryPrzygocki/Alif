@@ -180,15 +180,15 @@ function check(name, problems) {
 
   // a verse by how it sounds (review 146): what the imam recites, typed as heard, in either of the app's spellings or none;
   // English phrases and short words find nothing. And the file it searches is the verses as the app spells them now
-  const [soundIndex, soundFind] = qa < 0 || qb < 0 ? [] : new Function(sv.slice(qa, qb) + '; return [soundIndex, soundFind];')();
+  const [soundIndex, soundFind, soundAsked] = qa < 0 || qb < 0 ? [] : new Function(sv.slice(qa, qb) + '; return [soundIndex, soundFind, soundAsked];')();
   const soundFile = JSON.parse(rd('data/sound/verses.json')), soundNow = require('./build_sound.js').sound();
   const heardAs = { 'qul huwa allahu ahad': '112:1', "inna a'tayna": '108:1', 'inna ataynaka al kawthar': '108:1', 'alhakumu takathur': '102:1', bismillah: '1:1',
-    "qul a'udhu bi rabbil falaq": '113:1', 'qul aʿúdhu birobbi l-falaq': '113:1', 'idha jaa nasrullah': '110:1', 'li ilafi quraysh': '106:1', 'inna anzalnahu fi laylatil qadr': '97:1',
+    "qul a'udhu bi rabbil falaq": '113:1', 'qul aʿúdhu birobbi l-falaq': '113:1', 'idha jaa nasrullah': '110:1', 'li ilafi quraysh': '106:1', 'qul huwa llāhu aḥad': '112:1', 'qul huwa llóhu ahad': '112:1', 'inna a’tayna': '108:1', 'Qul huwa Allahu ahad.': '112:1', 'قل هو الله احد': '-', 'inna anzalnahu fi laylatil qadr': '97:1',
     'maliki yawmiddin': '1:4', 'iyyaka nabudu': '1:5', 'sirat alladhina': '1:7', 'allahu la ilaha illa huwal hayyul qayyum': '2:255', 'tabarakalladhi biyadihil mulk': '67:1',
     'patience': '-', 'fear allah': '-', 'the day of judgement': '-', 'allah': '-', 'a man': '-', '112 3': '-' };
   check('verse search by sound: "qul huwa allahu ahad" 112:1, "inna a\'tayna" 108:1, "alhakumu takathur" 102:1; "patience", "fear allah", "allah" nothing; data/sound/verses.json as the app spells the verses now (else: node tools/build_sound.js)', !soundFind ? ['soundFind not found in js/views/surahs.js'] : [
     JSON.stringify(soundFile) !== JSON.stringify(soundNow) && 'data/sound/verses.json is out of date: node tools/build_sound.js, then python3 tools/stamp.py',
-    ...(idx => Object.entries(heardAs).map(([q, want]) => { const r = soundFind(idx, q)[0], got = r ? r.n + ':' + r.v : '-'; return got !== want && `"${q}" first gives ${got}, not ${want}`; }))(soundIndex(soundFile))]);
+    ...(idx => Object.entries(heardAs).map(([q, want]) => { const r = soundAsked(q) && soundFind(idx, q)[0], got = r ? r.n + ':' + r.v : '-'; return got !== want && `"${q}" first gives ${got}, not ${want}`; }))(soundIndex(soundFile))]);
 
   // "What comes next?" after a verse that comes again (Al-Kāfirūn 3 and 5): the verses before it make the place one only,
   // so what follows its other copy is a wrong answer for a reason you can see (review 113: it was marked wrong with no clue)
