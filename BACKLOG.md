@@ -9,7 +9,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | (a) asked for, got only in part | 2026-12-21 10:21 UTC |
 | (b) wrong results | 2026-12-21 09:36 UTC |
 | (c) using it the owner's way, on the owner's screens | 2026-12-21 10:26 UTC |
-| (d) when something fails | 2026-12-21 09:08 UTC |
+| (d) when something fails | 2026-12-21 12:16 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-21 11:01 UTC |
 | (f) what can go | 2026-12-21 11:23 UTC |
 | (g) new things worth most | 2026-12-21 11:58 UTC |
@@ -59,6 +59,12 @@ Review 137, angle (e), 2026-12-21, checked every Done entry since review 130 aga
 Review 138, angle (f), 2026-12-21, read everything added since review 131 (19 commits: the verse search and its word lists, a verse by surah name, Save, Share, notes, Restore's removal records, the per-file hashes, both test tools) and checked every CSS class, function and store member for use (none unused; every tool, data folder and timings file used), and found three things, and a wrong result in passing; all four are done (below).
 
 Review 139, angle (g), 2026-12-21, looked for what Quran.com, Tarteel, Ayat, Hifz Musaa'id, HeifzLoop and the daily sabaq / sabqi / manzil routine offer (words hidden while memorizing, joining verses, set repeats, the meaning spoken, revising earlier verses, look-alike verses, pace, offline, recording for the teacher, Save, Share, notes) and found each already here or waiting on you below; nothing new. It weighed a one-tap "say verses 1–N from memory" on Learn's card while revision reminders are off and left it out, unshown to fall short.
+
+Review 140, angle (d), 2026-12-21, tried what fails since review 133 on a Pixel 7 (odd links such as #surah-112-9, -112-3-1, -115-1; a surah not kept, opened offline from a link and from a verse found, which opens at its verse once back online; "know" with "knew" cut; odd searches: "kahf 0", "kahf 999", "page 605", "juz 31", ranges, Arabic digits; two tabs with Saved verses; Back from a verse found) and found three things:
+
+1. **A verse range opens the wrong verse: "kahf 1-10" opens Al-Kahf 110.** The verse search drops every hyphen (meant for "al-kahf"), so "18:1-10" and "kahf 1-10" list "Al-Kahf 18:110", "67:1-5" lists 67:15, and "18:1–10" or "surah 18 1-10" find nothing. Al-Kahf 1–10 is among the passages most memorized, and a teacher gives verses as a range; the app can already play a range from a link. You get: a range typed opens Read with those verses to play. Done when "18:1-10", "18:1–10", "kahf 1-10", "al-kahf 1–10" and "surah 18 1-10" open Al-Kahf at verse 1 with 1–10 chosen, "67:1-5" no longer opens 67:15, "al-kahf 10" still opens 18:10, and check.js has the cases.
+2. **"The verse search did not answer. Try again in a moment." has no way to try again**, and nothing retries when the connection returns; Enter does nothing; only retyping a letter searches again. The same for "Not yet the verses that say “knew”". A surah page in the same case retries by itself. You get: one tap, not a retype, on a weak signal. Done when both lines have Try again, a search that failed offline runs again when the connection returns, and play-check has the case.
+3. **Back from a verse found by the search loses the search.** After "patience" (18 verses), opening one and pressing Back with the network off, the box is empty and the verses gone; each return needs the network again. You get: a word's verses gone through one by one, back and forth, on one bar or none. Done when after Back the box still says "patience" and the same verses (with any "Show more") are listed near where they were, with no new request.
 
 Review 106, angle (b), 2026-12-20, found two wrong results in Revise's schedule; both are done (below). Review 105, angle (d), 2026-12-20, found every failure it tried handled (a surah never opened, Play with no connection, odd links, unreadable or full storage). Review 104, angle (g), 2026-12-20, found nothing new worth adding: what similar apps offer (Quran.com, Tarteel, Ayat, hifz apps) Alif has, or it waits under Needs the owner. Review 103's three are done (below).
 
