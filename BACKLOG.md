@@ -9,7 +9,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | (a) asked for, got only in part | 2026-12-21 07:43 UTC |
 | (b) wrong results | 2026-12-21 06:59 UTC |
 | (c) using it the owner's way, on the owner's screens | 2026-12-21 07:46 UTC |
-| (d) when something fails | 2026-12-21 06:41 UTC |
+| (d) when something fails | 2026-12-21 09:08 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-21 08:20 UTC |
 | (f) what can go | 2026-12-21 08:31 UTC |
 | (g) new things worth most | 2026-12-21 08:46 UTC |
@@ -46,6 +46,11 @@ Review 131, angle (f), 2026-12-21, read everything added since review 124 (Combi
 
 Review 132, angle (g), 2026-12-21, looked for what Quran.com, Ayat and Tarteel offer that reviews 104, 111, 118 and 125 did not cover (Portuguese word meanings: Quran.com has none; sound for Iqra's made-up syllables: waits on you; app and keyboard shortcuts: little gain), and found two things worth adding; both are done (below).
 
+Review 133, angle (d), 2026-12-21, tried what was added since review 126 when things fail (one of the two plural searches failing, phrases and odd input, the code kept by its hash, odd shared links, a note left mid-typing, Restore with an old backup) and found three; the first is done (below):
+
+1. **Restore's summary does not count saved verses, so Replace deletes them and their notes unseen.** The box counts verses learned, surahs and days; a device with two saved verses and the teacher's notes said "0 verses learned, 0 surahs, 0 days", and Replace left none. You get: you see what Replace would take before choosing it. Done when both lines name saved verses and play-check has a restore case with them.
+2. **When one of the two plural searches fails, half the verses show as if they were all.** "wife" with "wives" not answering lists 33 verses and says nothing; with "wife" not answering, "did not answer" and the 36 with "wives" dropped. You get: on a weak signal, never 33 told as all of 69. Done when those runs give 69; 33 with a line naming "wives"; 36 with a line naming "wife".
+
 Review 106, angle (b), 2026-12-20, found two wrong results in Revise's schedule; both are done (below). Review 105, angle (d), 2026-12-20, found every failure it tried handled (a surah never opened, Play with no connection, odd links, unreadable or full storage). Review 104, angle (g), 2026-12-20, found nothing new worth adding: what similar apps offer (Quran.com, Tarteel, Ayat, hifz apps) Alif has, or it waits under Needs the owner. Review 103's three are done (below).
 
 ## Needs the owner
@@ -60,6 +65,8 @@ Review 106, angle (b), 2026-12-20, found two wrong results in Revise's schedule;
 - **Remove the switched-off letter "Hear" / record-your-teacher code, or keep it for later?** It is off by design (js/voice.js: "SWITCHED OFF for now … no good recording of each letter yet") and nothing can turn it on, but about 7 KB and some 120 lines still ship with the Alphabet pages (letters.js recorder, practice.js "Hear" buttons, voice.js LETTER_AUDIO, the .rec-* styles). Removing it saves that space (git keeps the code); keeping it makes switching on easy once letter recordings exist. Your recitation recordings on surah pages are not affected either way. (Review 36 notes that js/voice.js loads on every page, and that "make sure that the dongle is optimized for space" may already be a yes; it is left for you to say.)
 
 ## Done
+
+- 2026-12-21 · **A phrase finds its verses: "ever-living", "even if"** (review 133, angle (d)). The words kept out of other searches (been, being, seed, manner, former, even, ever, witness) were kept out of any phrase that began with one, so "ever-living" (a name of Allah in Āyat al-Kursī), "even if", "witness over" and "former generations" said no verse mentions them; and a phrase with nothing to keep out was blocked by an empty rule. Now only a single word is kept from its lookalikes; a phrase is matched as written. Checked against the service with the page's own filter: ever-living 5, even if 33, witness over 6, former generations 2 (20:51, 28:43); bee still 1, seeds 6:95, being 78, see 275. check.js has the three phrases.
 
 - 2026-12-21 · **Save a verse, with a note** (review 132, angle (g)). Alif kept one "Continue reading" place and marked words, but no verse to come back to: one heard in a khuṭbah, one the teacher pointed out, with what he said about it. Now the verse number in Word by word and the Mushaf card's head have ☆ Save (★ Saved, a second tap takes it out, with Undo), and the Quran page lists Saved verses under Continue reading, the latest first, each opening at its verse, with a line for a note ("hold this madd"). They are in the backup, and Combine both joins them as it does the rest: the note written last, one taken out on either phone stays out. Checked on Pixel 7: 112:3 saved from its number and 2:255 from the Mushaf card are listed "Al-Baqarah 2:255, Al-Ikhlas 112:3" with the note after a reload; after a backup and Restore both stay; 112:3 taken out and the older copy combined twice leaves 2:255 alone; tapping it opens Al-Baqarah at 255. No sideways scroll at 412 px. play-check has the case, and old saves load as before.
 
