@@ -11,7 +11,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | (c) using it the owner's way, on the owner's screens | 2026-12-21 10:26 UTC |
 | (d) when something fails | 2026-12-21 09:08 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-21 11:01 UTC |
-| (f) what can go | 2026-12-21 08:31 UTC |
+| (f) what can go | 2026-12-21 11:23 UTC |
 | (g) new things worth most | 2026-12-21 08:46 UTC |
 
 ## Open
@@ -55,6 +55,13 @@ Review 135, angle (a), 2026-12-21, measured your requests again on a Pixel 7 (th
 Review 136, angle (c), 2026-12-21, used Save, Share, Saved verses, a shared link in a new tab and the verse search on a Pixel 7 and a 1366×768 desktop, and found three things; all three are done (below).
 
 Review 137, angle (e), 2026-12-21, checked every Done entry since review 130 against the running app on a Pixel 7 (about 70 surah-name verse searches; the English search's counts against the service: hell 113, fire 185, hear 136, know 562, star 23; a verse link, Share, Saved verses and notes), README's feature table and its account of play-check, the items waiting on you, and both test tools (check.js passed; play-check 54 ok in 5 min 55 s), and found two things untrue; both are done (below).
+
+Review 138, angle (f), 2026-12-21, read everything added since review 131 (19 commits: the verse search and its word lists, a verse by surah name, Save, Share, notes, Restore's removal records, the per-file hashes, both test tools) and checked every CSS class, function and store member for use (none unused; every tool, data folder and timings file used), and found three things, and a wrong result in passing:
+
+1. **What play-check checks is written out by hand twice, and one copy is behind again.** README (about 20 lines) and play-check's header (about 22) each describe every case; reviews 130 and 137 were spent re-syncing them, and the header now stops at "the phone taking the sound away", six cases short. play-check already prints one line per case. You get: about 40 lines that can't go out of date. Done when README says in two or three lines when to run it, what it needs and how long it takes, and that it prints a line per case; the header keeps setup and usage but no case list.
+2. **"Open this surah in Read at verse V" is written out 8 times** (`qSetLast…; Q.readAt = …; Q.go(…)`: surahs.js ×6, today.js, app.js's link route), and the three search rows build the same row three times. You get: the next change to how a verse opens made once. Done when `Q.readAt = {` is set only inside one helper the router uses too, and play-check's link, Saved verses and name-search cases pass.
+3. **Small duplicates:** the aliases `fatiha`, `yasin` and `dahr` change no result; PLURALS and PASTS are looked up the same way; the Undo for "Taken out of Saved verses" is written twice; a comment sits above the wrong table. Done when they are one each and check.js's name search and play-check's Saved verses cases pass.
+4. **(in passing, a wrong result) "amma 1" and "mumin 3" open nothing.** "amma" alone lists Muhammad above An-Naba (its other name), and "mumin" matches Al-Muʾminūn and Ghāfir, its other name; with a number, the search gives up on two. Done when "amma 1" opens 78:1 and "mumin 3" 40:3, and "amma" lists An-Naba first.
 
 Review 106, angle (b), 2026-12-20, found two wrong results in Revise's schedule; both are done (below). Review 105, angle (d), 2026-12-20, found every failure it tried handled (a surah never opened, Play with no connection, odd links, unreadable or full storage). Review 104, angle (g), 2026-12-20, found nothing new worth adding: what similar apps offer (Quran.com, Tarteel, Ayat, hifz apps) Alif has, or it waits under Needs the owner. Review 103's three are done (below).
 
