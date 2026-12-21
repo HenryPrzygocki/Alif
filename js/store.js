@@ -515,7 +515,7 @@
       try { data = JSON.parse(text); } catch (e) { throw new Error('This file is not an Alif backup.'); }
       if (!data || typeof data !== 'object' || !data.v) throw new Error('This file is not an Alif backup.');
       const q = data.quran || {};
-      const days = Object.keys(data.days || {}).sort();
+      const days = Object.keys(data.days || {}).filter(k => store.dayActive(data.days[k])).sort();   // days that count, as Setup counts them
       return { verses: Object.keys(q.v || {}).length, surahs: Object.keys(q.done || {}).length, days: days.length, last: days[days.length - 1] || null };
     },
     importJSON(text) {
@@ -531,11 +531,13 @@
       store.peekJSON(text);   // throws a plain message for a wrong file
       const o = merge(fresh(), JSON.parse(text)), c = JSON.parse(JSON.stringify(S));
       const later = (a, b, t) => ((b[t] || 0) > (a[t] || 0) ? b : a);
-      // verses: the record met last; its first day learned, and the words marked on either
+      // verses: the record met last (learned or recited: a verse only ticked as known was never met, so it never wins
+      // over one recited, as qRecitedAt has it); its first day learned, and the words marked on either
+      const met = r => store.qRecitedAt(r);
       Object.entries(o.quran.v).forEach(([k, r]) => {
         const h = c.quran.v[k];
         if (!h) { c.quran.v[k] = r; return; }
-        const w = JSON.parse(JSON.stringify(later(h, r, 'last'))), other = w === h ? r : h;
+        const win = met(r) > met(h) ? r : h, other = win === h ? r : h, w = JSON.parse(JSON.stringify(win));
         if (other.mem && (!w.mem || other.mem < w.mem)) w.mem = other.mem;
         if (other.slip) {
           const add = Object.keys(other.slip).filter(i => !(w.slip && i in w.slip));

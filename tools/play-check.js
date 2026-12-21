@@ -553,6 +553,22 @@ async function playAlone(p, n, v, opts = {}) {
     const undone = await stB();
     report(both === 'memorized · memorized · قُلۡ · 2 days · 0.75×' && again === 'unchanged' && undone === 'new · memorized · - · 1 days · 0.75×',
       `a backup with 112 learned combined into a device with 113: ${both}; combined with itself: ${again}; Undo: ${undone}`, 'should keep both surahs, the marked word and both days, the settings here; add nothing twice; and Undo to how it was');
+    // the same verse on both devices (review 127): a word marked on the other side was dropped (the record kept was always
+    // this side's), and a one-tap "I've memorized this surah" beat verses learned and revised; and Restore's box counted
+    // a day of only a few seconds' listening as a day of practice, unlike the line under it
+    const same = await pB.evaluate(() => {
+      const s = Q.store; s.reset();
+      for (let v = 1; v <= 4; v++) s.qLearned('112:' + v); s.qSlip('112:2', 1, 'ٱلصَّمَدُ');
+      s.state.quran.v['113:1'] = { s: 4, due: '2099-01-01', n: 3, miss: 0, last: Date.now() - 864e5, mem: Date.now() - 5 * 864e5 }; s.save(true);
+      const laptop = s.exportJSON();
+      s.reset(); for (let v = 1; v <= 4; v++) s.qLearned('112:' + v); s.state.quran.v['112:2'].last = Date.now() + 1000;   // met here last
+      s.qMemorizeSurah(113, 5); s.state.days[Q.dayKey(Q.addDays(new Date(), -3))] = { n: 0, w: 0, ms: 0, rounds: 0, rMs: 0, rUnits: 0, qms: 20000 }; s.save(true);
+      const peek = s.peekJSON(s.exportJSON()).days;
+      s.combineJSON(laptop);
+      const r = s.qVerse('113:1');
+      return [Object.values(s.qSlips('112:2') || {}).join() || '-', `113:1 stage ${r.s}, ${r.n} recited`, `${peek} day counted`].join(' · ');
+    });
+    report(same === 'ٱلصَّمَدُ · 113:1 stage 4, 3 recited · 1 day counted', `the same verses on both devices, combined: ${same}`, 'should keep the word marked on the other device, the revisions over a tick, and count only days that count');
     await ctxB.close();
     // the phone taking the sound away (a call, a voice message, headphones pulled out: Chrome pauses the page's audio) went
     // unnoticed: mid-verse it stayed on Pause and the lock screen's Play did nothing; in the breath of "Start again" the next
