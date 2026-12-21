@@ -378,13 +378,17 @@
   /* a verse asked for: "2:255", "2 255", "2.255", a surah's name and the verse ("kahf 10", "surat al-baqarah 255", "cave 10",
      as a khuṭbah or a teacher names it: review 136), or a verse known by name */
   const NAMED_VERSES = [[/^(ayat\s*)?((al|ul)\s*)?kursi$|^ayatulkursi$/, 2, 255, 'Āyat al-Kursī']];
+  /* and a range, as a teacher gives it: "18:1-10", "kahf 1–10", "surah 18 1-10" (review 140: the hyphen was dropped with
+     the name's, and "kahf 1-10" opened 18:110) */
   function verseQuery(f, index) {
-    const q = String(f).trim().toLowerCase().replace(/[-'’ʾ]/g, '');
-    for (const [re, n, v, name] of NAMED_VERSES) if (re.test(q)) return { n, v, name };
+    const raw = String(f).trim().toLowerCase().replace(/[–—]/g, '-');
+    for (const [re, n, v, name] of NAMED_VERSES) if (re.test(raw.replace(/[-'’ʾ]/g, ''))) return { n, v, name };
+    const r = raw.match(/^(.*\d)\s*-\s*(\d{1,3})$/), to = r ? Number(r[2]) : null;
+    const q = (r ? r[1] : raw).replace(/[-'’ʾ]/g, '').replace(/^(?:surah|surat|sura|soorah|surata?)\.?\s+(?=\d)/, '');
     const m = q.match(/^(\d{1,3})\s*[:.\s]\s*(\d{1,3})$/);
-    if (!m) return index ? namedVerse(q, index) : null;
-    const n = Number(m[1]), v = Number(m[2]);
-    return n >= 1 && n <= 114 && v >= 1 ? { n, v } : null;
+    const at = m ? (Number(m[1]) >= 1 && Number(m[1]) <= 114 && Number(m[2]) >= 1 ? { n: Number(m[1]), v: Number(m[2]) } : null) : index ? namedVerse(q, index) : null;
+    if (!at || !to) return at;
+    return to > at.v ? Object.assign(at, { to }) : to === at.v ? at : null;
   }
   // the name, as the list finds it (spelling forgiven: "rehman 13", "yaseen 1"), then the verse; "versículo" as in Portuguese
   function namedVerse(q, index) {
@@ -642,14 +646,15 @@
         const vq = verseQuery(filter, index);
         const vm = vq && index.find(m => m.n === vq.n);
         if (vm) {
-          const ok = vq.v <= vm.verses;
+          const ok = (vq.to || vq.v) <= vm.verses;
           rows.prepend(h('a', { class: 'srow page-row', href: '#surah-' + vm.n, onclick: e => {
             e.preventDefault(); if (!ok) return;
-            Q.goAt(vm.n, vq.v);
+            // a range: those verses to play, for this visit, as from a link (your chosen verses left alone)
+            Q.goAt(vm.n, vq.v, vq.to ? { to: vq.to, link: true, via: 'the search' } : undefined);
           } },
             h('span', { class: 'snum' }, '▤'),
-            h('span', { class: 'srow-name' }, h('b', null, `${vm.name} ${vm.n}:${vq.v}`),
-              h('span', { class: 'small muted' }, ok ? (vq.name || 'Open at this verse') : `${vm.name} has ${vm.verses} verses`))));
+            h('span', { class: 'srow-name' }, h('b', null, `${vm.name} ${vm.n}:${vq.v}${vq.to ? '–' + vq.to : ''}`),
+              h('span', { class: 'small muted' }, ok ? (vq.name || (vq.to ? `Open with verses ${vq.v}–${vq.to} to play` : 'Open at this verse')) : `${vm.name} has ${vm.verses} verses`))));
         }
         // "juz 30" (or para 30): where that juz begins
         const jq = juzQuery(filter);
@@ -1012,6 +1017,7 @@
   // whether that surah plays its link's verses: for this visit and this surah only, never the saved "Verses" choice, so a
   // link (yours to try, or one sent to you) leaves "Chosen 1–5" on the surah you memorize as it was (review 136)
   const linkOn = {};
+  const linkVia = {};     // surah -> where its range came from: 'the link' or 'the search'
   function listenTab(doc, body, setRun) {
     const n = doc.n, count = doc.verses.length;
     const p = prefs();
@@ -1051,7 +1057,7 @@
     if (at && at.link) {
       // from a link: a verse past the end opens the surah's start and says so; a range becomes the verses played
       if (!(jumpTo >= 1 && jumpTo <= count)) { jumpTo = null; Q.toast(`${doc.name} has ${count} verses`); }
-      else if (at.to && at.to >= jumpTo) { linkRange[n] = [jumpTo, Math.min(count, at.to)]; linkOn[n] = true; }
+      else if (at.to && at.to >= jumpTo) { linkRange[n] = [jumpTo, Math.min(count, at.to)]; linkOn[n] = true; linkVia[n] = at.via || 'the link'; }
     }
     if (jumpTo) pos = Math.min(count, Math.max(1, jumpTo));
     else if (readState[n] && readState[n].pos > 1) { pos = readState[n].pos; jumpTo = pos; }
@@ -1467,7 +1473,7 @@
         Array.from({ length: count }, (_, i) => h('option', { value: i + 1, selected: i + 1 === val }, i + 1)));
       versesField.replaceChildren(h('span', { class: 'label' }, 'Verses'),
         h('div', { class: 'seg' }, btn('all', 'Whole surah'),
-          linkRange[n] ? btn('link', `${linkRange[n][0] === linkRange[n][1] ? 'verse ' + linkRange[n][0] : linkRange[n][0] + '–' + linkRange[n][1]} · from the link`) : null,
+          linkRange[n] ? btn('link', `${linkRange[n][0] === linkRange[n][1] ? 'verse ' + linkRange[n][0] : linkRange[n][0] + '–' + linkRange[n][1]} · from ${linkVia[n] || 'the link'}`) : null,
           learnedRange() ? btn('learned', `${learnedRange()[0]}–${learnedRange()[1]} · what I’ve learned`) : null,
           btn('pick', on === 'pick' ? 'Chosen' : 'Choose…')),
         on === 'pick' ? h('span', { class: 'vpick-row' }, 'from ', pick(a, 'From verse', v => { picks[n] = [v, Math.max(v, b)]; }),

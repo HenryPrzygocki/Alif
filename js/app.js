@@ -114,7 +114,7 @@
      there, the verse not left in the address, so a reload does not jump back to it. Then Q.go('surah-' + n), or a link
      to '#surah-' + n */
   Q.openAt = (n, v, extra) => { Q.store.qSetLast({ n, tab: 'listen' }); Q.readAt = v ? Object.assign({ n, v }, extra) : null; };
-  Q.goAt = (n, v) => { Q.openAt(n, v); Q.go('surah-' + n); };
+  Q.goAt = (n, v, extra) => { Q.openAt(n, v, extra); Q.go('surah-' + n); };
 
   function railFoot() {
     const r = Q.ramadan();
