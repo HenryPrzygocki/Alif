@@ -605,6 +605,9 @@
   const BACK = 'alif.qsearch';
   const takeBack = () => { try { const b = JSON.parse(sessionStorage.getItem(BACK) || 'null'); sessionStorage.removeItem(BACK); return b; } catch (e) { return null; } };
   const keepBack = b => { try { sessionStorage.setItem(BACK, JSON.stringify(b)); } catch (e) { /* private mode */ } };
+  // only while you are on what you opened from it (a surah's pages): gone anywhere else, the Quran tab opens on the list
+  // (review 141: Learn, Progress, then Quran brought back "kahf 10")
+  window.addEventListener('hashchange', () => { if (!/^#surahs?(-|$)/.test(location.hash)) { try { sessionStorage.removeItem(BACK); } catch (e) { /* private mode */ } } });
 
   Q.views.surahs = function (root) {
     loading(root);

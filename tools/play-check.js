@@ -594,10 +594,14 @@ async function playAlone(p, n, v, opts = {}) {
     await pK.locator('.verse-hit').nth(5).click().catch(() => {}); await pK.waitForTimeout(2000); const atK = await pK.evaluate(() => location.hash);
     await ctxK.setOffline(true); const beforeK = callsK; await pK.goBack(); await pK.waitForTimeout(2000);
     const backK = await pK.evaluate(() => ({ q: (document.querySelector('#surah-search') || {}).value, hits: document.querySelectorAll('.verse-hit').length }));
+    // only Back (or ← Quran): gone elsewhere, the Quran tab opens on the list (review 141: Learn, then Quran, brought it back)
+    await ctxK.setOffline(false); await pK.locator('.verse-hit').first().click().catch(() => {}); await pK.waitForTimeout(1500);
+    await pK.evaluate(() => { location.hash = '#today'; }); await pK.waitForTimeout(800); await pK.evaluate(() => { location.hash = '#surahs'; });
+    await pK.waitForSelector('#surah-search'); await pK.waitForTimeout(800); const tabK = await pK.inputValue('#surah-search');
     await ctxK.close();
-    report(hitsK > 5 && atK !== '#surahs' && backK.q === 'patience' && backK.hits === hitsK && callsK === beforeK,
-      `"patience": ${hitsK} verses, the 6th opened (${atK}), then Back with no connection: "${backK.q}", ${backK.hits} verses, ${callsK - beforeK} new requests`,
-      'should come back to the same search and verses, with no request');
+    report(hitsK > 5 && atK !== '#surahs' && backK.q === 'patience' && backK.hits === hitsK && callsK === beforeK && tabK === '',
+      `"patience": ${hitsK} verses, the 6th opened (${atK}), then Back with no connection: "${backK.q}", ${backK.hits} verses, ${callsK - beforeK} new requests; a verse, Learn, then the Quran tab: "${tabK}"`,
+      'should come back to the same search and verses, with no request, on Back only');
     // no verse could be kept to come back to, with what the teacher said about it (review 132): ☆ Save on the verse number
     // and on the Mushaf card; the Quran page lists them with a note; kept over a reload, a backup, and Combine's removals
     const ctxV = await phone(), pV = await ctxV.newPage(), errsV = []; pV.on('pageerror', e => errsV.push(e.message));
