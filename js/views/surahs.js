@@ -644,7 +644,7 @@
           const ok = vq.v <= vm.verses;
           rows.prepend(h('a', { class: 'srow page-row', href: '#surah-' + vm.n, onclick: e => {
             e.preventDefault(); if (!ok) return;
-            store().qSetLast({ n: vm.n, tab: 'listen' }); Q.readAt = { n: vm.n, v: vq.v }; Q.go('surah-' + vm.n);
+            Q.goAt(vm.n, vq.v);
           } },
             h('span', { class: 'snum' }, '▤'),
             h('span', { class: 'srow-name' }, h('b', null, `${vm.name} ${vm.n}:${vq.v}`),
@@ -656,7 +656,7 @@
         if (jm) {
           const v = jm.jz.find(([, j]) => j === jq)[0];
           rows.prepend(h('a', { class: 'srow page-row', href: '#surah-' + jm.n, onclick: e => {
-            e.preventDefault(); store().qSetLast({ n: jm.n, tab: 'listen' }); Q.readAt = { n: jm.n, v }; Q.go('surah-' + jm.n);
+            e.preventDefault(); Q.goAt(jm.n, v);
           } },
             h('span', { class: 'snum' }, '▤'),
             h('span', { class: 'srow-name' }, h('b', null, 'Juz ' + jq), h('span', { class: 'small muted' }, `begins at ${jm.name}${v > 1 ? ' ' + jm.n + ':' + v : ''}`))));
@@ -668,8 +668,7 @@
             e.preventDefault();
             let v = 1;
             try { const doc = await Q.quran.load(pm.n); const at = (doc.pages || []).find(([, p]) => p === pg); if (at) v = at[0]; } catch (err) { /* offline: the surah's start */ }
-            store().qSetLast({ n: pm.n, tab: 'listen' }); Q.readAt = { n: pm.n, v };
-            Q.go('surah-' + pm.n);
+            Q.goAt(pm.n, v);
           } },
             h('span', { class: 'snum' }, '▤'),
             h('span', { class: 'srow-name' }, h('b', null, 'Page ' + pg), h('span', { class: 'small muted' }, 'of the mushaf, in ' + pm.name)));
@@ -764,7 +763,7 @@
           const name = n => (index.find(x => x.n === n) || {}).name || 'Surah ' + n;
           // thirty at a time, in the Quran's order: a common word (misericórdia, 142) reaches the short surahs too
           const row = ({ n, v, text }) => h('a', { class: 'srow page-row verse-hit', href: `#surah-${n}-${v}`, onclick: e => {
-            e.preventDefault(); store().qSetLast({ n, tab: 'listen' }); Q.readAt = { n, v }; Q.go('surah-' + n);
+            e.preventDefault(); Q.goAt(n, v);
           } },
             h('span', { class: 'snum ayah', 'aria-hidden': 'true' }, Q.toArabicDigits(v)),   // the verse's number in its marker, as in the mushaf
             h('span', { class: 'srow-name' }, h('b', null, `${name(n)} ${n}:${v}`), h('span', { class: 'small muted' }, text)));
@@ -808,7 +807,7 @@
           return h('div', { class: 'saved-row' },
             h('div', { class: 'saved-head' },
               h('a', { class: 'srow page-row', href: `#surah-${sn}-${sv}`, onclick: e => {
-                e.preventDefault(); store().qSetLast({ n: sn, tab: 'listen' }); Q.readAt = { n: sn, v: sv }; Q.go('surah-' + sn);
+                e.preventDefault(); Q.goAt(sn, sv);
               } }, h('span', { class: 'snum' }, '★'), h('span', { class: 'srow-name' }, h('b', null, `${meta ? meta.name : 'Surah ' + sn} ${key}`))),
               h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': `Take ${key} out of Saved verses`, onclick: () => {
                 const was = store().qSaved(key); store().qSave(key, false); Q.go('surahs');
@@ -820,7 +819,7 @@
         h('div', { class: 'stack', style: { gap: '2px' } },
           h('b', null, readMeta ? 'Continue reading' : 'Read the Quran'),
           h('span', { class: 'small muted' }, readMeta ? `${tMeta.name}${targetV > 1 ? ', verse ' + targetV : ''}${!atEnd && read.pg ? ' · page ' + read.pg : ''}` : 'From the beginning, in the plain mushaf view or word by word')),
-        h('a', { class: 'btn' + (readMeta ? ' primary' : ''), href: '#surah-' + target, onclick: () => { store().qSetLast({ n: target, tab: 'listen' }); Q.readAt = { n: target, v: targetV }; } }, readMeta ? 'Continue' : 'Start reading'));
+        h('a', { class: 'btn' + (readMeta ? ' primary' : ''), href: '#surah-' + target, onclick: () => Q.openAt(target, targetV) }, readMeta ? 'Continue' : 'Start reading'));
 
       root.replaceChildren(h('div', { class: 'page quran-page' },
         h('div', { class: 'page-head' }, h('div', null,

@@ -191,7 +191,7 @@
   function readLink() {
     const a = h('a', { href: '#surah-1' }, h('b', null, 'Read the Quran'), h('span', { class: 'small muted' }, 'From Al-Fātiḥah, in the mushaf view or word by word'));
     let at = null;
-    a.addEventListener('click', () => { Q.store.qSetLast({ n: at ? at.n : 1, tab: 'listen' }); if (at) Q.readAt = { n: at.n, v: at.v }; });
+    a.addEventListener('click', () => Q.openAt(at ? at.n : 1, at && at.v));
     const fill = () => {
       const read = Q.store.state.quran.read;
       const meta = read && Q.quran.meta(read.n);
