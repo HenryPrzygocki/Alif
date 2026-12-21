@@ -598,12 +598,21 @@
   }
   Q.surahLib = { PATH, isKnown, knownPicker, nextPanel, nextOnPath, loadVocab };
 
+  /* Back from what a search found comes back to the search (review 140: the box was empty and the verses gone, each
+     return asked the network again): what was searched, how many verses were shown and where the page was, kept for the
+     tab and used once; and each search's answer kept for the visit */
+  const vsCache = new Map();
+  const BACK = 'alif.qsearch';
+  const takeBack = () => { try { const b = JSON.parse(sessionStorage.getItem(BACK) || 'null'); sessionStorage.removeItem(BACK); return b; } catch (e) { return null; } };
+  const keepBack = b => { try { sessionStorage.setItem(BACK, JSON.stringify(b)); } catch (e) { /* private mode */ } };
+
   Q.views.surahs = function (root) {
     loading(root);
     let alive = true;
     Q.quran.loadIndex().then(index => { if (alive) render(index); }).catch(e => alive && failed(root, e));
     let sort = Q.storage.get('huruf.surahSort2', 'mushaf');
-    let filter = '';
+    let backTo = takeBack();   // { q, shown, y }, coming back from a search
+    let filter = backTo && backTo.q || '';
     let hideLearned = Q.storage.get('huruf.hideLearned', false);
 
     function render(index) {
@@ -618,6 +627,8 @@
       const knownCount = index.filter(m => isKnown(m.n)).length;
 
       const rows = h('div', { class: 'srows' });
+      // leaving by something the search found: how to come back to it
+      rows.addEventListener('click', e => { if (filter.trim() && e.target.closest('a')) keepBack({ q: filter, shown: rows.querySelectorAll('.verse-hit').length, y: window.scrollY }); }, true);
       const hiddenNote = h('p', { class: 'small muted hidden-note' });
       const renderRows = () => {
         let items = index.slice();
@@ -681,7 +692,8 @@
           if (/^\d+$/.test(filter.trim())) rows.append(row); else rows.prepend(row);   // a bare number is a surah first
         }
         if (!items.length && !pm && !jm && !vm) rows.append(h('p', { class: 'empty' }, 'No surah matches “' + filter + '”.'));
-        verseSearch(rows, pm || jm || vm ? '' : filter, items.length > 0);
+        const searching = verseSearch(rows, pm || jm || vm ? '' : filter, items.length > 0);
+        if (backTo && !searching) { const y = backTo.y; backTo = null; requestAnimationFrame(() => window.scrollTo(0, y)); }
       };
       /* a word or two ("patience", "parents"): the verses whose meaning mentions it, in the translation these pages show.
          English: alquran.cloud's search of Saheeh International. Português (or a word with accents, which can only be
@@ -755,7 +767,7 @@
         clearTimeout(vsTimer); const my = ++vsAsked;
         q = q.trim();
         const latin = /^[a-z' -]+$/i.test(q), pt = Q.quran.lang() === 'pt' || (!latin && /^[a-zà-öø-ÿ' -]+$/i.test(q));
-        if (q.length < 3 || !(latin || pt)) return;
+        if (q.length < 3 || !(latin || pt)) return false;
         const lang = pt ? 'Portuguese' : 'English';
         const looking = () => h('p', { class: 'small muted' }, `Looking for verses that mention “${q}”…`);
         const box = h('div', { class: 'verse-hits' }, looking());
@@ -766,9 +778,12 @@
           window.addEventListener('online', () => { if (b.isConnected) b.click(); }, { once: true });
           return b;
         };
+        const key = (pt ? 'pt:' : 'en:') + q.toLowerCase();
         const go = async () => {
-          const { m, missing, lacking } = await (pt ? ptMatches(q) : enMatches(q)).catch(() => ({ m: null, missing: 114 }));   // never a box left saying "Looking…"
+          const { m, missing, lacking } = vsCache.get(key) || await (pt ? ptMatches(q) : enMatches(q)).catch(() => ({ m: null, missing: 114 }));   // never a box left saying "Looking…"
+          if (m && !missing && !lacking) vsCache.set(key, { m, missing, lacking });   // a whole answer only
           if (my !== vsAsked || !box.isConnected) return;
+          const back = backTo; backTo = null;
           const offline = navigator.onLine === false;
           if (!m || (!m.length && (missing || lacking))) {
             box.replaceChildren(h('p', { class: 'small muted verse-failed' }, offline ? 'Searching the verses needs a connection the first time: it searches again once you are back online. ' : 'The verse search did not answer. ', again()));
@@ -797,8 +812,13 @@
             moreBtn,
             missing ? h('p', { class: 'small muted' }, `${missing} ${missing === 1 ? 'surah' : 'surahs'} could not be searched with no connection.`) : null);
           more();
+          if (back) {   // back from one of them: as many shown as before, and the page where it was
+            while (shown < back.shown && moreBtn.isConnected) more();
+            requestAnimationFrame(() => window.scrollTo(0, back.y));
+          }
         };
-        vsTimer = setTimeout(go, 600);
+        vsTimer = setTimeout(go, vsCache.has(key) ? 0 : 600);
+        return true;
       }
       const search = h('input', { id: 'surah-search', class: 'input', type: 'search', placeholder: `Find a surah, a page (“page 50”) or a word (“${Q.quran.lang() === 'pt' ? 'paciência' : 'patience'}”)`, value: filter, oninput: e => { filter = e.target.value; renderRows(); } });
       const sortSeg = h('div', { class: 'seg' }, [['mushaf', 'Mushaf order'], ['short', 'Shortest first']].map(([val, label]) =>

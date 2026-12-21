@@ -577,6 +577,17 @@ async function playAlone(p, n, v, opts = {}) {
     await ctxT.close();
     report(/did not answer/i.test(failedT) && /Try again/.test(failedT) && /PATIENCE.* · \d+/i.test(afterT), `"patience" with its first search cut: "${failedT.replace(/\s+/g, ' ')}"; then Try again: ${afterT}`,
       'should offer Try again, and list the verses when it answers');
+    // Back from a verse the search found came back to an empty box, and each return asked the network again (review 140)
+    const ctxK = await phone(), pK = await ctxK.newPage(); let callsK = 0; await ctxK.route('**/api.alquran.cloud/**', r => { callsK++; r.continue(); });
+    await pK.goto(base + '#surahs'); await pK.waitForSelector('#surah-search'); await pK.fill('#surah-search', 'patience');
+    await pK.waitForSelector('.verse-hit', { timeout: 15000 }).catch(() => {}); const hitsK = await pK.locator('.verse-hit').count();
+    await pK.locator('.verse-hit').nth(5).click().catch(() => {}); await pK.waitForTimeout(2000); const atK = await pK.evaluate(() => location.hash);
+    await ctxK.setOffline(true); const beforeK = callsK; await pK.goBack(); await pK.waitForTimeout(2000);
+    const backK = await pK.evaluate(() => ({ q: (document.querySelector('#surah-search') || {}).value, hits: document.querySelectorAll('.verse-hit').length }));
+    await ctxK.close();
+    report(hitsK > 5 && atK !== '#surahs' && backK.q === 'patience' && backK.hits === hitsK && callsK === beforeK,
+      `"patience": ${hitsK} verses, the 6th opened (${atK}), then Back with no connection: "${backK.q}", ${backK.hits} verses, ${callsK - beforeK} new requests`,
+      'should come back to the same search and verses, with no request');
     // no verse could be kept to come back to, with what the teacher said about it (review 132): ☆ Save on the verse number
     // and on the Mushaf card; the Quran page lists them with a note; kept over a reload, a backup, and Combine's removals
     const ctxV = await phone(), pV = await ctxV.newPage(), errsV = []; pV.on('pageerror', e => errsV.push(e.message));
