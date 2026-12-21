@@ -45,26 +45,11 @@ and juz where the printed mushaf has them) and the readings (none left with Arab
 written three times, every practice word accepted as it is shown, in both spellings), one line per
 check, and fails if any does not hold.
 
-A change to the player, Keep offline or saved progress also needs `node tools/play-check.js` (5 to 8
-minutes; needs Playwright with Chromium and a connection). It serves the app itself, opens it as
-an Android phone and checks: progress saved by eight earlier versions (`tools/fixtures/old-saves.json`)
-opens with nothing lost; a kept surah plays with no connection, and one kept the way it no longer is (An-Naba
-before Dec 19) is kept again by itself when opened online; a download cut halfway carries on where
-it stopped; a verse that can't load with no connection, in a surah on repeat, waits for it and then plays; a long
-verse's first and last parts (Memorize, In parts) keep its first and last word; a surah on repeat, or a stretch of
-it, leaves about 2 s between his last word and the start again (measured from where his voice ends, not from the data
-that sets the cut), keeps its count over a pause and stops after “How many times”; Build up goes 1, 1–2, 1–3, with
-⏭, “Go on” and ⏭ in the breath; odd stored data doesn't stop a surah opening; Revise counts only the
-day's first recall of a verse; with ʿAfāsī, “▶ Just this verse” on
-113:5 plays all of it and nothing of verse 4 (cut from his surah recording, where the app plays it from), verse by
-verse it plays his own verse file, An-Naba's verses play his files, and with Quran.com's API down the stand-in
-recording plays to its end. Since Dec 20 also: Keep offline's size on a slow or flaky connection; a word marked from
-Read and its save; Send to my teacher on Linux; Test's summary and "Words you know"; Learn's Revise link; the speeds
-offered and the one chosen kept; Restore's Combine both (two phones, the same verse on both, a removal kept removed); the phone pausing the
-sound (a call, headphones out) taken as a pause; a verse, page or juz found reading across the row; Share sending a
-verse's Arabic, meaning and link; Saved verses kept through a reload, a backup and Combine, and a long note read whole
-and shown under its verse; the plural search when one of its two searches does not answer (either one); Restore's box
-naming saved verses and notes; a verse found by its surah's name; and a verse link leaving your chosen verses alone.
+A change to the player, Keep offline, saved progress or the Quran page also needs `node tools/play-check.js` (5 to 8
+minutes; needs Playwright with Chromium and a connection). It serves the app itself and uses it as an Android phone
+would, from progress saved by old versions to playing with no connection, the breath before a repeat, single verses
+whole, the searches, Save, Share and Restore. Like check.js it prints one line per case, ok or FAIL, with what it
+tried and what it saw, and fails if any does not hold.
 
 `python3 tools/stamp.py` gives every script, the stylesheet and the files loaded later (`window.FILE_VERSION`:
 the other pages, the keep-alive sound) a hash of its own content in its address, which the service worker answers
@@ -114,7 +99,7 @@ data/similar.json   look-alike verses in other surahs, shown in Revise (tools/bu
 data/iqra.json      words for the Iqra pages of books 3-6, each with where it is (surah:verse:word) (tools/build_iqra.py)
 tools/iqra_audio.py gives each Iqra row its word place, only where al-Ḥuṣarī reads it as the row teaches (after build_iqra.py)
 tools/check.js      checks the data and readings (run before releasing)
-tools/play-check.js checks playback, Keep offline and old saved progress in a browser (run before releasing)
+tools/play-check.js uses the app as a phone would, one line per case (run before releasing)
 tools/fixtures/     progress saved by earlier versions, for play-check.js
 ```
 

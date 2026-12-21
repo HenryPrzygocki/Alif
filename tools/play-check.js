@@ -1,25 +1,11 @@
 #!/usr/bin/env node
-/* The checks that need a browser: run before releasing a change to the player, Keep offline or saved progress.
+/* The checks that need a browser: run before releasing a change to the player, Keep offline, saved progress or the Quran page.
      node tools/play-check.js
    Needs Playwright with its Chromium (npm i -g playwright && npx playwright install chromium), and a connection
-   for the recitations. It serves this folder itself, opens the app as an Android phone (Pixel 7) and checks:
-     1. progress saved by eight earlier versions opens with nothing lost (tools/fixtures/old-saves.json)
-     2. a kept surah plays with no connection, and a copy kept the way it no longer is (Dec 19) is kept again by itself
-     3. a download the connection cuts carries on where it stopped (a stand-in server stalls it)
-     4. a verse that can't load with no connection, while verses play one after another, waits and then plays
-        (the owner's complaint: "when i lock the screen the audio eventually stops")
-     5. a long verse's first and last parts (Memorize, In parts) keep the verse's first and last word
-     6. a surah on repeat, or a stretch of it, leaves about 2 s between his last word and the start again (measured from
-        his voice, not from data/timings/*-tail.json; ʿAfāsī and al-Luḥaydān), keeps its count over a pause and stops after "How many times";
-        Build up's steps, ⏭ and "Go on"; a stored build of null; Revise counting only the day's first recall; ʿAfāsī's 113:5 by "▶ Just this verse" whole and nothing
-        of verse 4, verse by verse his own file; An-Naba's verses his files; Quran.com's API down, the stand-in to its end;
-        al-Ḥudhayfī's Al-Ikhlāṣ back to back, its last verse (missing from mp3quran's timings) heard once; Learn's
-        "Listen to verses 1–3" on repeat; the Portuguese verse search with a file cut short
-        (the owner: "it finishes the last ayah and it instantly starts", then "like 2 seconds", "still too long"; "just revert")
-     7. added since Dec 20: Learn's Revise link; Test's summary; Keep offline's size, also with sizes not answering; a word
-        marked from Read and a mark kept apart in a save; Send to my teacher with no file sharing (Linux); "Words you
-        know"; the speeds offered and the one chosen kept; a page found reading across the row; Restore's Combine both (two
-        phones, the same verse on both, a removal kept removed); the phone taking the sound away (a call, headphones out)
+   for the recitations. It serves this folder itself and opens the app as an Android phone (Pixel 7), as the owner uses it.
+   Each case prints its own line: ok or FAIL, what it tried and what it saw, and in brackets what it should be; the
+   comment above each case says why it is there (which review, or which of the owner's words). The cases are not listed
+   here or in README, so that no list falls behind them (review 138).
    Takes 5 to 8 minutes. Prints ok / FAIL for each and exits 1 if any failed. */
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 let chromium, devices;
@@ -150,6 +136,7 @@ async function playAlone(p, n, v, opts = {}) {
   }
 
   // 4. the connection lost while verses play one after another: the verse waits for it, then plays
+  //    (the owner's complaint: "when i lock the screen the audio eventually stops")
   console.log('A lost connection');
   {
     const ctx = await phone(), p = await ctx.newPage();
@@ -184,6 +171,7 @@ async function playAlone(p, n, v, opts = {}) {
     await ctx.close();
   }
 
+  // (the owner: "it finishes the last ayah and it instantly starts", then "like 2 seconds", "still too long"; "just revert")
   // 6. the owner's last asks of the player: a short breath before a surah on repeat starts again ("still too long" at 2 s
   // waited after his recording's own quiet): about 2 s heard in all, his last word whole and about a second of his quiet
   // played; and ʿAfāsī's verse played whole, none of the verse before ("just revert")
