@@ -670,16 +670,27 @@
         all.forEach((vs, i) => { if (vs) vs.forEach((text, j) => { if (word.test(plain(text))) m.push({ n: i + 1, v: j + 1, text }); }); });
         return { m, missing: all.filter(vs => !vs).length };
       }
+      /* a plural not made by an ending (the service matches letters, so "wife" never reaches "wives"): both are asked for */
+      const PLURALS = { man: 'men', woman: 'women', wife: 'wives', foot: 'feet', tooth: 'teeth', life: 'lives', leaf: 'leaves', wolf: 'wolves', thief: 'thieves', brother: 'brethren', half: 'halves' };
       async function enMatches(q) {
-        let d = null;
-        try {
-          const res = await fetch(`https://api.alquran.cloud/v1/search/${encodeURIComponent(q)}/all/en.sahih`, { signal: window.AbortSignal && AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined });   // a service that never answers gets an answer from us
-          d = res.ok ? await res.json() : (res.status === 404 ? { data: { count: 0, matches: [] } } : null);
-        } catch (e) { d = null; }
-        // the search matches inside words ("ant" in servant, "fig" in fight): keep the verses with the word itself, or with
-        // a common ending ("pray": prayer, prayed; "believe": believers, believing; "forgive": forgiveness; "sin": sinners)
-        const word = wordRe(q);
-        const m = d && d.data && Array.isArray(d.data.matches) ? d.data.matches.filter(x => word.test(String(x.text || ''))).map(x => ({ n: x.surah && x.surah.number, v: x.numberInSurah, text: String(x.text || '') })) : null;
+        const ask = async q => {
+          let d = null;
+          try {
+            const res = await fetch(`https://api.alquran.cloud/v1/search/${encodeURIComponent(q)}/all/en.sahih`, { signal: window.AbortSignal && AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined });   // a service that never answers gets an answer from us
+            d = res.ok ? await res.json() : (res.status === 404 ? { data: { count: 0, matches: [] } } : null);
+          } catch (e) { d = null; }
+          // the search matches inside words ("ant" in servant, "fig" in fight): keep the verses with the word itself, or with
+          // a common ending ("pray": prayer, prayed; "believe": believers, believing; "forgive": forgiveness; "sin": sinners)
+          const word = wordRe(q);
+          return d && d.data && Array.isArray(d.data.matches) ? d.data.matches.filter(x => word.test(String(x.text || ''))).map(x => ({ n: x.surah && x.surah.number, v: x.numberInSurah, text: String(x.text || '') })) : null;
+        };
+        const w = q.trim().toLowerCase(), pl = PLURALS[w] || Object.keys(PLURALS).find(k => PLURALS[k] === w);
+        const [m, more] = await Promise.all([ask(q), pl ? ask(pl) : null]);
+        if (m && more) {   // joined, each verse once, in the Quran's order
+          const seen = new Set(m.map(x => x.n + ':' + x.v));
+          more.forEach(x => { if (!seen.has(x.n + ':' + x.v)) m.push(x); });
+          m.sort((a, b) => a.n - b.n || a.v - b.v);
+        }
         return { m, missing: m ? 0 : 114 };
       }
       function verseSearch(rows, q, named) {
