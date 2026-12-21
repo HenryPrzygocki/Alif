@@ -174,8 +174,8 @@ function check(name, problems) {
     '36 58': '36:58', '2:255': '2:255', '18:1-10': '18:1-10', '18:1–10': '18:1-10', 'kahf 1-10': '18:1-10', 'al-kahf 1–10': '18:1-10', 'surah 18 1-10': '18:1-10',
     'mulk 1 - 5': '67:1-5', '67:1-5': '67:1-5', 'al-kahf 10': '18:10', 'surah 18 10': '18:10', '18:10-1': '-', '18:10-10': '18:10',
     'al-kahf, verses 1-10': '18:1-10', 'kahf 1 to 10': '18:1-10', 'kahf 1 a 10': '18:1-10', 'kahf 1 até 10': '18:1-10', 'sura 2, 255': '2:255', '3:190-3:200': '3:190-200',
-    'al-imran 190 to 200': '3:190-200', 'surah 18 verse 10': '18:10', '18, verses 1-10': '18:1-10', 'kahf versiculos 1-10': '18:1-10', 'kahf ayat 1-10': '18:1-10', '3:190-4:5': '-', 'nas a 3': '-', 'moses 5': '-', 'surah 18': '-', 'page 50': '-', 'juz 30': '-', 'mulk': '-', 'the 3': '-', 'there 3': '-', 'allah 5': '-' };
-  check('verse search by name: "kahf 10", "rehman 13", "yaseen 1", "baqarah versículo 255" open the verse, "kahf 1-10" verses 1–10 (not 18:110); "surah 18", "page 50", "moses 5", "there 3" do not', !vq ? ['verseQuery not found in js/views/surahs.js'] :
+    'al-imran 190 to 200': '3:190-200', 'surah 18 verse 10': '18:10', '18, verses 1-10': '18:1-10', 'kahf versiculos 1-10': '18:1-10', 'kahf ayat 1-10': '18:1-10', 'nas aya 3': '114:3', '112 aya 3': '112:3', 'al-asr aya 2': '103:2', 'surah nas ayas 1-3': '114:1-3', 'aya 3': '-', '3:190-4:5': '-', 'nas a 3': '-', 'moses 5': '-', 'surah 18': '-', 'page 50': '-', 'juz 30': '-', 'mulk': '-', 'the 3': '-', 'there 3': '-', 'allah 5': '-' };
+  check('verse search by name: "kahf 10", "rehman 13", "yaseen 1", "baqarah versículo 255" open the verse, "kahf 1-10" verses 1–10 (not 18:110), "nas aya 3" 114:3; "surah 18", "page 50", "moses 5", "there 3" do not', !vq ? ['verseQuery not found in js/views/surahs.js'] :
     Object.entries(asked).map(([q, want]) => { const r = vq(q, index), got = r ? r.n + ':' + r.v + (r.to ? '-' + r.to : '') : '-'; return got !== want && `"${q}" gives ${got}, not ${want}`; }));
 
   // "What comes next?" after a verse that comes again (Al-Kāfirūn 3 and 5): the verses before it make the place one only,

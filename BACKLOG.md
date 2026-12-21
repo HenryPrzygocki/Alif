@@ -11,7 +11,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | (c) using it the owner's way, on the owner's screens | 2026-12-21 13:27 UTC |
 | (d) when something fails | 2026-12-21 12:16 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-21 13:42 UTC |
-| (f) what can go | 2026-12-21 11:23 UTC |
+| (f) what can go | 2026-12-21 15:29 UTC |
 | (g) new things worth most | 2026-12-21 11:58 UTC |
 
 ## Open
@@ -74,6 +74,11 @@ Review 143, angle (c), 2026-12-21, used Learn (first visit, and with 113:1–3 l
 
 Review 144, angle (e), 2026-12-21, checked README's numbers against the code (speeds, text sizes, the breaths), 25 button and page names it mentions (each exists), and review 143's entry on six links on a Pixel 7 and a desktop (true as written), check.js passing, and found one thing, the phone's player not showing that only some verses will play; it is done (below).
 
+Review 145, angle (f), 2026-12-21, looked at what changed since review 138 (every identifier in js/ and sw.js, the new CSS classes, each Quran preference and what reads it, data/quran's fields, the tracked files, sw.js, this file and README) and found two things:
+
+1. Done (below): the words "surah" and "verse" each in one place, with "aya".
+2. **This file is 169 KB, too large to read whole, though every session and reviewer is told to read it first.** 232 Done entries since 2026-12-14; printing a part of it failed as too large. You get: sessions that read what is known and waiting, and spend less of each window on it. Done when BACKLOG.md is under about 40 KB (angles, recent reviews, Needs the owner, recent Done) and older Done entries sit unchanged in an archive file it points to.
+
 Review 106, angle (b), 2026-12-20, found two wrong results in Revise's schedule; both are done (below). Review 105, angle (d), 2026-12-20, found every failure it tried handled (a surah never opened, Play with no connection, odd links, unreadable or full storage). Review 104, angle (g), 2026-12-20, found nothing new worth adding: what similar apps offer (Quran.com, Tarteel, Ayat, hifz apps) Alif has, or it waits under Needs the owner. Review 103's three are done (below).
 
 ## Needs the owner
@@ -90,6 +95,7 @@ Review 106, angle (b), 2026-12-20, found two wrong results in Revise's schedule;
 
 ## Done
 
+- 2026-12-21 · **"nas aya 3" opens 114:3: the words for surah and verse each in one place** (review 145, angle (f)). js/views/surahs.js spelled the words said before a surah at five places and before a verse at three, and the copies drifted: "aya", your own word, was lost, so "nas aya 3", "asr aya 2" and "112 aya 3" found nothing while "ayah" worked. Now each is one constant (`SURAH_WORD`, `VERSE_WORD`, with aya and ayas) that the number route, the name route and the surah list share; a second accent strip and two unused class names went. Of 80,268 searches tried before and after, only those with "aya" or "ayas" changed, and none that found a verse lost it; check.js has "nas aya 3", "112 aya 3", "al-asr aya 2", "surah nas ayas 1-3" and "aya 3" (nothing).
 - 2026-12-21 · **On a phone the player shows when only some verses will play** (review 144, angle (e)). With #surah-67-1-5 (or Learn's "Listen to verses 1–3", or Choose…) the button reads "▶ 1–5" (without "Play", so "▶ 190–200" fits 412 px), and while it plays the bar reads "Verse 2 of 30 · to 5" (not in Build up, which says its own step, nor for one verse). #surah-67-20 and the whole surah still read "Verse N of 30". Checked on a Pixel 7; play-check covers the button ("▶ 1–2"), and its "113 twice" case now names what it really plays: the verses 1–3 opened just before it stay chosen for the session, so it is 113:1–3 twice and the bar says "· to 3".
 - 2026-12-21 · **The play button says what it will play** (review 143, angle (c)). On the desktop it read "▶ Play surah" when Verses was a range from verse 1 (Learn's 1–3, "kahf 1-10" from the search, Choose… 1–5), and "▶ Play from verse 3" for 3–5; each played the range and stopped. Now the label is worked out as Play works it out: "▶ Play 1–2", "▶ Play 3–5", "▶ Play from verse 20" for a verse looked up outside the range, "▶ Play surah" only for the whole surah; Resume and Go on unchanged; the phone's spoken label the same. Checked on a 1366×768 desktop (112:1-2, kahf 1-10, mulk 20, Chosen 3–5, 114) with no errors; play-check has it.
 - 2026-12-21 · **A range as it is said: "kahf 1 to 10", "verses 1-10", "3:190-3:200"** (review 141, in passing). These found nothing. Now "to", Portuguese "a" and "até", "verses", "versículos", "ayat", a comma ("sura 2, 255") and a range written in full ("3:190-3:200") are read as the range or verse they say; "3:190-4:5" (two surahs) and "nas a 3" still find nothing. Over 813 other searches, every answer is as before. check.js has 13 new cases.
