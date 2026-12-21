@@ -61,7 +61,10 @@ verse it plays his own verse file, An-Naba's verses play his files, and with Qur
 recording plays to its end. Since Dec 20 also: Keep offline's size on a slow or flaky connection; a word marked from
 Read and its save; Send to my teacher on Linux; Test's summary and "Words you know"; Learn's Revise link; the speeds
 offered and the one chosen kept; Restore's Combine both (two phones, the same verse on both, a removal kept removed); the phone pausing the
-sound (a call, headphones out) taken as a pause; and a verse, page or juz found reading across the row.
+sound (a call, headphones out) taken as a pause; a verse, page or juz found reading across the row; Share sending a
+verse's Arabic, meaning and link; Saved verses kept through a reload, a backup and Combine, and a long note read whole
+and shown under its verse; the plural search when one of its two searches does not answer (either one); Restore's box
+naming saved verses and notes; a verse found by its surah's name; and a verse link leaving your chosen verses alone.
 
 `python3 tools/stamp.py` gives every script, the stylesheet and the files loaded later (`window.FILE_VERSION`:
 the other pages, the keep-alive sound) a hash of its own content in its address, which the service worker answers
