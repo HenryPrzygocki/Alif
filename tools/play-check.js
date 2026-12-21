@@ -581,12 +581,16 @@ async function playAlone(p, n, v, opts = {}) {
     // range's first verse and played 1–5 (review 141): it starts at the verse looked up, as a tapped verse does
     const ctxLU = await phone(), pLU = await ctxLU.newPage();
     const openLU = async q => { await pLU.goto(base + '#surahs'); await pLU.waitForSelector('#surah-search'); await pLU.fill('#surah-search', q); await pLU.waitForTimeout(700); await pLU.click('.srow.page-row'); await pLU.waitForTimeout(2500); };
-    await openLU('mulk 1-5'); await openLU('mulk 20');
+    // and the button says what Play will play (review 143: "Play surah" for the verses chosen)
+    const ariaLU = () => pLU.evaluate(() => { const x = document.querySelector('button.btn.primary > .lbl-long'); return x ? x.closest('button').getAttribute('aria-label') : 'none'; });
+    await openLU('112:1-2'); const label12 = await ariaLU();
+    await openLU('mulk 1-5'); await openLU('mulk 20'); const label20 = await ariaLU();
     const beforeLU = (await pLU.evaluate(() => document.body.innerText.match(/Verse \d+ of 30/) || ['none']))[0];
     await pLU.locator('button', { hasText: /Play/ }).first().click(); await pLU.waitForTimeout(5000);
     const playsLU = (await pLU.evaluate(() => document.body.innerText.match(/Verse \d+ of 30|Bismillah/) || ['none']))[0];
     await pLU.evaluate(() => { if (Q.audio.stop) Q.audio.stop(); }).catch(() => {}); await ctxLU.close();
-    report(beforeLU === 'Verse 20 of 30' && /^Verse (20|21) of 30$/.test(playsLU), `after "mulk 1-5", "mulk 20" opened: ${beforeLU}; Play: ${playsLU}`, 'should play from verse 20, not the range opened before');
+    report(beforeLU === 'Verse 20 of 30' && /^Verse (20|21) of 30$/.test(playsLU) && label12 === 'Play 1–2' && label20 === 'Play from verse 20',
+      `after "mulk 1-5", "mulk 20" opened: ${beforeLU}, its button "${label20}"; Play: ${playsLU}; "112:1-2" opened: its button "${label12}"`, 'should play from verse 20, not the range opened before, and each button say what it plays');
     // Back from a verse the search found came back to an empty box, and each return asked the network again (review 140)
     const ctxK = await phone(), pK = await ctxK.newPage(); let callsK = 0; await ctxK.route('**/api.alquran.cloud/**', r => { callsK++; r.continue(); });
     await pK.goto(base + '#surahs'); await pK.waitForSelector('#surah-search'); await pK.fill('#surah-search', 'patience');

@@ -1412,9 +1412,16 @@
       if (turnEl) { turnEl.remove(); turnEl = null; }
       drawButton();
     }
+    /* what Play will do, as Play does it (startPos, playFrom): the verses chosen ("▶ Play 1–3"), or on through the surah
+       (review 143: "▶ Play surah" played only the verses chosen and stopped) */
+    function playsWhat() {
+      const [a, b] = range(), st = startPos();
+      if ((a === 1 && b === count) || st < a || st > b) return st > 1 ? `▶ Play from verse ${st}` : '▶ Play surah';
+      return st === b ? `▶ Play verse ${st}` : `▶ Play ${st}–${b}`;
+    }
     function drawButton() {
       const b = !run && !whole() && goesOn();
-      const label = run ? '❚❚ Pause' : whole() ? (resumeAt ? '▶ Resume' : '▶ Play surah') : b ? `▶ Go on: ${b.upTo > b.first ? b.first + '–' + b.upTo : b.first}` : (pos > 1 ? `▶ Play from verse ${pos}` : '▶ Play surah');
+      const label = run ? '❚❚ Pause' : whole() ? (resumeAt ? '▶ Resume' : '▶ Play surah') : b ? `▶ Go on: ${b.upTo > b.first ? b.first + '–' + b.upTo : b.first}` : playsWhat();
       const short = run ? '❚❚ Pause' : resumeAt || b ? '▶ Resume' : '▶ Play';      // phones: the verse number is already beside it
       playBtn.setAttribute('aria-label', label.replace(/^[▶❚ ]+/, ''));
       playBtn.replaceChildren(h('span', { class: 'lbl-long' }, label), h('span', { class: 'lbl-short', 'aria-hidden': 'true' }, short));
@@ -1504,12 +1511,12 @@
     function drawVersesField() {
       const [a, b] = range(), r = prefs().readRange;
       const on = linkOn[n] && linkRange[n] ? 'link' : r === 'pick' && pickOf() ? 'pick' : r === 'learned' && learnedRange() ? 'learned' : 'all';
-      const choose = key => { linkOn[n] = key === 'link'; if (key !== 'link') store().setQPref('readRange', key); drawVersesField(); };
+      const choose = key => { linkOn[n] = key === 'link'; if (key !== 'link') store().setQPref('readRange', key); drawVersesField(); drawButton(); };
       const btn = (key, label) => h('button', { type: 'button', 'aria-pressed': String(on === key), onclick: () => {
         if (key === 'pick' && !pickOf()) { picks[n] = [pos, Math.min(count, pos + 4)]; Q.storage.set('alif.readPick', picks); }   // from your verse, five verses
         choose(key);
       } }, label);
-      const pick = (val, label, set) => h('select', { class: 'input vpick', 'aria-label': label, onchange: e => { set(Number(e.target.value)); Q.storage.set('alif.readPick', picks); drawVersesField(); } },
+      const pick = (val, label, set) => h('select', { class: 'input vpick', 'aria-label': label, onchange: e => { set(Number(e.target.value)); Q.storage.set('alif.readPick', picks); drawVersesField(); drawButton(); } },
         Array.from({ length: count }, (_, i) => h('option', { value: i + 1, selected: i + 1 === val }, i + 1)));
       versesField.replaceChildren(h('span', { class: 'label' }, 'Verses'),
         h('div', { class: 'seg' }, btn('all', 'Whole surah'),
