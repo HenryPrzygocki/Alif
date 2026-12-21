@@ -404,6 +404,25 @@
     const n = m && Number(m[1]);
     return n >= 1 && n <= 30 ? n : 0;
   }
+  /* a saved verse's note (what the teacher said): written in a field that grows to show it whole, on the Quran page and at
+     the verse, and shown under the verse where it is recited (review 136) */
+  function noteBox(key) {
+    const fit = () => { t.style.height = 'auto'; if (t.scrollHeight) t.style.height = t.scrollHeight + 2 + 'px'; };
+    const t = h('textarea', { class: 'input saved-note', rows: 1, maxlength: 500, placeholder: 'Add a note (what your teacher said…)', 'aria-label': `Note for ${key}`,
+      oninput: () => { fit(); store().qSaveNote(key, t.value.trim()); showNotes(key); } });
+    t.value = (store().qSaved(key) || {}).note || '';
+    requestAnimationFrame(fit);  // its height is known once it is on the page
+    t.fit = fit;
+    return t;
+  }
+  function noteLine(key) {
+    const s = store().qSaved(key);
+    return h('p', { class: 'verse-note', 'data-key': key, hidden: !(s && s.note) }, h('span', { 'aria-hidden': 'true' }, '★ '), h('span', null, s ? s.note : ''));
+  }
+  function showNotes(key) {
+    const s = store().qSaved(key), note = (s && s.note) || '';
+    document.querySelectorAll(`.verse-note[data-key="${key}"]`).forEach(el => { el.hidden = !note; el.lastChild.textContent = note; });
+  }
   /* search that forgives spelling: "yasin" finds Ya-Sin, "ikhlas" finds Al-Ikhlas */
   const norm = x => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\u0600-\u06ff]/g, '');
   const matches = (m, f) => { const q = norm(f); return !q || [m.name, m.en, m.pt, m.ar, ...(ALIASES[m.n] || [])].some(t => norm(t).includes(q)) || String(m.n) === f.trim(); };
@@ -771,19 +790,18 @@
       const savedList = store().qSavedList();
       const savedCard = !savedList.length ? null : h('section', { class: 'card stack saved-verses' },
         h('div', { class: 'card-head' }, h('h2', null, 'Saved verses'), h('span', { class: 'small muted' }, String(savedList.length))),
-        h('div', { class: 'srows' }, savedList.map(({ key, note }) => {
+        h('div', { class: 'srows' }, savedList.map(({ key }) => {
           const [sn, sv] = key.split(':').map(Number), meta = index.find(x => x.n === sn);
-          const noteIn = h('input', { class: 'input saved-note', type: 'text', value: note, maxlength: 500, placeholder: 'Add a note (what your teacher said…)', 'aria-label': `Note for ${key}`,
-            onchange: e => store().qSaveNote(key, e.target.value.trim()) });
           return h('div', { class: 'saved-row' },
-            h('a', { class: 'srow page-row', href: `#surah-${sn}-${sv}`, onclick: e => {
-              e.preventDefault(); store().qSetLast({ n: sn, tab: 'listen' }); Q.readAt = { n: sn, v: sv }; Q.go('surah-' + sn);
-            } }, h('span', { class: 'snum' }, '★'), h('span', { class: 'srow-name' }, h('b', null, `${meta ? meta.name : 'Surah ' + sn} ${key}`))),
-            h('div', { class: 'row saved-edit' }, noteIn,
+            h('div', { class: 'saved-head' },
+              h('a', { class: 'srow page-row', href: `#surah-${sn}-${sv}`, onclick: e => {
+                e.preventDefault(); store().qSetLast({ n: sn, tab: 'listen' }); Q.readAt = { n: sn, v: sv }; Q.go('surah-' + sn);
+              } }, h('span', { class: 'snum' }, '★'), h('span', { class: 'srow-name' }, h('b', null, `${meta ? meta.name : 'Surah ' + sn} ${key}`))),
               h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': `Take ${key} out of Saved verses`, onclick: () => {
                 const was = store().qSaved(key); store().qSave(key, false); Q.go('surahs');
                 Q.toast('Taken out of Saved verses', { label: 'Undo', fn: () => { store().qSave(key, true); if (was.note) store().qSaveNote(key, was.note); Q.go('surahs'); } });
-              } }, '✕')));
+              } }, '✕')),
+            noteBox(key));
         })));
       const readCard = h('section', { class: 'card read-cta' },
         h('div', { class: 'stack', style: { gap: '2px' } },
@@ -1106,20 +1124,28 @@
         whole() ? h('span', { class: 'small muted' }, whole().label + ' is recorded as whole surahs only: press play.') : [
           h('button', { class: 'btn sm primary', type: 'button', onclick: go() }, '▶ Play from here'),
           h('button', { class: 'btn sm', type: 'button', onclick: go(v) }, '▶ Just this verse')],
-        saveBtn(v),
+        saveBtn(v, box => el.querySelector('.vchoice').append(box)),
         h('button', { class: 'btn sm ghost', type: 'button', onclick: () => { list.querySelectorAll('.vchoice').forEach(x => x.remove()); shareVerse(v); } }, 'Share')));
     }
     /* ☆ Save: a verse to come back to (the Quran page lists them, with a note) */
-    function saveBtn(v) {
+    /* place(box), if given, puts the note's field on the page while the verse is saved */
+    function saveBtn(v, place) {
       const key = n + ':' + v, b = h('button', { class: 'btn ghost sm save-verse', type: 'button' });
-      const draw = () => { const on = !!store().qSaved(key); b.textContent = on ? '★ Saved' : '☆ Save'; b.setAttribute('aria-pressed', String(on)); };
+      let box = null;
+      const draw = () => {
+        const on = !!store().qSaved(key); b.textContent = on ? '★ Saved' : '☆ Save'; b.setAttribute('aria-pressed', String(on));
+        showNotes(key);
+        if (!place || !b.parentNode) return;
+        if (on && !box) { box = noteBox(key); place(box); box.fit(); } else if (!on && box) { box.remove(); box = null; }
+      };
       b.onclick = () => {
         const on = !store().qSaved(key), was = store().qSaved(key);
         store().qSave(key, on); draw();
-        if (on) Q.toast(`Saved ${doc.name} ${key}: it is under Saved verses on the Quran page, where you can add a note`);
+        if (on) Q.toast(`Saved ${doc.name} ${key}: it is under Saved verses on the Quran page`);
         else Q.toast('Taken out of Saved verses', { label: 'Undo', fn: () => { store().qSave(key, true); if (was.note) store().qSaveNote(key, was.note); draw(); } });
       };
       draw();
+      if (place) requestAnimationFrame(draw);  // once it is on the page
       return b;
     }
     /* one verse to send (WhatsApp, a message to the teacher): its Arabic, its meaning as this page shows it, where it is,
@@ -1141,7 +1167,7 @@
       vcard.hidden = false;
       vcard.replaceChildren(
         h('div', { class: 'vcard-head' }, h('b', null, `${doc.name} ${n}:${v}`),
-          h('span', { class: 'vcard-acts' }, saveBtn(v), h('button', { class: 'btn ghost sm', type: 'button', onclick: () => shareVerse(v) }, 'Share'),
+          h('span', { class: 'vcard-acts' }, saveBtn(v, box => vcard.querySelector('.vcard-head').after(box)), h('button', { class: 'btn ghost sm', type: 'button', onclick: () => shareVerse(v) }, 'Share'),
             h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': 'Close', onclick: () => { vcard.hidden = true; } }, '✕'))),
         // the buttons first: the card scrolls inside itself, and a long verse would push them out of sight
         whole() ? null : h('div', { class: 'row' },
@@ -1177,6 +1203,7 @@
           h('div', { class: 'qverse-main' },
             wordLine(doc, verse.n, { onWord: i => { stopRun(); focus.show(verse.n, i); } }),
             prefs().trans ? h('p', { class: 'qtrans' }, Q.quran.translation(verse)) : null,
+            noteLine(n + ':' + verse.n),
             sajdahNote(verse))));
       });
       list.append(surahNav());
@@ -1633,7 +1660,8 @@
               stopRun(); focus.show(v, i);
             },
           }),
-          prefs().trans && (!hide || checked) ? h('p', { class: 'qtrans' }, Q.quran.translation(verse)) : null));
+          prefs().trans && (!hide || checked) ? h('p', { class: 'qtrans' }, Q.quran.translation(verse)) : null,
+          !hide || checked ? noteLine(n + ':' + v) : null));
     }
 
     const turnCue = () => stage.querySelector('.your-turn-big') || actionBar.querySelector('.your-turn-big');

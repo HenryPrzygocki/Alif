@@ -588,7 +588,7 @@ async function playAlone(p, n, v, opts = {}) {
     await pV.evaluate(() => { Q.store.setQPref('layout', 'mushaf'); Q.readAt = { n: 2, v: 255 }; Q.store.qSetLast({ n: 2, tab: 'listen' }); location.hash = '#surah-2'; }); await pV.waitForTimeout(2500);
     await pV.locator('.qverse.mv[data-verse="255"]').click(); await pV.locator('.vcard .save-verse').click();
     await pV.evaluate(() => { location.hash = '#surahs'; }); await pV.waitForTimeout(1200);
-    await pV.locator('.saved-note').first().fill('read before sleep'); await pV.locator('.saved-note').first().press('Enter'); await pV.locator('h1').click();
+    await pV.locator('.saved-note').first().fill('read before sleep'); await pV.locator('h1').click();
     await pV.reload(); await pV.waitForFunction(() => window.Q && Q.store); await pV.waitForTimeout(1200);
     const listV = (await pV.locator('.saved-verses b').allInnerTexts()).join(', ') + ' · ' + await pV.locator('.saved-note').first().inputValue();
     const keptV = await pV.evaluate(() => { const s = Q.store, a = s.exportJSON(); s.reset(); s.importJSON(a);
@@ -600,6 +600,15 @@ async function playAlone(p, n, v, opts = {}) {
     report(listV === 'Al-Baqarah 2:255, Al-Ikhlas 112:3 · read before sleep' && keptV === '2:255' && openV === '#surah-2 at 255' && !errsV.length,
       `saved 112:3 from its number and 2:255 from the Mushaf card: listed ${listV}; after a backup, and 112:3 taken out then the older copy combined twice: ${keptV}; tapped: ${openV}`,
       'should list both, latest first, with the note; keep them through a backup, a removal through Combine; open at the verse');
+    // a note was a one-line field (28 of 105 characters seen on the phone) and the verse page showed only ★ Saved (review 136)
+    const longV = 'Teacher: hold the madd on al-qayyum for two counts, and do not stop before la ta\'khudhuhu; read it again tomorrow.';
+    await pV.evaluate(() => { location.hash = '#surahs'; }); await pV.waitForTimeout(1200);
+    await pV.locator('.saved-note').first().fill(longV); await pV.waitForTimeout(300);
+    const fieldV = await pV.evaluate(() => { const t = document.querySelector('.saved-note'), r = t.closest('.saved-row'); return { whole: t.scrollHeight <= t.clientHeight + 2, across: Math.round(100 * t.offsetWidth / r.offsetWidth) }; });
+    await pV.evaluate(() => { Q.store.qSetLast({ n: 2, tab: 'listen' }); Q.readAt = { n: 2, v: 255 }; location.hash = '#surah-2'; }); await pV.waitForTimeout(2500);
+    const atV = await pV.evaluate(() => { const e = document.querySelector('.qverse[data-verse="255"] .verse-note'); return e && !e.hidden ? e.lastChild.textContent : 'nothing'; });
+    report(fieldV.whole && fieldV.across >= 90 && atV === longV, `a ${longV.length}-character note: ${fieldV.whole ? 'read whole' : 'cut'} in a field ${fieldV.across}% of the row on a 412 px phone; under 2:255 in Word by word: ${atV === longV ? 'the note' : atV}`,
+      'should read whole on the phone and show under its verse');
     await ctxV.close();
     // Restore's box counted verses, surahs and days only: two saved verses with the teacher's notes went with Replace unseen (review 133)
     const ctxR = await phone(), pR = await ctxR.newPage();

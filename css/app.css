@@ -1142,8 +1142,17 @@ dialog.sheet::backdrop { background: rgba(10, 25, 20, .45); }
 .vcard-acts { display: flex; gap: 2px; align-items: center; }
 .saved-row { border-bottom: 1px solid var(--line-2); padding-bottom: 6px; }
 .saved-row .srow { border-bottom: 0; }
-.saved-edit { flex-wrap: nowrap; gap: 6px; padding: 0 6px 0 52px; }
-.saved-edit .input { flex: 1; min-width: 0; padding: 6px 10px; font-size: .9rem; }
+.saved-head { display: flex; align-items: center; gap: 6px; }
+.saved-head .srow { flex: 1; min-width: 0; }
+/* a note: a field that grows to show it whole (in the list, beneath the verse's name; at the verse, on a line of its own) */
+.saved-note { display: block; box-sizing: border-box; width: 100%; min-width: 0; resize: none; overflow: hidden; padding: 6px 10px; font: inherit; font-size: .9rem; line-height: 1.4; }
+.saved-row .saved-note { width: calc(100% - 58px); margin-left: 52px; }
+.vchoice .saved-note { flex-basis: 100%; }
+@media (max-width: 760px) { .saved-row .saved-note { width: calc(100% - 12px); margin-left: 6px; } }   /* the whole width on a phone: the note matters more than lining up with the name */
+/* the note under the verse, where it is recited */
+.verse-note { margin: 2px 0 0; padding-left: 8px; border-left: 3px solid var(--accent); font-size: 14px; color: var(--ink-2); white-space: pre-wrap; overflow-wrap: anywhere; max-width: 75ch; }
+.verse-note span:first-child { color: var(--accent); }
+.qverse:has(.vchoice) .verse-note { display: none; }   /* its field is open just above */
 .vcard-tr { margin: 0; font-size: calc(15px * min(var(--tr-k, 1), 1.3)); color: var(--ink-2); font-style: italic; }
 .vcard-trans { margin: 0; font-size: 15px; color: var(--ink); }
 .read-cta { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
