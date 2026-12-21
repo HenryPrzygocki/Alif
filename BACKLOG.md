@@ -10,7 +10,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | (b) wrong results | 2026-12-21 12:50 UTC |
 | (c) using it the owner's way, on the owner's screens | 2026-12-21 13:27 UTC |
 | (d) when something fails | 2026-12-21 12:16 UTC |
-| (e) are the texts, numbers and tests true | 2026-12-21 11:01 UTC |
+| (e) are the texts, numbers and tests true | 2026-12-21 13:42 UTC |
 | (f) what can go | 2026-12-21 11:23 UTC |
 | (g) new things worth most | 2026-12-21 11:58 UTC |
 
@@ -71,6 +71,10 @@ Review 142, angle (a), 2026-12-21, checked each of your requests again (Pages: t
 
 Review 143, angle (c), 2026-12-21, used Learn (first visit, and with 113:1–3 learned), "Listen to verses 1–3", Memorize's first step, Read with "Start again", eight Quran searches and the ranges they open, Back, and an Iqra page, on a Pixel 7 and a 1366×768 desktop, and found one thing; it is done (below).
 
+
+Review 144, angle (e), 2026-12-21, checked README's numbers against the code (speeds, text sizes, the breaths), 25 button and page names it mentions (each exists), and review 143's entry on six links on a Pixel 7 and a desktop (true as written), check.js passing, and found one thing:
+
+1. **On a phone the player never shows that only some verses will play.** With a teacher's link (#surah-67-1-5), Learn's "Listen to verses 1–3" or Choose…, the bar reads "▶ Play · Verse 1 of 30"; Play plays 1–5 and stops, and while it plays it still says "Verse N of 30". The desktop's button says it since review 143; the phone's short label does not. You get: on the phone, you see before and while it plays that it plays 1–5 and stops. Done when #surah-67-1-5 on a Pixel 7 shows the range beside Play before and while playing, #surah-67-20 and the whole surah still read "Verse N of 30", and play-check covers the phone bar.
 
 Review 106, angle (b), 2026-12-20, found two wrong results in Revise's schedule; both are done (below). Review 105, angle (d), 2026-12-20, found every failure it tried handled (a surah never opened, Play with no connection, odd links, unreadable or full storage). Review 104, angle (g), 2026-12-20, found nothing new worth adding: what similar apps offer (Quran.com, Tarteel, Ayat, hifz apps) Alif has, or it waits under Needs the owner. Review 103's three are done (below).
 
