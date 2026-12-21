@@ -63,7 +63,11 @@
       try {
         const text = await f.text();
         const got = Q.store.peekJSON(text), now = Q.store.peekJSON(Q.store.exportJSON());
-        const say = x => `${x.verses} ${x.verses === 1 ? 'verse' : 'verses'} learned, ${x.surahs} ${x.surahs === 1 ? 'surah' : 'surahs'} marked memorized, ${x.days} ${x.days === 1 ? 'day' : 'days'} of practice${x.last ? ' (last on ' + Q.fmtDate(Q.parseDay(x.last), { day: 'numeric', month: 'short', year: 'numeric' }) + ')' : ''}`;
+        const pl = (k, one, many) => `${k} ${k === 1 ? one : many}`;
+        // saved verses and marked words too, when either side has some: Replace would take them (review 133)
+        const mine = (got.saved || now.saved || got.marked || now.marked);
+        const say = x => `${pl(x.verses, 'verse', 'verses')} learned, ${pl(x.surahs, 'surah', 'surahs')} marked memorized, ${pl(x.days, 'day', 'days')} of practice${x.last ? ' (last on ' + Q.fmtDate(Q.parseDay(x.last), { day: 'numeric', month: 'short', year: 'numeric' }) + ')' : ''}` +
+          (mine ? `, ${pl(x.saved, 'saved verse', 'saved verses')}${x.notes ? ` (${pl(x.notes, 'with a note', 'with notes')})` : ''}, ${pl(x.marked, 'word', 'words')} marked` : '');
         const run = (fn, done) => () => {
           const before = Q.store.exportJSON();
           try { fn(text); } catch (err) { Q.toast(err.message || 'Could not read that file'); return; }

@@ -593,6 +593,18 @@ async function playAlone(p, n, v, opts = {}) {
       `saved 112:3 from its number and 2:255 from the Mushaf card: listed ${listV}; after a backup, and 112:3 taken out then the older copy combined twice: ${keptV}; tapped: ${openV}`,
       'should list both, latest first, with the note; keep them through a backup, a removal through Combine; open at the verse');
     await ctxV.close();
+    // Restore's box counted verses, surahs and days only: two saved verses with the teacher's notes went with Replace unseen (review 133)
+    const ctxR = await phone(), pR = await ctxR.newPage();
+    await pR.goto(base + '#today'); await pR.waitForFunction(() => window.Q && Q.store);
+    const oldBackup = await pR.evaluate(() => { const s = Q.store; s.reset(); const a = s.exportJSON();
+      s.qSave('2:286', true); s.qSaveNote('2:286', 'stop at the second madd'); s.qSave('112:3', true); s.qSlip('114:1', 0, 'قُلۡ'); s.save(true); location.hash = '#setup'; return a; });
+    await pR.waitForTimeout(1000);
+    await pR.locator('#set-import').setInputFiles({ name: 'alif-backup.json', mimeType: 'application/json', buffer: Buffer.from(oldBackup) }); await pR.waitForTimeout(300);
+    const boxR = (await pR.locator('.restore-box').innerText()).replace(/\s+/g, ' ');
+    const nowLine = (boxR.match(/On this device now:[^.]*\./) || [''])[0];
+    report(/2 saved verses \(1 with a note\), 1 word marked/.test(nowLine) && /In the backup:[^.]*0 saved verses, 0 words marked/.test(boxR),
+      `Restore with an empty backup on a device with saved verses: "${nowLine}"`, 'should name the saved verses, their notes and the marked words that Replace would take');
+    await ctxR.close();
     // Restore could only replace this device's progress with the backup's, so using Alif on two devices meant losing one
     // side (review 125); now "Combine both" keeps both, settings as here, Undo as before; combining a copy of itself adds nothing
     const ctxA = await phone(), pA = await ctxA.newPage();

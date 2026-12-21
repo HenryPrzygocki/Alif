@@ -533,14 +533,18 @@
 
     /* ---------- data ---------- */
     exportJSON() { return JSON.stringify(S, null, 1); },
-    /* what a backup holds, to show before it replaces anything: { verses, surahs, days, saved } */
+    /* what a backup holds, to show before it replaces anything: { verses, surahs, days, last, saved, notes, marked } */
     peekJSON(text) {
       let data;
       try { data = JSON.parse(text); } catch (e) { throw new Error('This file is not an Alif backup.'); }
       if (!data || typeof data !== 'object' || !data.v) throw new Error('This file is not an Alif backup.');
       const q = data.quran || {};
       const days = Object.keys(data.days || {}).filter(k => store.dayActive(data.days[k])).sort();   // days that count, as Setup counts them
-      return { verses: Object.keys(q.v || {}).length, surahs: Object.keys(q.done || {}).length, days: days.length, last: days[days.length - 1] || null };
+      // and what you made yourself, which only you can make again: verses saved (with the teacher's notes), words marked
+      const saved = Object.values(isObj(q.saved) ? q.saved : {}).filter(isObj), n = o => Object.keys(isObj(o) ? o : {}).length;
+      const marked = Object.values(q.v || {}).reduce((t, r) => t + n(r && r.slip), 0) + Object.values(isObj(q.marks) ? q.marks : {}).reduce((t, m) => t + n(m), 0);
+      return { verses: Object.keys(q.v || {}).length, surahs: Object.keys(q.done || {}).length, days: days.length, last: days[days.length - 1] || null,
+        saved: saved.length, notes: saved.filter(e => typeof e.note === 'string' && e.note.trim()).length, marked };
     },
     importJSON(text) {
       store.peekJSON(text);   // throws a plain message for a wrong file
