@@ -1139,6 +1139,11 @@ dialog.sheet::backdrop { background: rgba(10, 25, 20, .45); }
 .vcard[hidden] { display: none; }
 .vchoice { margin: 0 0 6px; }
 .vcard-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.vcard-acts { display: flex; gap: 2px; align-items: center; }
+.saved-row { border-bottom: 1px solid var(--line-2); padding-bottom: 6px; }
+.saved-row .srow { border-bottom: 0; }
+.saved-edit { flex-wrap: nowrap; gap: 6px; padding: 0 6px 0 52px; }
+.saved-edit .input { flex: 1; min-width: 0; padding: 6px 10px; font-size: .9rem; }
 .vcard-tr { margin: 0; font-size: calc(15px * min(var(--tr-k, 1), 1.3)); color: var(--ink-2); font-style: italic; }
 .vcard-trans { margin: 0; font-size: 15px; color: var(--ink); }
 .read-cta { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }

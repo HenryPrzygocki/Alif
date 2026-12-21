@@ -741,6 +741,24 @@
       const target = readMeta ? (atEnd ? read.n + 1 : read.n) : 1;
       const targetV = readMeta && !atEnd ? read.v : 1;
       const tMeta = index.find(x => x.n === target);
+      // verses saved to come back to, the latest first, each with its note (written here)
+      const savedList = store().qSavedList();
+      const savedCard = !savedList.length ? null : h('section', { class: 'card stack saved-verses' },
+        h('div', { class: 'card-head' }, h('h2', null, 'Saved verses'), h('span', { class: 'small muted' }, String(savedList.length))),
+        h('div', { class: 'srows' }, savedList.map(({ key, note }) => {
+          const [sn, sv] = key.split(':').map(Number), meta = index.find(x => x.n === sn);
+          const noteIn = h('input', { class: 'input saved-note', type: 'text', value: note, maxlength: 500, placeholder: 'Add a note (what your teacher said…)', 'aria-label': `Note for ${key}`,
+            onchange: e => store().qSaveNote(key, e.target.value.trim()) });
+          return h('div', { class: 'saved-row' },
+            h('a', { class: 'srow page-row', href: `#surah-${sn}-${sv}`, onclick: e => {
+              e.preventDefault(); store().qSetLast({ n: sn, tab: 'listen' }); Q.readAt = { n: sn, v: sv }; Q.go('surah-' + sn);
+            } }, h('span', { class: 'snum' }, '★'), h('span', { class: 'srow-name' }, h('b', null, `${meta ? meta.name : 'Surah ' + sn} ${key}`))),
+            h('div', { class: 'row saved-edit' }, noteIn,
+              h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': `Take ${key} out of Saved verses`, onclick: () => {
+                const was = store().qSaved(key); store().qSave(key, false); Q.go('surahs');
+                Q.toast('Taken out of Saved verses', { label: 'Undo', fn: () => { store().qSave(key, true); if (was.note) store().qSaveNote(key, was.note); Q.go('surahs'); } });
+              } }, '✕')));
+        })));
       const readCard = h('section', { class: 'card read-cta' },
         h('div', { class: 'stack', style: { gap: '2px' } },
           h('b', null, readMeta ? 'Continue reading' : 'Read the Quran'),
@@ -752,6 +770,7 @@
           h('h1', null, 'Quran'),
           h('p', null, 'All 114 surahs, to read and listen to with transliteration and meaning. Open any one to memorize it.'))),
         readCard,
+        savedCard,
         reviewCard,
         h('section', { class: 'card stack' },
           h('div', { class: 'card-head' }, h('h2', null, 'All 114 surahs'), hideToggle),
@@ -1058,7 +1077,21 @@
         whole() ? h('span', { class: 'small muted' }, whole().label + ' is recorded as whole surahs only: press play.') : [
           h('button', { class: 'btn sm primary', type: 'button', onclick: go() }, '▶ Play from here'),
           h('button', { class: 'btn sm', type: 'button', onclick: go(v) }, '▶ Just this verse')],
+        saveBtn(v),
         h('button', { class: 'btn sm ghost', type: 'button', onclick: () => { list.querySelectorAll('.vchoice').forEach(x => x.remove()); shareVerse(v); } }, 'Share')));
+    }
+    /* ☆ Save: a verse to come back to (the Quran page lists them, with a note) */
+    function saveBtn(v) {
+      const key = n + ':' + v, b = h('button', { class: 'btn ghost sm save-verse', type: 'button' });
+      const draw = () => { const on = !!store().qSaved(key); b.textContent = on ? '★ Saved' : '☆ Save'; b.setAttribute('aria-pressed', String(on)); };
+      b.onclick = () => {
+        const on = !store().qSaved(key), was = store().qSaved(key);
+        store().qSave(key, on); draw();
+        if (on) Q.toast(`Saved ${doc.name} ${key}: it is under Saved verses on the Quran page, where you can add a note`);
+        else Q.toast('Taken out of Saved verses', { label: 'Undo', fn: () => { store().qSave(key, true); if (was.note) store().qSaveNote(key, was.note); draw(); } });
+      };
+      draw();
+      return b;
     }
     /* one verse to send (WhatsApp, a message to the teacher): its Arabic, its meaning as this page shows it, where it is,
        and a link that opens it; where the browser can't share (Chrome on Linux), the same text copied */
@@ -1079,7 +1112,7 @@
       vcard.hidden = false;
       vcard.replaceChildren(
         h('div', { class: 'vcard-head' }, h('b', null, `${doc.name} ${n}:${v}`),
-          h('span', null, h('button', { class: 'btn ghost sm', type: 'button', onclick: () => shareVerse(v) }, 'Share'),
+          h('span', { class: 'vcard-acts' }, saveBtn(v), h('button', { class: 'btn ghost sm', type: 'button', onclick: () => shareVerse(v) }, 'Share'),
             h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': 'Close', onclick: () => { vcard.hidden = true; } }, '✕'))),
         // the buttons first: the card scrolls inside itself, and a long verse would push them out of sight
         whole() ? null : h('div', { class: 'row' },

@@ -560,6 +560,28 @@ async function playAlone(p, n, v, opts = {}) {
       `Share: 112:3 from its number sends "${sharedS.replace(/\n+/g, ' / ').slice(0, 90)}…"; 112:1 from the Mushaf card with no share sheet copies "${copiedS.replace(/\n+/g, ' / ').slice(0, 40)}…"`,
       'should send the Arabic, the meaning, the surah and verse and a link to it; copy the same where the browser cannot share');
     await ctxS.close();
+    // no verse could be kept to come back to, with what the teacher said about it (review 132): ☆ Save on the verse number
+    // and on the Mushaf card; the Quran page lists them with a note; kept over a reload, a backup, and Combine's removals
+    const ctxV = await phone(), pV = await ctxV.newPage(), errsV = []; pV.on('pageerror', e => errsV.push(e.message));
+    await pV.goto(base + '#today'); await pV.waitForFunction(() => window.Q && Q.store);
+    await pV.evaluate(() => { Q.store.setQPref('layout', 'words'); Q.store.qSetLast({ n: 112, tab: 'listen' }); location.hash = '#surah-112'; }); await pV.waitForTimeout(1500);
+    await pV.locator('.vbadge[aria-label="Verse 3"]').click(); await pV.locator('.vchoice .save-verse').click();
+    await pV.evaluate(() => { Q.store.setQPref('layout', 'mushaf'); Q.readAt = { n: 2, v: 255 }; Q.store.qSetLast({ n: 2, tab: 'listen' }); location.hash = '#surah-2'; }); await pV.waitForTimeout(2500);
+    await pV.locator('.qverse.mv[data-verse="255"]').click(); await pV.locator('.vcard .save-verse').click();
+    await pV.evaluate(() => { location.hash = '#surahs'; }); await pV.waitForTimeout(1200);
+    await pV.locator('.saved-note').first().fill('read before sleep'); await pV.locator('.saved-note').first().press('Enter'); await pV.locator('h1').click();
+    await pV.reload(); await pV.waitForFunction(() => window.Q && Q.store); await pV.waitForTimeout(1200);
+    const listV = (await pV.locator('.saved-verses b').allInnerTexts()).join(', ') + ' · ' + await pV.locator('.saved-note').first().inputValue();
+    const keptV = await pV.evaluate(() => { const s = Q.store, a = s.exportJSON(); s.reset(); s.importJSON(a);
+      const old = s.exportJSON(); s.qSave('112:3', false); s.combineJSON(old); s.combineJSON(old); return s.qSavedList().map(x => x.key).join(','); });
+    await pV.reload(); await pV.waitForFunction(() => window.Q && Q.store); await pV.waitForTimeout(1000);
+    await pV.locator('.saved-verses a.srow').first().click(); await pV.waitForTimeout(2500);
+    const openV = await pV.evaluate(() => location.hash + ' at ' + (document.querySelector('.qverse.current') || { dataset: {} }).dataset.verse);
+    await pV.evaluate(() => Q.store.setQPref('layout', 'words'));
+    report(listV === 'Al-Baqarah 2:255, Al-Ikhlas 112:3 · read before sleep' && keptV === '2:255' && openV === '#surah-2 at 255' && !errsV.length,
+      `saved 112:3 from its number and 2:255 from the Mushaf card: listed ${listV}; after a backup, and 112:3 taken out then the older copy combined twice: ${keptV}; tapped: ${openV}`,
+      'should list both, latest first, with the note; keep them through a backup, a removal through Combine; open at the verse');
+    await ctxV.close();
     // Restore could only replace this device's progress with the backup's, so using Alif on two devices meant losing one
     // side (review 125); now "Combine both" keeps both, settings as here, Undo as before; combining a copy of itself adds nothing
     const ctxA = await phone(), pA = await ctxA.newPage();

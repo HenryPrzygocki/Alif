@@ -37,6 +37,7 @@
       prefs: { text: 'translit', meaning: false, trans: true, reciter: 'husary', verseReciter: 'husary', speed: 1, repeat: 1, gap: false, hearMeaning: false, loop: false, basmala: true, transLang: 'en', remind: false, arK: 1, trK: 1, tajweed: false, readRange: 'all',
         reps: 3, join: 'prev' },   // memorize: times to listen and repeat, join with the 2 verses before or all
       marks: {},       // "surah:verse" -> { word index: Arabic }: words marked in a verse not begun yet (its slip once begun)
+      saved: {},       // "surah:verse" -> { at, note, noteAt }: verses kept to come back to (one from a khuṭbah, the teacher's)
       markAt: {},      // "surah:verse:word" -> when it was marked (for combining with another device)
       done: {},        // surah -> { at } when you said "I've memorized this surah"
       last: null,      // { n, tab, verse }
@@ -70,6 +71,9 @@
     out.quran.v = objOr(out.quran.v);
     Object.keys(out.quran.v).forEach(k => { if (!isObj(out.quran.v[k])) delete out.quran.v[k]; else if ('slip' in out.quran.v[k] && !isObj(out.quran.v[k].slip)) delete out.quran.v[k].slip; });
     out.quran.marks = objOr(out.quran.marks);
+    out.quran.saved = objOr(out.quran.saved);
+    Object.keys(out.quran.saved).forEach(k => { const e = out.quran.saved[k];
+      if (!isObj(e) || !/^\d+:\d+$/.test(k)) delete out.quran.saved[k]; else { e.at = +e.at || 0; e.note = typeof e.note === 'string' ? e.note : ''; e.noteAt = +e.noteAt || 0; } });
     ['gone'].forEach(k => { out[k] = objOr(out[k]); Object.keys(out[k]).forEach(x => { if (typeof out[k][x] !== 'number') delete out[k][x]; }); });
     out.quran.markAt = objOr(out.quran.markAt); Object.keys(out.quran.markAt).forEach(x => { if (typeof out.quran.markAt[x] !== 'number') delete out.quran.markAt[x]; });
     Object.keys(out.quran.marks).forEach(k => { if (!isObj(out.quran.marks[k]) || !Object.keys(out.quran.marks[k]).length) delete out.quran.marks[k]; });
@@ -398,6 +402,15 @@
       return on;
     },
     /* the words marked in a verse: { word index: Arabic } or null */
+    /* verses saved to come back to, with a note: the latest saved first */
+    qSaved(key) { return S.quran.saved[key] || null; },
+    qSave(key, on) {
+      if (on) { S.quran.saved[key] = S.quran.saved[key] || { at: Date.now(), note: '', noteAt: 0 }; store._back('save:' + key); }
+      else if (S.quran.saved[key]) { delete S.quran.saved[key]; store._gone('save:' + key); }
+      store.save();
+    },
+    qSaveNote(key, note) { const e = S.quran.saved[key]; if (!e) return; e.note = String(note).slice(0, 500); e.noteAt = Date.now(); store.save(); },
+    qSavedList() { return Object.entries(S.quran.saved).map(([key, e]) => Object.assign({ key }, e)).sort((a, b) => b.at - a.at); },
     qSlips(key) { const r = S.quran.v[key]; return (r ? r.slip : S.quran.marks[key]) || null; },
     qDue(onDay = Q.dayKey()) {
       return Object.entries(S.quran.v).filter(([, r]) => r.due <= onDay).map(([k]) => k)
@@ -560,6 +573,9 @@
       Object.entries(o.quran.marks).forEach(([k, m]) => { c.quran.marks[k] = Object.assign({}, m, c.quran.marks[k]); });
       Object.entries(o.quran.done).forEach(([n, d]) => { const h = c.quran.done[n]; c.quran.done[n] = !h || (d.at && d.at < h.at) ? d : h; });
       c.quran.list = [...new Set([...c.quran.list, ...o.quran.list])];
+      // saved verses: both; the note written last
+      Object.entries(o.quran.saved).forEach(([k, e]) => { const h = c.quran.saved[k];
+        c.quran.saved[k] = !h ? e : { at: Math.min(h.at || e.at, e.at || h.at), note: (e.noteAt > h.noteAt ? e : h).note, noteAt: Math.max(h.noteAt, e.noteAt) }; });
       // days: the larger of each count
       Object.entries(o.days).forEach(([k, d]) => {
         const h = c.days[k] || (c.days[k] = {});
@@ -594,6 +610,7 @@
         delete c.quran.v[k];
       });
       Object.keys(c.quran.done).forEach(n => { if (out('done:' + n, (here.quran.done[n] || {}).at, (o.quran.done[n] || {}).at)) delete c.quran.done[n]; });
+      Object.keys(c.quran.saved).forEach(k => { if (out('save:' + k, (here.quran.saved[k] || {}).at, (o.quran.saved[k] || {}).at)) delete c.quran.saved[k]; });
       Object.keys(c.iqra.fix).forEach(ar => { if (out('fix:' + ar, (here.iqra.fix[ar] || {}).at, (o.iqra.fix[ar] || {}).at)) delete c.iqra.fix[ar]; });
       const unmark = (k, sl) => { Object.keys(sl).forEach(i => { if (out(`mark:${k}:${i}`, c.quran.markAt[`${k}:${i}`])) { delete sl[i]; delete c.quran.markAt[`${k}:${i}`]; } }); return Object.keys(sl).length; };
       Object.entries(c.quran.v).forEach(([k, r]) => { if (r.slip && !unmark(k, r.slip)) { delete r.slip; delete r.slipOk; delete r.slipDay; } });
@@ -601,7 +618,7 @@
       // a removal of what is there again is history: forget it
       Object.keys(gone).forEach(k => {
         const [kind, a, b, i] = k.split(':'), key = a + ':' + b;
-        const here = kind === 'v' ? c.quran.v[key] : kind === 'done' ? c.quran.done[a] : kind === 'fix' ? c.iqra.fix[k.slice(4)]
+        const here = kind === 'v' ? c.quran.v[key] : kind === 'save' ? c.quran.saved[key] : kind === 'done' ? c.quran.done[a] : kind === 'fix' ? c.iqra.fix[k.slice(4)]
           : kind === 'mark' ? ((c.quran.v[key] || {}).slip || c.quran.marks[key] || {})[i] : null;
         if (here) delete gone[k];
       });
