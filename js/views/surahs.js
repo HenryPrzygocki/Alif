@@ -1048,15 +1048,27 @@
       list.replaceChildren(page, surahNav());
       mark(pos, false);
     }
-    /* the verse number in Word by word: play from there, or just that verse (a second tap closes the choice) */
+    /* the verse number in Word by word: play from there, or just that verse, or share it (a second tap closes the choice) */
     function verseChoice(el, v) {
       const open = el && el.querySelector('.vchoice');
       list.querySelectorAll('.vchoice').forEach(x => x.remove());
       if (!el || open) return;
       const go = to => () => { list.querySelectorAll('.vchoice').forEach(x => x.remove()); playFrom(v, to, to != null); };
       el.querySelector('.qverse-main').prepend(h('div', { class: 'row vchoice' },
-        h('button', { class: 'btn sm primary', type: 'button', onclick: go() }, '▶ Play from here'),
-        h('button', { class: 'btn sm', type: 'button', onclick: go(v) }, '▶ Just this verse')));
+        whole() ? h('span', { class: 'small muted' }, whole().label + ' is recorded as whole surahs only: press play.') : [
+          h('button', { class: 'btn sm primary', type: 'button', onclick: go() }, '▶ Play from here'),
+          h('button', { class: 'btn sm', type: 'button', onclick: go(v) }, '▶ Just this verse')],
+        h('button', { class: 'btn sm ghost', type: 'button', onclick: () => { list.querySelectorAll('.vchoice').forEach(x => x.remove()); shareVerse(v); } }, 'Share')));
+    }
+    /* one verse to send (WhatsApp, a message to the teacher): its Arabic, its meaning as this page shows it, where it is,
+       and a link that opens it; where the browser can't share (Chrome on Linux), the same text copied */
+    async function shareVerse(v) {
+      const verse = doc.verses[v - 1], url = location.href.split('#')[0] + `#surah-${n}-${v}-${v}`;
+      const text = [verse.ar, Q.quran.translation(verse), `${doc.name} ${n}:${v}`, url].filter(Boolean).join('\n\n');
+      if (navigator.share) {
+        try { await navigator.share({ text }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+      }
+      Q.copy(text);
     }
     /* tap a verse in the mushaf: its meaning, and play from there */
     function tapVerse(v) {
@@ -1067,7 +1079,8 @@
       vcard.hidden = false;
       vcard.replaceChildren(
         h('div', { class: 'vcard-head' }, h('b', null, `${doc.name} ${n}:${v}`),
-          h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': 'Close', onclick: () => { vcard.hidden = true; } }, '✕')),
+          h('span', null, h('button', { class: 'btn ghost sm', type: 'button', onclick: () => shareVerse(v) }, 'Share'),
+            h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': 'Close', onclick: () => { vcard.hidden = true; } }, '✕'))),
         // the buttons first: the card scrolls inside itself, and a long verse would push them out of sight
         whole() ? null : h('div', { class: 'row' },
           h('button', { class: 'btn sm primary', type: 'button', onclick: () => { vcard.hidden = true; playFrom(v); } }, '▶ Play from here'),
@@ -1098,7 +1111,7 @@
       doc.verses.forEach(verse => {
         if (starts.has(verse.n)) list.append(pageMark(starts.get(verse.n), juzAt.get(verse.n)));
         list.append(h('div', { class: 'qverse', 'data-verse': verse.n },
-          verseBadge(verse.n, { onclick: e => whole() ? Q.toast(whole().label + ' is recorded as whole surahs only. Press play.') : verseChoice(e.currentTarget.closest('.qverse'), verse.n), title: 'Play verse ' + verse.n }),
+          verseBadge(verse.n, { onclick: e => verseChoice(e.currentTarget.closest('.qverse'), verse.n), title: 'Play verse ' + verse.n }),
           h('div', { class: 'qverse-main' },
             wordLine(doc, verse.n, { onWord: i => { stopRun(); focus.show(verse.n, i); } }),
             prefs().trans ? h('p', { class: 'qtrans' }, Q.quran.translation(verse)) : null,

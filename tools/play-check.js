@@ -540,6 +540,26 @@ async function playAlone(p, n, v, opts = {}) {
     const across = await p15.evaluate(() => { const r = document.querySelector('.page-row'); return r ? Math.round(100 * r.querySelector('.srow-name').getBoundingClientRect().width / r.getBoundingClientRect().width) : 0; });
     report(across >= 80, `"page 50" found: its text takes ${across}% of the row on a 412 px phone`, 'should run across the row (it was about half), as a verse found does');
     await ctx15.close();
+    // one verse could be sent only as a link to a range chosen in Options, with its name and no words (review 132): now
+    // Share on the verse number (Word by word) and on the Mushaf card sends its Arabic, its meaning, where it is and a link
+    const ctxS = await phone();
+    await ctxS.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(base).origin });
+    await ctxS.addInitScript(() => { window.__shared = []; navigator.share = async d => { window.__shared.push(d); }; });
+    const pS = await ctxS.newPage();
+    await pS.goto(base + '#today'); await pS.waitForFunction(() => window.Q && Q.store);
+    await pS.evaluate(() => { Q.store.setQPref('layout', 'words'); Q.store.qSetLast({ n: 112, tab: 'listen' }); location.hash = '#surah-112'; }); await pS.waitForTimeout(1500);
+    await pS.locator('.vbadge[aria-label="Verse 3"]').click(); await pS.locator('.vchoice button', { hasText: 'Share' }).click(); await pS.waitForTimeout(300);
+    const sharedS = await pS.evaluate(() => window.__shared.map(d => d.text).join('|'));
+    await pS.evaluate(() => Q.store.setQPref('layout', 'mushaf')); await pS.reload(); await pS.waitForFunction(() => window.Q && Q.store); await pS.waitForTimeout(1500);
+    await pS.locator('.qverse.mv[data-verse="1"]').click(); await pS.evaluate(() => { navigator.share = undefined; });   // Chrome on Linux
+    await pS.locator('.vcard button', { hasText: 'Share' }).click(); await pS.waitForTimeout(400);
+    const copiedS = await pS.evaluate(() => navigator.clipboard.readText().catch(() => ''));
+    await pS.evaluate(() => Q.store.setQPref('layout', 'words'));
+    const okS = (t, ar, en, v) => t.startsWith(ar) && t.includes(en) && t.includes('Al-Ikhlas 112:' + v) && t.endsWith(`#surah-112-${v}-${v}`);
+    report(okS(sharedS, 'لَمۡ يَلِدۡ', 'He neither begets nor is born', 3) && okS(copiedS, 'قُلۡ هُوَ', 'He is Allah', 1),
+      `Share: 112:3 from its number sends "${sharedS.replace(/\n+/g, ' / ').slice(0, 90)}…"; 112:1 from the Mushaf card with no share sheet copies "${copiedS.replace(/\n+/g, ' / ').slice(0, 40)}…"`,
+      'should send the Arabic, the meaning, the surah and verse and a link to it; copy the same where the browser cannot share');
+    await ctxS.close();
     // Restore could only replace this device's progress with the backup's, so using Alif on two devices meant losing one
     // side (review 125); now "Combine both" keeps both, settings as here, Undo as before; combining a copy of itself adds nothing
     const ctxA = await phone(), pA = await ctxA.newPage();

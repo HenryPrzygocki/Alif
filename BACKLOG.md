@@ -12,7 +12,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | (d) when something fails | 2026-12-21 06:41 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-21 08:20 UTC |
 | (f) what can go | 2026-12-21 08:31 UTC |
-| (g) new things worth most | 2026-12-21 06:20 UTC |
+| (g) new things worth most | 2026-12-21 08:46 UTC |
 
 ## Open
 
@@ -44,6 +44,10 @@ Review 130, angle (e), 2026-12-21, checked every number in the Done entries sinc
 
 Review 131, angle (f), 2026-12-21, read everything added since review 124 (Combine and its removal records, the restore box, speeds, the search's endings, exclusions and plurals, the rows found, the phone's pause, the new checks), every lock-screen handler and pause, and every function and class for use, and found one thing of dead weight; it is done (below).
 
+Review 132, angle (g), 2026-12-21, looked for what Quran.com, Ayat and Tarteel offer that reviews 104, 111, 118 and 125 did not cover (Portuguese word meanings: Quran.com has none; sound for Iqra's made-up syllables: waits on you; app and keyboard shortcuts: little gain), and found two things worth adding; the second is done (below):
+
+1. **Save a verse, with a note, and find it again.** Alif keeps one "Continue reading" place and marked words, but no verse to come back to: one heard in a khuṭbah, one the teacher pointed out, with what he said about it ("hold this madd"). You get: those verses one tap away, with the note. Done when, on a Pixel 7, 112:3 saved from Word by word and 2:255 from the Mushaf card are listed under "Saved verses" on the Quran page with their notes, open at the verse, and survive a reload, a backup and Restore, and Combine both (one removed on either phone stays removed); play-check has the case.
+
 Review 106, angle (b), 2026-12-20, found two wrong results in Revise's schedule; both are done (below). Review 105, angle (d), 2026-12-20, found every failure it tried handled (a surah never opened, Play with no connection, odd links, unreadable or full storage). Review 104, angle (g), 2026-12-20, found nothing new worth adding: what similar apps offer (Quran.com, Tarteel, Ayat, hifz apps) Alif has, or it waits under Needs the owner. Review 103's three are done (below).
 
 ## Needs the owner
@@ -58,6 +62,8 @@ Review 106, angle (b), 2026-12-20, found two wrong results in Revise's schedule;
 - **Remove the switched-off letter "Hear" / record-your-teacher code, or keep it for later?** It is off by design (js/voice.js: "SWITCHED OFF for now … no good recording of each letter yet") and nothing can turn it on, but about 7 KB and some 120 lines still ship with the Alphabet pages (letters.js recorder, practice.js "Hear" buttons, voice.js LETTER_AUDIO, the .rec-* styles). Removing it saves that space (git keeps the code); keeping it makes switching on easy once letter recordings exist. Your recitation recordings on surah pages are not affected either way. (Review 36 notes that js/voice.js loads on every page, and that "make sure that the dongle is optimized for space" may already be a yes; it is left for you to say.)
 
 ## Done
+
+- 2026-12-21 · **Share one verse, with its words** (review 132, angle (g)). Sending one verse took Options → Choose… → from and to → Send a link, and sent only "Al-Ikhlas, verse 3" and a link: someone without the app saw no words. Now the verse number in Word by word (beside Play from here and Just this verse) and the Mushaf card's head have Share: the share sheet gets the verse's Arabic, its meaning in the language the page shows (Helmi Nasr's Portuguese, or Saheeh International), "Al-Ikhlas 112:3" and a link that opens and plays it; where the browser cannot share (Chrome on Linux) the same text is copied. With a reciter recorded as whole surahs only, the verse number now opens the same choice, saying so, with Share. Checked on Pixel 7: 112:3 from its number sends "لَمۡ يَلِدۡ وَلَمۡ يُولَدۡ / He neither begets nor is born / Al-Ikhlas 112:3 / …#surah-112-3-3", 112:1 from the Mushaf card with no share sheet copies the same for 112:1 and says Copied; play-check has the case.
 
 - 2026-12-21 · **A release downloads only the code it changed** (review 131, angle (f)). Every release gave all 15 scripts and the stylesheet a new address (the release's time), so the phone fetched all 165 KB (gzipped) again, though 108 of the 202 releases since Dec 14 changed one file and 22 none. Now each script, the stylesheet and the files loaded later (the other pages, the keep-alive sound) carry a hash of their own content, as the data has since review 103, and the service worker answers those addresses from the phone's copy at once: no download and no wait for them, online or on one bar. The page itself stays network first, so a release still arrives at once. check.js now fails if a file changed without tools/stamp.py, and if index.html's own small scripts do not parse (a slip made while doing this, caught by a test before release). Checked on Pixel 7 against a copy of the site, its server logging every request: a reload with nothing changed asked for no code at all; after a change to js/store.js only js/store.js; offline the app opened with all 114 surahs and no errors; play-check and the page-error run pass.
 
