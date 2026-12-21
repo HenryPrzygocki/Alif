@@ -567,6 +567,16 @@ async function playAlone(p, n, v, opts = {}) {
     }
     report(/wives not answering: VERSES THAT MENTION “WIFE” · \d+.*Not yet the verses that say “wives”/i.test(plural[0]) && /wife not answering: VERSES THAT MENTION “WIFE” · \d+.*Not yet the verses that say “wife”/i.test(plural[1]),
       plural.join('; '), 'should show what came and say which form did not');
+    // a search that did not answer said "Try again in a moment" with nothing to try again with; only retyping did (review 140)
+    const ctxT = await phone(); let cutT = 1; await ctxT.route('**/api.alquran.cloud/**', r => cutT-- > 0 ? r.abort() : r.continue()); const pT = await ctxT.newPage();
+    await pT.goto(base + '#surahs'); await pT.waitForSelector('#surah-search'); await pT.fill('#surah-search', 'patience');
+    await pT.waitForSelector('.verse-again', { timeout: 15000 }).catch(() => {});
+    const failedT = await pT.locator('.verse-hits').innerText().catch(() => '');
+    await pT.locator('.verse-again').click().catch(() => {}); await pT.waitForSelector('.verse-hits .eyebrow', { timeout: 15000 }).catch(() => {});
+    const afterT = (await pT.locator('.verse-hits .eyebrow').innerText().catch(() => 'nothing')).replace(/\s+/g, ' ');
+    await ctxT.close();
+    report(/did not answer/i.test(failedT) && /Try again/.test(failedT) && /PATIENCE.* · \d+/i.test(afterT), `"patience" with its first search cut: "${failedT.replace(/\s+/g, ' ')}"; then Try again: ${afterT}`,
+      'should offer Try again, and list the verses when it answers');
     // no verse could be kept to come back to, with what the teacher said about it (review 132): ☆ Save on the verse number
     // and on the Mushaf card; the Quran page lists them with a note; kept over a reload, a backup, and Combine's removals
     const ctxV = await phone(), pV = await ctxV.newPage(), errsV = []; pV.on('pageerror', e => errsV.push(e.message));

@@ -757,13 +757,23 @@
         const latin = /^[a-z' -]+$/i.test(q), pt = Q.quran.lang() === 'pt' || (!latin && /^[a-zà-öø-ÿ' -]+$/i.test(q));
         if (q.length < 3 || !(latin || pt)) return;
         const lang = pt ? 'Portuguese' : 'English';
-        const box = h('div', { class: 'verse-hits' }, h('p', { class: 'small muted' }, `Looking for verses that mention “${q}”…`));
+        const looking = () => h('p', { class: 'small muted' }, `Looking for verses that mention “${q}”…`);
+        const box = h('div', { class: 'verse-hits' }, looking());
         rows.append(box);
-        vsTimer = setTimeout(async () => {
+        // a search that did not answer: Try again, and by itself once the phone is back online (review 140: only retyping did)
+        const again = () => {
+          const b = h('button', { class: 'btn ghost sm verse-again', type: 'button', onclick: () => { if (my !== vsAsked || !box.isConnected) return; box.replaceChildren(looking()); go(); } }, 'Try again');
+          window.addEventListener('online', () => { if (b.isConnected) b.click(); }, { once: true });
+          return b;
+        };
+        const go = async () => {
           const { m, missing, lacking } = await (pt ? ptMatches(q) : enMatches(q)).catch(() => ({ m: null, missing: 114 }));   // never a box left saying "Looking…"
           if (my !== vsAsked || !box.isConnected) return;
           const offline = navigator.onLine === false;
-          if (!m || (!m.length && (missing || lacking))) { box.replaceChildren(h('p', { class: 'small muted' }, offline ? 'Searching the verses needs a connection the first time.' : 'The verse search did not answer. Try again in a moment.')); return; }
+          if (!m || (!m.length && (missing || lacking))) {
+            box.replaceChildren(h('p', { class: 'small muted verse-failed' }, offline ? 'Searching the verses needs a connection the first time: it searches again once you are back online. ' : 'The verse search did not answer. ', again()));
+            return;
+          }
           if (!m.length && named) { box.remove(); return; }   // a surah's name: no need to say no verse says it
           if (!m.length) { box.replaceChildren(h('p', { class: 'small muted' }, `No verse mentions “${q}” in the ${lang} meaning.`)); return; }
           const name = n => (index.find(x => x.n === n) || {}).name || 'Surah ' + n;
@@ -783,11 +793,12 @@
           };
           const surahs = new Set(m.map(x => x.n)).size;
           box.replaceChildren(h('p', { class: 'eyebrow' }, `Verses that mention “${q}” · ${m.length}${surahs > 1 ? ' in ' + surahs + ' surahs' : ''}`),
-            lacking ? h('p', { class: 'small muted verse-lacking' }, `Not yet the verses that say “${lacking}”: the search did not answer for it. Try again in a moment.`) : null,
+            lacking ? h('p', { class: 'small muted verse-lacking' }, `Not yet the verses that say “${lacking}”: the search did not answer for it. `, again()) : null,
             moreBtn,
             missing ? h('p', { class: 'small muted' }, `${missing} ${missing === 1 ? 'surah' : 'surahs'} could not be searched with no connection.`) : null);
           more();
-        }, 600);
+        };
+        vsTimer = setTimeout(go, 600);
       }
       const search = h('input', { id: 'surah-search', class: 'input', type: 'search', placeholder: `Find a surah, a page (“page 50”) or a word (“${Q.quran.lang() === 'pt' ? 'paciência' : 'patience'}”)`, value: filter, oninput: e => { filter = e.target.value; renderRows(); } });
       const sortSeg = h('div', { class: 'seg' }, [['mushaf', 'Mushaf order'], ['short', 'Shortest first']].map(([val, label]) =>
