@@ -663,40 +663,57 @@
     return clips;
   }
 
-  /* a file's size from its server (Content-Length), without fetching it; 0 when it does not come in 5 s */
-  async function head(u) {
-    const ctl = window.AbortController ? new AbortController() : null, t = ctl && setTimeout(() => ctl.abort(), 5000);
-    try { const r = await fetch(u, { method: 'HEAD', mode: 'cors', signal: ctl ? ctl.signal : undefined }); return Number(r.headers.get('content-length')) || 0; } catch (e) { return 0; } finally { clearTimeout(t); }
+  /* a file's size from its server (Content-Length), without fetching it; null when it does not say (no answer in 8 s,
+     an error, no length). Six asked at a time, so on a slow connection the wait for a turn does not count against them */
+  const heads = { n: 0, q: [] };
+  function head(u) {
+    return new Promise(done => { heads.q.push([u, done]); headNext(); });
+  }
+  function headNext() {
+    while (heads.n < 6 && heads.q.length) {
+      const [u, done] = heads.q.shift();
+      heads.n++;
+      const ctl = window.AbortController ? new AbortController() : null, t = ctl && setTimeout(() => ctl.abort(), 8000);
+      fetch(u, { method: 'HEAD', mode: 'cors', signal: ctl ? ctl.signal : undefined })
+        .then(r => (r.ok && Number(r.headers.get('content-length'))) || null, () => null)
+        .then(done).finally(() => { clearTimeout(t); heads.n--; headNext(); });
+    }
   }
   /* what keeping a surah downloads, in bytes: each file's Content-Length; for a surah of more than 50 verse files, 24 of them
-     spread over it and scaled by the length of every verse's text (within 4% for al-Muʿayqlī's 2, 26 and 55; 8 were 12–16%
-     over, and ʿAfāsī's An-Naba 27%: how long a verse is recited does not follow its letters closely) */
+     spread over it and the rest scaled by the length of their text (within 4% for al-Muʿayqlī's 2, 26 and 55; 8 were 12–16%
+     over, and ʿAfāsī's An-Naba 27%: how long a verse is recited does not follow its letters closely). A verse file that does
+     not answer is scaled the same way; then it is "about" and partial (not remembered); a whole-surah file that does not
+     answer leaves the size unknown (0) */
   async function measure(pl, n) {
-      const sum = a => a.reduce((x, y) => x + y, 0);
-      const own = Object.keys(pl.verses).map(Number).filter(v => pl.verses[v].src !== (pl.ch && pl.ch.url));
-      let bytes, estimated = false;
-      if (own.length > 50) {
-        // verse by verse: 24 verses spread over the surah, scaled by the length of every verse's text
-        // (the first verses are often short: Alif Lām Mīm), the other files exactly
-        const doc = await Q.quran.load(n);
-        const len = v => (doc.verses[v - 1].ar.match(/[\u0621-\u064A]/g) || []).length + 4;
-        const pick = [...new Set(Array.from({ length: 24 }, (_, i) => own[Math.round(i * (own.length - 1) / 23)]))];
-        const got = await Promise.all(pick.map(v => head(pl.verses[v].src)));
-        const ok = pick.filter((v, i) => got[i] > 0);
-        const perLetter = ok.length ? sum(got) / sum(ok.map(len)) : 0;
-        const ownSrc = new Set(own.map(v => pl.verses[v].src));
-        bytes = perLetter * sum(own.map(len)) + sum(await Promise.all(pl.urls.filter(u => !ownSrc.has(u)).map(u => (pl.parts[u] ? partBytes(pl.parts[u]) : head(u)))));
-        estimated = true;
-      } else bytes = sum(await Promise.all(pl.urls.map(u => (pl.parts[u] ? partBytes(pl.parts[u]) : head(u)))));
-      if (pl.whole) bytes += await head(pl.whole[0]);
-      return { bytes: Math.round(bytes), estimated };
+    const sum = a => a.reduce((x, y) => x + y, 0);
+    const own = Object.keys(pl.verses).map(Number).filter(v => pl.verses[v].src !== (pl.ch && pl.ch.url));
+    const ownSrc = new Set(own.map(v => pl.verses[v].src));
+    const pick = own.length > 50 ? [...new Set(Array.from({ length: 24 }, (_, i) => own[Math.round(i * (own.length - 1) / 23)]))] : own;
+    const [others, got, whole] = await Promise.all([
+      Promise.all(pl.urls.filter(u => !ownSrc.has(u)).map(u => (pl.parts[u] ? partBytes(pl.parts[u]) : head(u)))),
+      Promise.all(pick.map(v => head(pl.verses[v].src))),
+      pl.whole ? head(pl.whole[0]) : 0,
+    ]);
+    if (others.includes(null) || whole == null) return { bytes: 0, estimated: true, partial: true };
+    const size = new Map(pick.map((v, i) => [v, got[i]]).filter(([, b]) => b != null));
+    const partial = size.size < pick.length, rest = own.filter(v => !size.has(v));
+    let bytes = sum(others) + whole + sum([...size.values()]);
+    if (rest.length) {
+      if (!size.size) return { bytes: 0, estimated: true, partial: true };
+      // the files not asked (or not answered) by the length of their text, at what the answered ones weigh per letter
+      const doc = await Q.quran.load(n);
+      const len = v => (doc.verses[v - 1].ar.match(/[\u0621-\u064A]/g) || []).length + 4;
+      bytes += sum([...size.values()]) / sum([...size.keys()].map(len)) * sum(rest.map(len));
+    }
+    return { bytes: Math.round(bytes), estimated: rest.length > 0, partial };
   }
   /* keep a surah's recitation on this device, or let it go: Q.offline.keep(n, reciter, (done, total) => …) */
   const jobs = {};
   /* how much of a file holds its first seconds: its share of the length, with room for the tags at its head */
   async function partBytes(part) {
-    const size = await head(part.from);   // unknown: the whole file
-    if (!size || !(part.dur > part.sec)) return 0;
+    const size = await head(part.from);   // unknown (null): the whole file
+    if (size == null) return null;
+    if (!(part.dur > part.sec)) return 0;
     return Math.min(size, Math.ceil(32768 + size * (part.sec / part.dur) * 1.1));
   }
   /* fetch one file into the cache, counting its bytes as they arrive */
@@ -903,7 +920,7 @@
       const sk = reciterId + ':' + n, had = (Q.storage.get('alif.sizes', {}) || {})[sk];
       if (had && had.sig === sig && had.bytes > 0) return { bytes: had.bytes, estimated: had.estimated };
       const sz = await measure(pl, n);
-      if (sz.bytes > 0) { const all = Q.storage.get('alif.sizes', {}) || {}; all[sk] = Object.assign({ sig }, sz); Q.storage.set('alif.sizes', all); }
+      if (sz.bytes > 0 && !sz.partial) { const all = Q.storage.get('alif.sizes', {}) || {}; all[sk] = { sig, bytes: sz.bytes, estimated: sz.estimated }; Q.storage.set('alif.sizes', all); }
       return sz;
     },
     /* everything kept on this phone: [{ rid, n, bytes, at }], newest first */

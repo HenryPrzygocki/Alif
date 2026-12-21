@@ -482,6 +482,19 @@ async function playAlone(p, n, v, opts = {}) {
     report(linux === 'al-ikhlas-112-1.webm + Al-Ikhlas 112:1, my recitation' && sheet === 'al-ikhlas-112-1.webm + Al-Ikhlas 112:1, my recitation' && savedToo === 0,
       `Send to my teacher, no file sharing (Linux): saved and copied "${linux}"; with a share sheet: shared "${sheet}", ${savedToo} saved`, 'should save the recording and copy the text, and share both where files can be shared');
     await ctx11.close();
+    // Keep offline's size when some files do not answer (one bar): it counted them as 0 and remembered that for good,
+    // 3.6 MB for An-Naba's 4.75 with one in four failing (review 119); now those are scaled, "about", and asked again next time
+    const ctx12 = await phone(), p12 = await ctx12.newPage();
+    let n12 = 0, flaky = true;
+    await ctx12.route(/verses\.quran\.com/, r => (r.request().method() === 'HEAD' && flaky && ++n12 % 4 === 0 ? r.abort('timedout') : r.continue()));
+    await p12.goto(base + '#today'); await p12.waitForFunction(() => window.Q && Q.offline);
+    const f1 = await p12.evaluate(() => Q.offline.size(78, 'afasy')), kept1 = await p12.evaluate(() => !!(Q.storage.get('alif.sizes', {}) || {})['afasy:78']);
+    flaky = false;
+    const f2 = await p12.evaluate(() => Q.offline.size(78, 'afasy')), kept2 = await p12.evaluate(() => !!(Q.storage.get('alif.sizes', {}) || {})['afasy:78']);
+    report(f1.estimated && Math.abs(f1.bytes - 4749758) / 4749758 < 0.1 && !kept1 && !f2.estimated && f2.bytes === 4749758 && kept2,
+      `An-Naba's size with one in four sizes not answering: ${f1.estimated ? 'about ' : ''}${r2(f1.bytes / 1e6)} MB, ${kept1 ? 'remembered' : 'not remembered'}; answered: ${r2(f2.bytes / 1e6)} MB, ${kept2 ? 'remembered' : 'not remembered'}`,
+      'should be about 4.75 MB and asked again, then exact and remembered');
+    await ctx12.close();
   }
 
   await browser.close(); app.close();
