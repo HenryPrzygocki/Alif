@@ -6,7 +6,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 | Angle | Last used |
 |---|---|
-| (a) asked for, got only in part | 2026-12-20 21:49 UTC |
+| (a) asked for, got only in part | 2026-12-21 05:47 UTC |
 | (b) wrong results | 2026-12-21 05:15 UTC |
 | (c) using it the owner's way, on the owner's screens | 2026-12-20 21:53 UTC |
 | (d) when something fails | 2026-12-21 04:33 UTC |
@@ -27,6 +27,8 @@ Review 118, angle (g), 2026-12-20, compared Alif with Quran.com, Tarteel, Ayat a
 Review 119, angle (d), 2026-12-21, tried what was added since review 112 when things fail (Mark a word across Undo, two tabs and an older tab; Keep offline's size on flaky and slow connections; Show more and the Portuguese search's missing file; the microphone refused; Send to my teacher on Linux; the service worker, cut downloads, storage; Revise offline after a restore) and found three things that fail; all three are done (below).
 
 Review 120, angle (b), 2026-12-21, looked at what was added since review 113 (marking a word, Test's summary, Revise's schedule, Show more, the verse searches), the juz starts, streaks, Progress counts, "Words you know", page and juz search, and found three wrong results; all three are done (below).
+
+Review 121, angle (a), 2026-12-21, checked each of your requests against the code, this file and GitHub (Pages builds: all succeeded since the 2026-12-15 server error; offline audio for the surah being memorized; the 2 s breath; 113:5 and single ʿAfāsī verses whole; the lock-screen fixes; word highlighting off) and found nothing new: each is done or waits on you below.
 
 Nothing is open.
 
