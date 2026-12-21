@@ -1069,7 +1069,7 @@
           whole = true;
         }
       }
-      // the surah's last verse runs to the end of its recording, and recordings end in 0 to 6 s of quiet after his last
+      // the surah's last verse runs to the end of its recording, and recordings end in up to 16 s of quiet (as measured) after his last
       // sound, each its own (tools/tails.js): a second of it is played, and what was heard is told, for the breath after
       if (!opts.part && docs[n] && v === docs[n].verses.length) for (const c of clips) if (c.tail == null) c.tail = await endQuiet(rid, c.src, n);
       // a few verses split words differently from Quran.com's timings: map its word numbers to ours

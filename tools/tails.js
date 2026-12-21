@@ -2,7 +2,7 @@
 /* The quiet each recording ends in, for every reciter and every recording a surah can end on, so the breath before a
    surah on repeat starts again is the same 2 s whatever plays ("like 2 seconds", then "still too long").
 
-   A recording runs on after the reciter's last word: 0 to 6 s of fade and silence, different in every file. The player
+   A recording runs on after the reciter's last word: up to 16 s of fade and silence (as measured), different in every file. The player
    plays at most a second of it and waits the rest of the breath; it needs to know how much there is. This measures it
    once from the last 300 KB of each file and writes data/timings/<reciter>-tail.json:
      { "<address, with {n} or {nnn} for the surah and {vvv} for its last verse>": { "<surah>": ms, … }, … }
