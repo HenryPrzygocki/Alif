@@ -219,9 +219,15 @@ async function playAlone(p, n, v, opts = {}) {
       s.qGrade('112:1', 'again'); s.qGrade('112:1', 'good');
       s.qSlip('112:2', 1, 'x'); s.qGrade('112:2', 'good'); nextDay('112:2'); s.qGrade('112:2', 'good'); const kept = !!v('112:2').slip;
       nextDay('112:2'); s.qGrade('112:2', 'good');
-      return { missedDue: v('112:1').due === tomorrow ? 'tomorrow' : v('112:1').due, kept, cleared: !v('112:2').slip };
+      // learned in Learn, then Test's "Got it" the same day: it moved on to 3 days, skipping tomorrow (review 120)
+      // (on 100:1, left as it was after, as the checks below open 113 and the list of surahs you are learning)
+      const list = s.state.quran.list.slice();
+      s.qLearned('100:1'); s.qGrade('100:1', 'good');
+      const learned = (v('100:1').due === tomorrow ? 'tomorrow' : v('100:1').due) + ', stage ' + v('100:1').s;
+      delete s.state.quran.v['100:1']; s.state.quran.list = list; s.save();
+      return { missedDue: v('112:1').due === tomorrow ? 'tomorrow' : v('112:1').due, kept, cleared: !v('112:2').slip, learned };
     });
-    report(rev.missedDue === 'tomorrow' && rev.kept && rev.cleared, `Revise: missed then got it in the same session, due ${rev.missedDue}; a slipped word after one later Got it ${rev.kept ? 'still marked' : 'cleared'}, after two ${rev.cleared ? 'cleared' : 'still marked'}`, 'should come back tomorrow, and clear only after two later days right');
+    report(rev.missedDue === 'tomorrow' && rev.kept && rev.cleared && rev.learned === 'tomorrow, stage 1', `Revise: missed then got it in the same session, due ${rev.missedDue}; a slipped word after one later Got it ${rev.kept ? 'still marked' : 'cleared'}, after two ${rev.cleared ? 'cleared' : 'still marked'}; learned then Got it the same day, due ${rev.learned}`, 'should come back tomorrow, clear only after two later days right, and a verse learned today come back tomorrow');
     await p.evaluate(() => localStorage.removeItem('alif.built'));
     // "Build up": verse 1, then 1–2, then 1–3, a breath before each step, the Bismillah once
     await p.evaluate(() => { Q.audio.stop(); const s = Q.store; s.setQPref('build', true); s.setQPref('loop', false); s.setQPref('speed', 2); });

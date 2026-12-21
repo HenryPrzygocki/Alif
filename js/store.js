@@ -341,13 +341,13 @@
       }
       return Object.values(by).filter(g => g.due > 0).sort((a, b) => a.last - b.last);
     },
-    /* grade a recall: 'again' | 'hard' | 'good'. Only the day's first recall of a verse moves it on: said again the
-       same day (a missed verse asked again in Revise, a second Test) right after hearing it, it may come back sooner,
-       never later, and doesn't count toward a slipped word's "right twice" */
+    /* grade a recall: 'again' | 'hard' | 'good'. Only a recall on a later day than the verse was last met moves it on: said
+       again the same day (just learned, a missed verse asked again in Revise, a second Test) right after hearing it, it may
+       come back sooner, never later, and doesn't count toward a slipped word's "right twice" */
     qGrade(key, grade) {
       const r = S.quran.v[key] || (S.quran.v[key] = store._adopt(key, { s: 0, due: Q.dayKey(), n: 0, miss: 0, last: 0 }));
-      const today = Q.dayKey(), sameDay = !!(r.n && r.last && Q.dayKey(new Date(r.last)) === today), was = { s: r.s, due: r.due };
-      if (!sameDay) r.n++;
+      const today = Q.dayKey(), sameDay = !!(r.last && Q.dayKey(new Date(r.last)) === today), was = { s: r.s, due: r.due };
+      if (!sameDay || !r.n) r.n++;   // the day's first recall counts as one, even of a verse learned today
       r.last = Date.now();
       if (grade === 'again') { r.s = 1; r.miss++; r.due = Q.dayKey(Q.addDays(new Date(), 1)); }
       else if (grade === 'hard') { r.s = Math.max(1, r.s); r.due = Q.dayKey(Q.addDays(new Date(), Math.max(1, Math.floor(INTERVALS[r.s] / 2)))); }
