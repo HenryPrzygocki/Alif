@@ -6,7 +6,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 | Angle | Last used |
 |---|---|
-| (a) asked for, got only in part | 2026-12-21 10:21 UTC |
+| (a) asked for, got only in part | 2026-12-21 13:15 UTC |
 | (b) wrong results | 2026-12-21 12:50 UTC |
 | (c) using it the owner's way, on the owner's screens | 2026-12-21 10:26 UTC |
 | (d) when something fails | 2026-12-21 12:16 UTC |
@@ -66,6 +66,8 @@ Review 141, angle (b), 2026-12-21, tried 37 range searches ("3:190-200", "al-imr
 
 
 Smaller, not listed as an item: "Al-Kahf, verses 1-10", "kahf 1 to 10", "kahf 1 a 10", "sura 2, 255" and "3:190-3:200" find nothing; done too (below).
+
+Review 142, angle (a), 2026-12-21, checked each of your requests again (Pages: the last 8 runs succeeded; ʿAfāsī's verse files 113:2 and 113:3, and the 113:2 cut from his whole-surah recording, measured: nothing of the verses either side; 113:5 whole; the 2 s before a surah starts again, 4 rounds of 112 at 1.5× on a Pixel 7; Memorize's repeats; Keep offline on Learn; the update offer) and found nothing new: each is done or waits on you below.
 
 Review 106, angle (b), 2026-12-20, found two wrong results in Revise's schedule; both are done (below). Review 105, angle (d), 2026-12-20, found every failure it tried handled (a surah never opened, Play with no connection, odd links, unreadable or full storage). Review 104, angle (g), 2026-12-20, found nothing new worth adding: what similar apps offer (Quran.com, Tarteel, Ayat, hifz apps) Alif has, or it waits under Needs the owner. Review 103's three are done (below).
 
