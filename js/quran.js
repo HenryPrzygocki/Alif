@@ -94,7 +94,7 @@
   Q.STARTER_SURAHS = [1, 112, 113, 114, 108, 103, 110, 109, 111, 106, 105, 107];
 
   const docs = {};
-  let ptAllWait = null;
+  let ptAllWait = null, soundWait = null;
   function addPt(doc) {
     if (doc.ptOk) return doc.ptOk;
     return (doc.ptOk = fetch(Q.asset(`data/quran/pt/${doc.n}.json`)).then(r => (r.ok ? r.json() : Promise.reject(new Error('pt'))))
@@ -136,6 +136,13 @@
       if (!ptAllWait) ptAllWait = Promise.all(Array.from({ length: 114 }, (_, i) => fetch(Q.asset(`data/quran/pt/${i + 1}.json`)).then(r => (r.ok ? r.json() : null)).catch(() => null)))   // no connection, or a file cut short: missing
         .then(all => { if (all.some(x => !Array.isArray(x))) ptAllWait = null; return all; });
       return ptAllWait;
+    },
+    /* every verse as it sounds (data/sound/verses.json, the app's own transliteration): the search's "sounds like".
+       One file, fetched on the first such search and kept offline; no connection: tried again next time */
+    soundAll() {
+      if (!soundWait) soundWait = fetch(Q.asset('data/sound/verses.json')).then(r => (r.ok ? r.json() : null)).catch(() => null)
+        .then(all => { if (!Array.isArray(all) || all.length !== 114) { soundWait = null; return null; } return all; });
+      return soundWait;
     },
     /* tajweed colours for a loaded surah: doc.tj[v - 1][i] = [[text, code], …] or 0 */
     async tajweed(n) {

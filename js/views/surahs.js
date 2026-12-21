@@ -400,6 +400,41 @@
     if (!at || !to) return at;
     return to > at.v ? Object.assign(at, { to }) : to === at.v ? at : null;
   }
+  /* a verse by how it sounds, as the imam recites it or a teacher names it: "qul huwa allahu ahad", "inna a'tayna",
+     "alhakumu" (review 146). Both sides are brought to a skeleton that forgives how it is typed: no marks, ʿ or
+     hyphens, doubled letters once, q as k, dh and z alike, th as s, ee and oo as i and u, and the app's Portuguese
+     spelling (o for a heavy letter's a, rh, oi, ch, dj: "qul aʿúdhu birobbi l-falaq"), and no spaces ("alhamdu lillah", "al-hamdulillah"). A match where the verse starts comes first, then one where a
+     word starts, then the rest, each in the Quran's order */
+  const soundKey = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[ʿʾ'`’\-.,!?;:]/g, ' ')
+    .replace(/dj/g, 'j').replace(/ch/g, 'sh').replace(/rh/g, 'kh').replace(/ee/g, 'i').replace(/oo|ou/g, 'u').replace(/oi|ay/g, 'ai').replace(/aw/g, 'au')
+    .replace(/e/g, 'i').replace(/o/g, 'a').replace(/q/g, 'k').replace(/dh|z/g, 'z').replace(/th/g, 's').replace(/\s+/g, '').replace(/(.)\1+/g, '$1');
+  const SOUND_LEAST = 7;   // letters: shorter ("allah", "man") is in too many verses to find one
+  function soundIndex(all) {   // all[n - 1][v - 1]: the verse's transliteration
+    const idx = [], keyed = new Map();   // each word keyed once (77,000 words, 18,000 different)
+    all.forEach((vs, i) => vs.forEach((t, j) => {
+      const starts = new Set(); let key = '';   // and where each word starts in the verse's key
+      for (const w of t.split(/\s+/)) {
+        let kw = keyed.get(w); if (kw === undefined) keyed.set(w, kw = soundKey(w));
+        if (!kw) continue;
+        if (kw[0] === key[key.length - 1]) { starts.add(key.length - 1); key += kw.slice(1); }   // "fī l-" + "lawḥ": the doubled letter is one
+        else { starts.add(key.length); key += kw; }
+      }
+      idx.push({ n: i + 1, v: j + 1, text: t, key, starts });
+    }));
+    return idx;
+  }
+  function soundFind(idx, q) {
+    const k = soundKey(q);
+    if (k.length < SOUND_LEAST || /\d/.test(q)) return [];
+    const hits = [];
+    for (const x of idx) {
+      const at = x.key.indexOf(k);
+      // a word that ends in the letter the next begins with is one letter here ("ṣirāṭa lladhīna": "alladhina" starts a word)
+      if (at >= 0) hits.push({ n: x.n, v: x.v, text: x.text, rank: at === 0 ? 0 : x.starts.has(at) || x.starts.has(at + 1) ? 1 : 2 });
+    }
+    // from inside a word only when nothing starts a verse or a word ("inna a'tayna": 108:1, not eleven "…inna" inside words)
+    return (hits.some(x => x.rank < 2) ? hits.filter(x => x.rank < 2) : hits).sort((a, b) => a.rank - b.rank || a.n - b.n || a.v - b.v);
+  }
   // the name, as the list finds it (spelling forgiven: "rehman 13", "yaseen 1"), then the verse; "versículo" as in Portuguese
   function namedVerse(q, index) {   // q comes from verseQuery, its accents already gone
     const m = q.match(NAME_VERSE);
@@ -611,6 +646,7 @@
      return asked the network again): what was searched, how many verses were shown and where the page was, kept for the
      tab and used once; and each search's answer kept for the visit */
   const vsCache = new Map();
+  let soundIdx = null;   // the sound search's index, made once from data/sound/verses.json
   const BACK = 'alif.qsearch';
   const takeBack = () => { try { const b = JSON.parse(sessionStorage.getItem(BACK) || 'null'); sessionStorage.removeItem(BACK); return b; } catch (e) { return null; } };
   const keepBack = b => { try { sessionStorage.setItem(BACK, JSON.stringify(b)); } catch (e) { /* private mode */ } };
@@ -791,25 +827,47 @@
           return b;
         };
         const key = (pt ? 'pt:' : 'en:') + q.toLowerCase();
+        // and by how it sounds ("qul huwa allahu ahad"; review 146): on the phone once the file is there, so offline too
+        const sounds = async () => {
+          if (named || !latin || soundKey(q).length < SOUND_LEAST) return [];
+          const all = await Q.quran.soundAll();
+          if (all && !soundIdx) soundIdx = soundIndex(all);
+          return soundIdx ? soundFind(soundIdx, q) : [];
+        };
+        const name = n => (index.find(x => x.n === n) || {}).name || 'Surah ' + n;
+        const row = ({ n, v, text }) => h('a', { class: 'srow page-row verse-hit', href: `#surah-${n}-${v}`, onclick: e => {
+          e.preventDefault(); Q.goAt(n, v);
+        } },
+          h('span', { class: 'snum ayah', 'aria-hidden': 'true' }, Q.toArabicDigits(v)),   // the verse's number in its marker, as in the mushaf
+          h('span', { class: 'srow-name' }, h('b', null, `${name(n)} ${n}:${v}`), h('span', { class: 'small muted' }, text)));
+        // what it sounds like comes first: a phrase that long that starts a word in a verse is what was recited
+        // (no English phrase tried does: "fear allah", "the day of judgement"); ten at most, a common one asks for more words
+        const SHOWN = 10;
+        const soundList = heard => !heard.length ? null : h('div', { class: 'stack sound-hits' }, h('p', { class: 'eyebrow' }, `Verses that sound like “${q}” · ${heard.length}`),
+          ...heard.slice(0, SHOWN).map(row),
+          heard.length > SHOWN ? h('p', { class: 'small muted' }, `and ${heard.length - SHOWN} more: a few more words find the one you mean.`) : null);
         const go = async () => {
-          const { m, missing, lacking } = vsCache.get(key) || await (pt ? ptMatches(q) : enMatches(q)).catch(() => ({ m: null, missing: 114 }));   // never a box left saying "Looking…"
+          let answered = false;
+          const heardP = sounds().catch(() => []);
+          // shown at once, while the meaning's search (online for English) is still on its way
+          heardP.then(heard => { if (!answered && heard.length && my === vsAsked && box.isConnected) box.replaceChildren(soundList(heard), looking()); });
+          const [{ m, missing, lacking }, heard] = await Promise.all([
+            vsCache.get(key) || (pt ? ptMatches(q) : enMatches(q)).catch(() => ({ m: null, missing: 114 })),   // never a box left saying "Looking…"
+            heardP]);
+          answered = true;
           if (m && !missing && !lacking) vsCache.set(key, { m, missing, lacking });   // a whole answer only
           if (my !== vsAsked || !box.isConnected) return;
           const back = backTo; backTo = null;
           const offline = navigator.onLine === false;
+          const soundsLike = soundList(heard);
           if (!m || (!m.length && (missing || lacking))) {
+            if (soundsLike) { box.replaceChildren(soundsLike); return; }   // found by its sound: the meaning's search not answering is no news
             box.replaceChildren(h('p', { class: 'small muted' }, offline ? 'Searching the verses needs a connection the first time: it searches again once you are back online. ' : 'The verse search did not answer. ', again()));
             return;
           }
-          if (!m.length && named) { box.remove(); return; }   // a surah's name: no need to say no verse says it
+          if (!m.length && (named || soundsLike)) { if (soundsLike) box.replaceChildren(soundsLike); else box.remove(); return; }   // a surah's name, or a verse by its sound: no need to say no verse means it
           if (!m.length) { box.replaceChildren(h('p', { class: 'small muted' }, `No verse mentions “${q}” in the ${lang} meaning.`)); return; }
-          const name = n => (index.find(x => x.n === n) || {}).name || 'Surah ' + n;
           // thirty at a time, in the Quran's order: a common word (misericórdia, 142) reaches the short surahs too
-          const row = ({ n, v, text }) => h('a', { class: 'srow page-row verse-hit', href: `#surah-${n}-${v}`, onclick: e => {
-            e.preventDefault(); Q.goAt(n, v);
-          } },
-            h('span', { class: 'snum ayah', 'aria-hidden': 'true' }, Q.toArabicDigits(v)),   // the verse's number in its marker, as in the mushaf
-            h('span', { class: 'srow-name' }, h('b', null, `${name(n)} ${n}:${v}`), h('span', { class: 'small muted' }, text)));
           let shown = 0;
           const moreBtn = h('button', { class: 'btn ghost sm verse-more', type: 'button', onclick: () => { more(); } });
           const more = () => {
@@ -819,7 +877,7 @@
             if (left > 0) moreBtn.textContent = `Show ${Math.min(30, left)} more · ${left} left`; else moreBtn.remove();
           };
           const surahs = new Set(m.map(x => x.n)).size;
-          box.replaceChildren(h('p', { class: 'eyebrow' }, `Verses that mention “${q}” · ${m.length}${surahs > 1 ? ' in ' + surahs + ' surahs' : ''}`),
+          box.replaceChildren(soundsLike || '', h('p', { class: 'eyebrow' }, `Verses that mention “${q}” · ${m.length}${surahs > 1 ? ' in ' + surahs + ' surahs' : ''}`),
             lacking ? h('p', { class: 'small muted' }, `Not yet the verses that say “${lacking}”: the search did not answer for it. `, again()) : null,
             moreBtn,
             missing ? h('p', { class: 'small muted' }, `${missing} ${missing === 1 ? 'surah' : 'surahs'} could not be searched with no connection.`) : null);
