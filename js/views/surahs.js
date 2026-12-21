@@ -818,11 +818,17 @@
         if (q.length < 3 || !(latin || pt)) return false;
         const lang = pt ? 'Portuguese' : 'English';
         const looking = () => h('p', { class: 'small muted' }, `Looking for verses that mention “${q}”…`);
-        const box = h('div', { class: 'verse-hits' }, looking());
+        // two parts, each filled when its own answer comes (review 147: the meaning's waited for the sound file, 20 s on a
+        // slow one, for ever on a stalled one): what it sounds like, from the file on the phone; what it means, often online
+        const soundBox = h('div'), meanBox = h('div', null, looking());
+        const box = h('div', { class: 'verse-hits' }, soundBox, meanBox);
         rows.append(box);
+        let heard = [];
+        // "no verse means it", "did not answer": no news once the verse was found by its sound
+        const none = (...kids) => { const p = h('p', { class: 'small muted verse-none' }, ...kids); p.hidden = heard.length > 0; return p; };
         // a search that did not answer: Try again, and by itself once the phone is back online (review 140: only retyping did)
         const again = () => {
-          const b = h('button', { class: 'btn ghost sm verse-again', type: 'button', onclick: () => { if (my !== vsAsked || !box.isConnected) return; box.replaceChildren(looking()); go(); } }, 'Try again');
+          const b = h('button', { class: 'btn ghost sm verse-again', type: 'button', onclick: () => { if (my !== vsAsked || !box.isConnected) return; meanBox.replaceChildren(looking()); go(); } }, 'Try again');
           window.addEventListener('online', () => { if (b.isConnected) b.click(); }, { once: true });
           return b;
         };
@@ -846,27 +852,23 @@
         const soundList = heard => !heard.length ? null : h('div', { class: 'stack sound-hits' }, h('p', { class: 'eyebrow' }, `Verses that sound like “${q}” · ${heard.length}`),
           ...heard.slice(0, SHOWN).map(row),
           heard.length > SHOWN ? h('p', { class: 'small muted' }, `and ${heard.length - SHOWN} more: a few more words find the one you mean.`) : null);
+        const hear = () => sounds().catch(() => []).then(found => {
+          if (my !== vsAsked || !box.isConnected || !found.length) return;
+          heard = found; soundBox.replaceChildren(soundList(found));
+          meanBox.querySelectorAll('.verse-none').forEach(p => { p.hidden = true; });
+        });
         const go = async () => {
-          let answered = false;
-          const heardP = sounds().catch(() => []);
-          // shown at once, while the meaning's search (online for English) is still on its way
-          heardP.then(heard => { if (!answered && heard.length && my === vsAsked && box.isConnected) box.replaceChildren(soundList(heard), looking()); });
-          const [{ m, missing, lacking }, heard] = await Promise.all([
-            vsCache.get(key) || (pt ? ptMatches(q) : enMatches(q)).catch(() => ({ m: null, missing: 114 })),   // never a box left saying "Looking…"
-            heardP]);
-          answered = true;
+          const { m, missing, lacking } = vsCache.get(key) || await (pt ? ptMatches(q) : enMatches(q)).catch(() => ({ m: null, missing: 114 }));   // never a box left saying "Looking…"
           if (m && !missing && !lacking) vsCache.set(key, { m, missing, lacking });   // a whole answer only
           if (my !== vsAsked || !box.isConnected) return;
           const back = backTo; backTo = null;
           const offline = navigator.onLine === false;
-          const soundsLike = soundList(heard);
           if (!m || (!m.length && (missing || lacking))) {
-            if (soundsLike) { box.replaceChildren(soundsLike); return; }   // found by its sound: the meaning's search not answering is no news
-            box.replaceChildren(h('p', { class: 'small muted' }, offline ? 'Searching the verses needs a connection the first time: it searches again once you are back online. ' : 'The verse search did not answer. ', again()));
+            meanBox.replaceChildren(none(offline ? 'Searching the verses needs a connection the first time: it searches again once you are back online. ' : 'The verse search did not answer. ', again()));
             return;
           }
-          if (!m.length && (named || soundsLike)) { if (soundsLike) box.replaceChildren(soundsLike); else box.remove(); return; }   // a surah's name, or a verse by its sound: no need to say no verse means it
-          if (!m.length) { box.replaceChildren(h('p', { class: 'small muted' }, `No verse mentions “${q}” in the ${lang} meaning.`)); return; }
+          if (!m.length && named) { box.remove(); return; }   // a surah's name: no need to say no verse says it
+          if (!m.length) { meanBox.replaceChildren(none(`No verse mentions “${q}” in the ${lang} meaning.`)); return; }
           // thirty at a time, in the Quran's order: a common word (misericórdia, 142) reaches the short surahs too
           let shown = 0;
           const moreBtn = h('button', { class: 'btn ghost sm verse-more', type: 'button', onclick: () => { more(); } });
@@ -877,7 +879,7 @@
             if (left > 0) moreBtn.textContent = `Show ${Math.min(30, left)} more · ${left} left`; else moreBtn.remove();
           };
           const surahs = new Set(m.map(x => x.n)).size;
-          box.replaceChildren(soundsLike || '', h('p', { class: 'eyebrow' }, `Verses that mention “${q}” · ${m.length}${surahs > 1 ? ' in ' + surahs + ' surahs' : ''}`),
+          meanBox.replaceChildren(h('p', { class: 'eyebrow' }, `Verses that mention “${q}” · ${m.length}${surahs > 1 ? ' in ' + surahs + ' surahs' : ''}`),
             lacking ? h('p', { class: 'small muted' }, `Not yet the verses that say “${lacking}”: the search did not answer for it. `, again()) : null,
             moreBtn,
             missing ? h('p', { class: 'small muted' }, `${missing} ${missing === 1 ? 'surah' : 'surahs'} could not be searched with no connection.`) : null);
@@ -887,7 +889,7 @@
             requestAnimationFrame(() => window.scrollTo(0, back.y));
           }
         };
-        vsTimer = setTimeout(go, vsCache.has(key) ? 0 : 600);
+        vsTimer = setTimeout(() => { hear(); go(); }, vsCache.has(key) ? 0 : 600);
         return true;
       }
       const search = h('input', { id: 'surah-search', class: 'input', type: 'search', placeholder: `Find a surah, a page (“page 50”) or a word (“${Q.quran.lang() === 'pt' ? 'paciência' : 'patience'}”)`, value: filter, oninput: e => { filter = e.target.value; renderRows(); } });

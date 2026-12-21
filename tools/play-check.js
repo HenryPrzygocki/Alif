@@ -600,6 +600,13 @@ async function playAlone(p, n, v, opts = {}) {
     const sd2 = await heardSD('alhakumu takathur'), sd3 = await heardSD('patience');
     await pSD.fill('#surah-search', 'alhakumu takathur'); await pSD.waitForTimeout(2500); await pSD.click('.sound-hits .verse-hit'); await pSD.waitForTimeout(2000);
     const sdAt = await pSD.evaluate(() => location.hash); await ctxSD.close();
+    // and with the sound file stalled (one bar), the meaning's verses still come in their own time (review 147: never)
+    const ctxSS = await phone(), pSS = await ctxSS.newPage(); await ctxSS.route('**/sound/verses.json*', () => {});
+    await pSS.goto(base + '#surahs'); await pSS.waitForSelector('#surah-search'); const tSS = Date.now();
+    await pSS.fill('#surah-search', 'patience');
+    const okSS = await pSS.waitForFunction(() => /mention “patience” · \d+/i.test((document.querySelector('.verse-hits') || {}).innerText || ''), null, { timeout: 15000 }).then(() => true, () => false);
+    const msSS = Date.now() - tSS; await ctxSS.close();
+    report(okSS, `"patience" with the sound file stalled: ${okSS ? 'its verses after ' + (msSS / 1000).toFixed(1) + ' s' : 'still nothing after 15 s'}`, 'should not wait for the sound file');
     report(sd1 === 'Al-Ikhlas 112:1' && sd2 === 'At-Takathur 102:1' && sd3 === 'none' && sdAt === '#surah-102',
       `sounds like: "qul huwa allahu ahad" ${sd1}; offline "alhakumu takathur" ${sd2}, opened ${sdAt}; "patience" ${sd3}`, 'should find each verse by its sound, offline too, and nothing for an English word');
     // Back from a verse the search found came back to an empty box, and each return asked the network again (review 140)

@@ -138,9 +138,10 @@
       return ptAllWait;
     },
     /* every verse as it sounds (data/sound/verses.json, the app's own transliteration): the search's "sounds like".
-       One file, fetched on the first such search and kept offline; no connection: tried again next time */
+       One file, fetched on the first such search and kept offline; no connection, or none in 30 s: tried again next time */
     soundAll() {
-      if (!soundWait) soundWait = fetch(Q.asset('data/sound/verses.json')).then(r => (r.ok ? r.json() : null)).catch(() => null)
+      // a connection that stalls gives up after 30 s, so a later search asks again
+      if (!soundWait) soundWait = fetch(Q.asset('data/sound/verses.json'), { signal: window.AbortSignal && AbortSignal.timeout ? AbortSignal.timeout(30000) : undefined }).then(r => (r.ok ? r.json() : null)).catch(() => null)
         .then(all => { if (!Array.isArray(all) || all.length !== 114) { soundWait = null; return null; } return all; });
       return soundWait;
     },
