@@ -6,7 +6,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 
 | Angle | Last used |
 |---|---|
-| (a) asked for, got only in part | 2026-12-21 05:47 UTC |
+| (a) asked for, got only in part | 2026-12-21 07:43 UTC |
 | (b) wrong results | 2026-12-21 06:59 UTC |
 | (c) using it the owner's way, on the owner's screens | 2026-12-21 05:48 UTC |
 | (d) when something fails | 2026-12-21 06:41 UTC |
@@ -35,6 +35,8 @@ Review 125, angle (g), 2026-12-21, compared Alif with Hifz Musaa'id, HeifzLoop, 
 Review 126, angle (d), 2026-12-21, tried Restore's Combine (same file twice, a wrong file, Undo), the new speeds, and what happens when something outside the app pauses the sound (a call, a voice message, headphones pulled out: Chrome on Android pauses the page's audio), and found one thing that fails; it is done (below).
 
 Review 127, angle (b), 2026-12-21, tried what was added since review 120 (Combine both through Setup between two phones, the search's new endings against the whole Saheeh text, the pause-by-the-phone code, Restore's numbers) and found five wrong results; all five are done (below).
+
+Review 128, angle (a), 2026-12-21, checked each of your requests again (Pages: every run since the 2026-12-15 server error succeeded and the live version matches; Keep offline for 112 with ʿAfāsī played from the kept file with the network off, single verses whole and back to back; the 2 s breath at each speed; the lock-screen code; word highlighting off) and found nothing new: each is done or waits on you below.
 
 Review 106, angle (b), 2026-12-20, found two wrong results in Revise's schedule; both are done (below). Review 105, angle (d), 2026-12-20, found every failure it tried handled (a surah never opened, Play with no connection, odd links, unreadable or full storage). Review 104, angle (g), 2026-12-20, found nothing new worth adding: what similar apps offer (Quran.com, Tarteel, Ayat, hifz apps) Alif has, or it waits under Needs the owner. Review 103's three are done (below).
 
