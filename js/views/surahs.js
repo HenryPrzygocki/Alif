@@ -1261,7 +1261,7 @@
             artwork: [{ src: 'img/icon-512.png', sizes: '512x512', type: 'image/png' }] });
         }
         ms.playbackState = run ? 'playing' : 'paused';
-        const set = (k, fn) => { try { ms.setActionHandler(k, fn); } catch (e) { /* not supported here */ } };
+        const set = Q.media.set;
         set('play', () => { if (!run) whole() ? playWhole() : playFrom(startPos(), undefined, false, true); });
         set('pause', () => { if (run) stopRun(); });
         set('previoustrack', whole() ? null : () => prevBtn.click());
@@ -1427,7 +1427,7 @@
       moveEvents.forEach(e => window.removeEventListener(e, youMoved, { capture: true }));
       if (run && whole()) resumeAt = Q.audio.position().t || resumeAt;
       stopRun(); readState[n] = { pos, resumeAt };
-      if (navigator.mediaSession) for (const k of ['play', 'pause', 'previoustrack', 'nexttrack']) try { navigator.mediaSession.setActionHandler(k, null); } catch (e) { /* */ } };
+      for (const k of ['play', 'pause', 'previoustrack', 'nexttrack']) Q.media.set(k, null); };
     cleanup.redraw = () => { drawViewBar(); drawVerses(); focus.redraw(); drawMode(); drawVersesField(); };
     cleanup.resume = () => { resumeAt = 0; whole() ? playWhole() : playFrom(startPos(), undefined, false, true); };
     return cleanup;
@@ -1559,8 +1559,8 @@
       if (ms) try {
         ms.metadata = new MediaMetadata({ title: `${doc.name} · ${from === to ? 'verse ' + from : 'verses ' + from + '–' + to}`, artist: 'Memorizing', album: 'Alif', artwork: [{ src: 'img/icon-512.png', sizes: '512x512', type: 'image/png' }] });
         ms.playbackState = 'playing';
-        ms.setActionHandler('pause', () => { stopRun(); draw(); });
-        ms.setActionHandler('play', () => { if (!run && resume) resume(); });
+        Q.media.set('pause', () => { stopRun(); draw(); ms.playbackState = 'paused'; });
+        Q.media.set('play', () => { if (!run && resume) resume(); });
       } catch (e) { /* lock-screen controls are a nicety */ }
       const kids = !!reciter().repeats;
       try {
@@ -1587,7 +1587,7 @@
         }
         if (opts.onDone) opts.onDone();
       } catch (e) { audioProblem(e); if (!isStop(e) && opts.onDone) opts.onDone(); }
-      finally { if (run === tok) { run = null; setRun(null); if (ms) try { ms.playbackState = 'paused'; ms.setActionHandler('pause', null); } catch (e) { /* */ } } const t = turnCue(); if (t) t.hidden = true; }
+      finally { if (run === tok) { run = null; setRun(null); if (ms) try { ms.playbackState = 'paused'; Q.media.set('pause', null); } catch (e) { /* */ } } const t = turnCue(); if (t) t.hidden = true; }
     }
 
     function reciterNote() {
@@ -1782,7 +1782,7 @@
     draw();
     inView(false);
     const cleanup = () => { document.removeEventListener('keydown', onKey); stopRun(); if (rec) rec.dispose(); resume = null;
-      if (navigator.mediaSession) for (const k of ['play', 'pause']) try { navigator.mediaSession.setActionHandler(k, null); } catch (e) { /* */ } };
+      for (const k of ['play', 'pause']) Q.media.set(k, null); };
     cleanup.redraw = () => { draw(); focus.redraw(); };
     return cleanup;
   }

@@ -554,6 +554,36 @@ async function playAlone(p, n, v, opts = {}) {
     report(both === 'memorized · memorized · قُلۡ · 2 days · 0.75×' && again === 'unchanged' && undone === 'new · memorized · - · 1 days · 0.75×',
       `a backup with 112 learned combined into a device with 113: ${both}; combined with itself: ${again}; Undo: ${undone}`, 'should keep both surahs, the marked word and both days, the settings here; add nothing twice; and Undo to how it was');
     await ctxB.close();
+    // the phone taking the sound away (a call, a voice message, headphones pulled out: Chrome pauses the page's audio) went
+    // unnoticed: mid-verse it stayed on Pause and the lock screen's Play did nothing; in the breath of "Start again" the next
+    // time through began by itself a second later (review 126). Now it is Pause, and Play (or the phone giving it back) goes on
+    const ctxP = await phone();
+    await ctxP.addInitScript(() => { window.__els = []; const OA = window.Audio; window.Audio = function (...x) { const a = new OA(...x); window.__els.push(a); return a; }; });
+    const pP = await ctxP.newPage();
+    const takeAway = () => pP.evaluate(() => window.__els.forEach(a => { if (!a.paused) a.pause(); }));
+    const reciting = () => pP.evaluate(() => window.__els.some(a => !a.paused && a.src && !/silence|^data:/.test(a.src)));
+    const btnP = () => pP.locator('.qplayer button.btn.primary').first().innerText().then(t => t.replace(/\s+/g, ' ').trim());
+    await pP.goto(base + '#today'); await pP.waitForFunction(() => window.Q && Q.store);
+    await pP.evaluate(() => { Q.store.setQPref('loop', false); Q.store.setQPref('speed', 1); Q.store.qSetLast({ n: 112, tab: 'listen' }); location.hash = '#surah-112'; }); await pP.waitForTimeout(1200);
+    await pP.locator('.qplayer button.btn.primary').first().click(); await pP.waitForTimeout(2500);
+    await takeAway(); await pP.waitForTimeout(800);
+    const mid = [await btnP(), await pP.evaluate(() => navigator.mediaSession.playbackState), await reciting() ? 'reciting' : 'quiet'].join(', ');
+    await pP.evaluate(() => Q.media.handlers.play && Q.media.handlers.play()); await pP.waitForTimeout(2000);
+    const back = await reciting() ? 'reciting' : 'quiet';
+    await pP.evaluate(() => Q.media.handlers.pause && Q.media.handlers.pause()); await pP.waitForTimeout(300);
+    // in the breath at the end of 112 on "Start again" (from verse 4)
+    await pP.evaluate(() => { Q.store.setQPref('loop', true); Q.store.setQPref('loopTimes', 0); location.hash = '#surahs'; }); await pP.waitForTimeout(300);
+    await pP.evaluate(() => { location.hash = '#surah-112-4'; }); await pP.waitForTimeout(1500);
+    await pP.locator('.qplayer button.btn.primary').first().click();
+    let saw = false; const t0 = Date.now();
+    while (Date.now() - t0 < 40000) { const r = await reciting(); if (r) saw = true; else if (saw) break; await pP.waitForTimeout(100); }
+    await takeAway(); await pP.waitForTimeout(5000);
+    const breathAfter = (await reciting() ? 'reciting' : 'quiet') + ', ' + await btnP();
+    report(/^▶[^,]*, paused, quiet$/.test(mid) && back === 'reciting' && saw && /^quiet, ▶/.test(breathAfter),
+      `the phone taking the sound away: mid-verse "${mid}", the lock screen's Play then: ${back}; in the breath of Start again, 5 s later: ${breathAfter}`,
+      'should show Play and paused, go on with Play, and never start again by itself');
+    await pP.evaluate(() => Q.store.setQPref('loop', false));
+    await ctxP.close();
   }
 
   await browser.close(); app.close();

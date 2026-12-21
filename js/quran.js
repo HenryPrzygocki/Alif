@@ -370,6 +370,9 @@
   let lastClip = 0;
   let lastQuiet = null;   // ms of quiet heard at the end of what just played, when known (the end of a whole-surah recording)
   let holdTimer = 0;
+  /* the player's own pauses, told apart from the phone's (a call, a voice message, headphones pulled out: Chrome on
+     Android pauses the page's sound): a pause the player did not make stops the run as Pause does */
+  const hush = a => { if (a && !a.paused) { a.ownPause = true; a.pause(); } };
 
   function finish(ok) {
     if (!current) return;
@@ -386,13 +389,13 @@
   /* the clip reached its end inside a longer file */
   function endClip() {
     const flow = current && current.flow;
-    if (!flow) audio.pause();
+    if (!flow) hush(audio);
     finish(true);
     if (flow) {
       // keep the sound running for the next verse; if none comes, stop shortly after
       clearTimeout(holdTimer);
       const a = audio;
-      holdTimer = setTimeout(() => { if (!current && a === audio) a.pause(); }, 450);
+      holdTimer = setTimeout(() => { if (!current && a === audio) hush(a); }, 450);
     }
   }
   els.forEach(a => {
@@ -401,8 +404,35 @@
     a.addEventListener('timeupdate', () => { if (a === audio && current && current.end != null && a.currentTime >= current.end) endClip(); });
     // started by something other than the app (the lock screen's or headphones' ▶ with no handler of the page's):
     // it would run on from wherever it stopped, past the verse, so it stays quiet
-    a.addEventListener('play', () => { if (a.src !== SILENCE && (!current || a !== audio)) a.pause(); });
+    // the phone giving the sound back after a call or a voice message: carry on as Play does, from the verse's start
+    a.addEventListener('play', () => { if (a.src !== SILENCE && (!current || a !== audio)) { hush(a); if (a === audio) gaveBack(); } });
+    a.addEventListener('pause', () => {
+      if (a.ownPause) { a.ownPause = false; return; }
+      if (a.ended || a.src === SILENCE) return;   // the end of a file pauses it too
+      setTimeout(() => { if (a === audio && current && a.paused && !a.ended && !a.ownPause) tookAway(); }, 150);
+    });
   });
+  /* the phone took the sound away: Pause, by the page's own handler (it keeps the place: the verse, or the time in a
+     whole-surah recording), shown on the page and the lock screen */
+  let takenAt = 0;
+  function tookAway() {
+    if (Date.now() - takenAt < 1000) return;   // every element is paused at once: once is enough
+    takenAt = Date.now();
+    const fn = Q.media.handlers.pause;
+    if (fn) fn(); else stop();
+    try { if (navigator.mediaSession) navigator.mediaSession.playbackState = 'paused'; } catch (e) { /* */ }
+  }
+  function gaveBack() {
+    if (!takenAt || Date.now() - takenAt > 10 * 60e3) return;   // only straight after the phone took it
+    takenAt = 0;
+    const fn = Q.media.handlers.play;
+    if (fn) setTimeout(fn, 0);
+  }
+  /* the lock screen's and headphones' buttons, set through here so the player can press them itself (above) */
+  Q.media = {
+    handlers: {},
+    set(k, fn) { Q.media.handlers[k] = fn || null; try { if (navigator.mediaSession) navigator.mediaSession.setActionHandler(k, fn || null); } catch (e) { /* not supported here */ } },
+  };
 
   /* phones only let an audio element play after a tap that started it: on the first tap, start both */
   const SILENCE = (() => {
@@ -418,7 +448,7 @@
   function unlock() {
     if (unlocked) return;
     unlocked = true;
-    els.forEach(a => { if (a.src || !a.paused) return; a.src = SILENCE; a.play().then(() => { if (a.src === SILENCE) a.pause(); }).catch(() => {}); });
+    els.forEach(a => { if (a.src || !a.paused) return; a.src = SILENCE; a.play().then(() => { if (a.src === SILENCE) hush(a); }).catch(() => {}); });
     ['pointerdown', 'touchend', 'keydown'].forEach(t => document.removeEventListener(t, unlock, true));
   }
   ['pointerdown', 'touchend', 'keydown'].forEach(t => document.addEventListener(t, unlock, true));
@@ -432,7 +462,7 @@
     if (!c.nudged) { c.nudged = true; c.movedAt = now; try { audio.currentTime = ct + 0.01; } catch (e) { /* */ } return false; }
     if (c.onStall) { const f = c.onStall; c.onStall = null; f(); return true; }
     current = null; cancelAnimationFrame(c.raf);
-    try { audio.pause(); } catch (e) { /* */ }
+    try { hush(audio); } catch (e) { /* */ }
     if (c.onWord) c.onWord(-1, 0);
     c.reject(new Error('audio-unavailable'));
     return true;
@@ -572,7 +602,7 @@
       const mine = current;
       let i = 0, attempt = 0, stall = null, tried = null, waitFrom = 0;
       // a source given up on must not start later on its own (a slow host answering after all)
-      const silence = el => { if (!el) return; try { el.onerror = null; el.pause(); if (!el.currentTime) { el.removeAttribute('src'); el.load(); } } catch (e) { /* */ } };
+      const silence = el => { if (!el) return; try { el.onerror = null; hush(el); if (!el.currentTime) { el.removeAttribute('src'); el.load(); } } catch (e) { /* */ } };
       // one source failing moves on to the next exactly once (its error and its play() rejection both report it),
       // and a source that has not started after STALL_MS counts as failed: a host that never answers can't hang the player
       const done = () => { clearTimeout(stall); loading(false); };
@@ -604,7 +634,7 @@
         // the next verse was loaded ahead on the other element: switch to it
         let swapped = false;
         if (!sameSrc(audio, clip.src) && sameSrc(spare(), clip.src)) { audio = spare(); swapped = true; }
-        else if (!sameSrc(audio, clip.src)) audio.src = clip.src;
+        else if (!sameSrc(audio, clip.src)) { hush(audio); audio.src = clip.src; }
         const el = audio;
         tried = el;
         el.onerror = () => { if (el === audio) fail(); };
@@ -616,7 +646,7 @@
             if (current !== mine || my !== attempt) return;
             if (err && err.name === 'NotAllowedError' && swapped) {
               // this phone won't start the second element: play it on the first one instead
-              swapped = false; audio = spare(); tried = audio; audio.src = clip.src; audio.playbackRate = rate; audio.onerror = () => fail();
+              swapped = false; audio = spare(); tried = audio; hush(audio); audio.src = clip.src; audio.playbackRate = rate; audio.onerror = () => fail();
               audio.play().then(() => { if (my === attempt) done(); watch(mine); }).catch(e2 => { if (current !== mine || my !== attempt) return; done(); current = null; reject(e2); });
             } else if (err && err.name === 'NotAllowedError') { done(); current = null; reject(err); }
             else fail();
@@ -631,7 +661,7 @@
   function stop() {
     clearTimeout(holdTimer);
     loading(false);
-    els.forEach(a => { a.onerror = null; if (!a.paused) a.pause(); });
+    els.forEach(a => { a.onerror = null; hush(a); });
     finish(false);
   }
 
@@ -641,7 +671,7 @@
     if (!c || sameSrc(audio, c.src)) return;     // the same recording: nothing more to fetch
     const sp = spare();
     if (sameSrc(sp, c.src)) return;
-    if (!sp.paused) sp.pause();
+    hush(sp);
     sp.src = c.src;
     sp.load();
   }
@@ -1192,10 +1222,15 @@
       clearTimeout(keeperOff);
       keeping = !!on;
       if (on) {
-        if (!keeper) { keeper = new Audio(Q.asset('audio/silence.mp3')); keeper.loop = true; keeper.preload = 'auto'; }
+        if (!keeper) {
+          keeper = new Audio(Q.asset('audio/silence.mp3')); keeper.loop = true; keeper.preload = 'auto';
+          // the phone pausing it in a breath or a pause to repeat (nothing else playing): Pause; giving it back: Play
+          keeper.addEventListener('pause', () => { if (keeper.ownPause) { keeper.ownPause = false; return; } if (keeping) tookAway(); });
+          keeper.addEventListener('play', () => { if (!keeping) { hush(keeper); gaveBack(); } });
+        }
         if (keeper.paused) keeper.play().catch(() => { /* not allowed yet: the recitation itself still plays */ });
       // not at once: "My surahs" moves on to the next surah's page, which starts it again
-      } else if (keeper && !keeper.paused) keeperOff = setTimeout(() => keeper.pause(), 1500);
+      } else if (keeper && !keeper.paused) keeperOff = setTimeout(() => hush(keeper), 1500);
     },
   };
   let keeper = null, keeperOff = null, keeping = false;
