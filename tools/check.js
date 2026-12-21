@@ -165,6 +165,16 @@ function check(name, problems) {
     ...[['man', 'men'], ['woman', 'women'], ['wife', 'wives'], ['foot', 'feet'], ['tooth', 'teeth']].filter(([a, b]) => PLURALS[a] !== b).map(([a, b]) => `${a} does not ask for ${b}`),
     ...Object.entries(PLURALS).flatMap(([a, b]) => [a, b].filter(w => !wordRe(w).test(`and the ${w} was`)).map(w => `${w} is dropped by its own filter`))]);
 
+  // a verse by its surah's name, as a teacher or a khuṭbah names it, spelled as the surah list forgives it (reviews 136, 137);
+  // the search's own functions, read from the page's code, on the real surah list
+  const qa = sv.indexOf('  /* a page of the 604-page mushaf'), qb = sv.indexOf('  function knownPicker');
+  const vq = qa < 0 || qb < 0 ? null : new Function(sv.slice(qa, qb) + '; return verseQuery;')();
+  const asked = { 'kahf 10': '18:10', 'al-kahf 10': '18:10', 'surat al-baqarah, verse 255': '2:255', 'yasin 58': '36:58', 'nas 3': '114:3', 'an-nasr 3': '110:3',
+    'rehman 13': '55:13', 'yaseen 1': '36:1', 'anbiya 30': '21:30', 'kauthar 1': '108:1', 'kafiroon 6': '109:6', 'baqarah versículo 255': '2:255', 'surata al-mulk 1': '67:1',
+    '36 58': '36:58', '2:255': '2:255', 'moses 5': '-', 'surah 18': '-', 'page 50': '-', 'juz 30': '-', 'mulk': '-', 'the 3': '-', 'there 3': '-', 'allah 5': '-' };
+  check('verse search by name: "kahf 10", "rehman 13", "yaseen 1", "baqarah versículo 255" open the verse; "surah 18", "page 50", "moses 5", "there 3" do not', !vq ? ['verseQuery not found in js/views/surahs.js'] :
+    Object.entries(asked).map(([q, want]) => { const r = vq(q, index), got = r ? r.n + ':' + r.v : '-'; return got !== want && `"${q}" gives ${got}, not ${want}`; }));
+
   // "What comes next?" after a verse that comes again (Al-Kāfirūn 3 and 5): the verses before it make the place one only,
   // so what follows its other copy is a wrong answer for a reason you can see (review 113: it was marked wrong with no clue)
   const ci = sv.indexOf('function placeCue(texts, v) {');

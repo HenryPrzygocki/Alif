@@ -386,14 +386,12 @@
     const n = Number(m[1]), v = Number(m[2]);
     return n >= 1 && n <= 114 && v >= 1 ? { n, v } : null;
   }
+  // the name, as the list finds it (spelling forgiven: "rehman 13", "yaseen 1"), then the verse; "versículo" as in Portuguese
   function namedVerse(q, index) {
-    const m = q.match(/^(?:s[uū]rat?h?\s+)?(.*?[a-z].*?)[\s:.,]+(?:(?:verse|ayah?|ayat|v)\.?\s*)?(\d{1,3})$/);
-    if (!m || /^(?:p|pg|page|p[aá]gina|pag|juz|jus|para|parte|ajza|verse|ayah?|ayat|s[uū]rat?h?)\.?$/.test(m[1])) return null;
-    const bare = x => norm(x).replace(/^(?:al|an|at|as|ad|ar|az|ash|adh|ath)(?=[a-z]{3})/, '');
-    const found = index.filter(s => matches(s, m[1]));
-    // one surah by that name; or, of several ("nas" is in An-Nas and An-Nasr), the one it names exactly
-    const one = found.length === 1 ? found[0] : found.find(s => [s.name, s.en, ...(ALIASES[s.n] || [])].some(t => bare(t) === bare(m[1])));
-    const v = Number(m[2]);
+    q = q.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const m = q.match(/^(?:(?:surah|surat|sura|soorah|surata?)\.?\s+)?(.*?[a-z].*?)[\s:.,]+(?:(?:verse|versiculo|ayah?|ayat|v)\.?\s*)?(\d{1,3})$/);
+    if (!m || /^(?:p|pg|page|pagina|pag|juz|jus|para|parte|ajza|verse|versiculo|ayah?|ayat|surah|surat|sura|soorah|surata?)\.?$/.test(m[1])) return null;
+    const one = surahNamed(index, m[1]), v = Number(m[2]);
     return one && v >= 1 ? { n: one.n, v } : null;
   }
   /* a juz asked for: "juz 30", "juz' 30", "para 30", "parte 30"; "juz amma" is 30 */
@@ -425,10 +423,14 @@
   }
   /* search that forgives spelling: "yasin" finds Ya-Sin, "ikhlas" finds Al-Ikhlas */
   const norm = x => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\u0600-\u06ff]/g, '');
-  const matches = (m, f) => { const q = norm(f); return !q || [m.name, m.en, m.pt, m.ar, ...(ALIASES[m.n] || [])].some(t => norm(t).includes(q)) || String(m.n) === f.trim(); };
+  const matches = (m, f) => { const q = norm(f); return !q || [m.name, m.en, m.pt, m.ar, ...(ALIASES[m.n] || [])].some(t => norm(t).includes(q)) || String(m.n) === f.trim()
+    || (q.length >= 4 && (SPELLED[m.n] || []).some(t => t.startsWith(q))); };
   // other names people use
+  /* other spellings, too short in consonants to be found like "rehman" (review 137); from their start and 4 letters only,
+     as "you", "use" and "see" are inside them */
+  const SPELLED = { 12: ['yousuf', 'yousef'], 21: ['anbiya'], 23: ['muminoon'], 36: ['yaseen'], 78: ['nabaa'] };
   const ALIASES = { 1: ['alhamd', 'fatiha'], 9: ['baraah'], 17: ['bani israil'], 36: ['yasin'], 40: ['mumin'], 67: ['tabarak'], 76: ['dahr', 'ad-dahr'], 78: ['amma'], 94: ['inshirah', 'alam nashrah'], 111: ['lahab', 'tabbat'], 112: ['tawhid', 'qul huwa'] };
-  /* the same name spelled another way: "ikhlass", "falak", "yaseen", "kauthar", "rehman". Compare the consonants:
+  /* the same name spelled another way: "ikhlass", "falak", "kauthar", "rehman" (two-consonant ones, "yaseen", by SPELLED). Compare the consonants:
      no article, th/dh/kh/gh/sh/q folded, vowels and doubled letters dropped */
   const ARTICLE = /^(al|an|ar|as|ash|at|ad|az|adh)(?=[a-z]{3})/;
   const fold = x => x.replace(/th/g, 's').replace(/dh/g, 'z').replace(/kh/g, 'k').replace(/gh/g, 'g').replace(/sh/g, 's').replace(/q/g, 'k').replace(/ph/g, 'f')
@@ -451,6 +453,22 @@
   const dist = (m, f) => Math.min(...[m.name, ...(ALIASES[m.n] || [])].flatMap(t => bares(t).flatMap(a => bares(f).map(b => lev(a, b)))));
   // two letters left of a long word ("Moses" → "ms") are too few to guess from: they matched Al-Masad
   const near = (m, f) => /[a-z]/.test(f) && skels(f).some(q => q.length >= 2 && (q.length >= 3 || norm(f).length <= 4) && [m.name, ...(ALIASES[m.n] || [])].some(t => skels(t).some(k => k.startsWith(q))));
+  /* the surahs a search names, best first: as typed, then a name one letter away ("saff": As-Saffat, then As-Saf);
+     or, with none as typed, the same name spelled another way */
+  function findSurahs(items, f) {
+    const exact = items.filter(x => matches(x, f)).sort((a, b) => rank(a, f) - rank(b, f));
+    const close = items.filter(x => near(x, f)).sort((a, b) => dist(a, f) - dist(b, f));
+    return exact.length ? [...exact, ...close.filter(x => !exact.includes(x) && dist(x, f) <= 1)] : close;
+  }
+  /* the one surah a name before a verse number means, or none if it could be several. The number makes it a surah's name,
+     so two consonants that are a whole name are enough here ("yaseen 1": Ya-Sin; "moses 5" stays nothing) */
+  function surahNamed(index, f) {
+    const exact = index.filter(x => matches(x, f));
+    if (exact.length) return exact.length === 1 ? exact[0] : exact.find(x => rank(x, f) === 0) || null;
+    const whole = x => skels(f).some(q => q.length === 2 && [x.name, ...(ALIASES[x.n] || [])].some(t => skels(t).includes(q)));
+    const close = index.filter(x => near(x, f) || whole(x)).sort((a, b) => dist(a, f) - dist(b, f));
+    return close.length === 1 || (close.length > 1 && dist(close[0], f) < dist(close[1], f)) ? close[0] : null;
+  }
   function knownPicker(index, onDone) {
     const list = [1, ...Array.from({ length: 37 }, (_, i) => 114 - i), 67, 36, 55, 56, 18, 32, 76, 62, 63, 2].map(n => index.find(m => m.n === n)).filter(Boolean);
     const others = index.filter(m => isKnown(m.n) && !list.includes(m));
@@ -603,12 +621,7 @@
         const said = filter.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
         const named = /^(?:surah|surat|sura|soorah|surata?)\b\.?\s*/.test(said);
         const f = named ? said.replace(/^(?:surah|surat|sura|soorah|surata?)\b\.?\s*/, '') : filter.trim().toLowerCase();
-        if (f) {
-          const exact = items.filter(x => matches(x, f)).sort((a, b) => rank(a, f) - rank(b, f));
-          const close = items.filter(x => near(x, f)).sort((a, b) => dist(a, f) - dist(b, f));
-          // found as typed: those first, then a name one letter away ("saff": As-Saffat, then As-Saf)
-          items = exact.length ? [...exact, ...close.filter(x => !exact.includes(x) && dist(x, f) <= 1)] : close;
-        }
+        if (f) items = findSurahs(items, f);
         const learned = items.filter(m => isKnown(m.n)).length;
         if (hideLearned) items = items.filter(m => !isKnown(m.n));
         hiddenNote.textContent = hideLearned && learned ? `${learned} memorized ${learned === 1 ? 'surah' : 'surahs'} hidden` : '';
