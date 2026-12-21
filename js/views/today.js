@@ -29,7 +29,7 @@
       iq ? null : h('a', { href: '#practice' }, h('b', null, 'Learn to read Arabic'), h('span', { class: 'small muted' }, 'Letters, then words, the Iqra way')),
       // Revise, a plain link (no count: reminders are yours to turn on): reciting, "Listen to all my surahs", "Keep my
       // surahs offline" and the verses that keep slipping live there, so it is here once a verse is memorized
-      Q.store.remindOn() || knowsAny() ? h('a', { href: '#review' }, h('b', null, 'Revise'), h('span', { class: 'small muted' }, Q.store.remindOn() ? 'Recite surahs you know' : 'Recite, listen to or keep the surahs you know')) : null,
+      Q.store.remindOn() || knowsAny() || Q.store.qShaky().length ? h('a', { href: '#review' }, h('b', null, 'Revise'), h('span', { class: 'small muted' }, Q.store.remindOn() ? 'Recite surahs you know' : 'Recite, listen to or keep the surahs you know')) : null,
       h('a', { href: '#progress' }, h('b', null, 'Your progress'), h('span', { class: 'small muted' }, 'Surahs, verses and streak')));
 
     // revision reminders on and surahs waiting: say so here, where the Learn badge points

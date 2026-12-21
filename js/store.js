@@ -34,6 +34,7 @@
       v: {},           // "surah:verse" -> { s: stage 1-6, due: YYYY-MM-DD, n: reviews, miss: lapses, last }
       prefs: { text: 'translit', meaning: false, trans: true, reciter: 'husary', verseReciter: 'husary', speed: 1, repeat: 1, gap: false, hearMeaning: false, loop: false, basmala: true, transLang: 'en', remind: false, arK: 1, trK: 1, tajweed: false, readRange: 'all',
         reps: 3, join: 'prev' },   // memorize: times to listen and repeat, join with the 2 verses before or all
+      marks: {},       // "surah:verse" -> { word index: Arabic }: words marked in a verse not begun yet (its slip once begun)
       done: {},        // surah -> { at } when you said "I've memorized this surah"
       last: null,      // { n, tab, verse }
     };
@@ -65,6 +66,8 @@
     out.quran.prefs = Object.assign(freshQuran().prefs, objOr(q.prefs));
     out.quran.v = objOr(out.quran.v);
     Object.keys(out.quran.v).forEach(k => { if (!isObj(out.quran.v[k])) delete out.quran.v[k]; else if ('slip' in out.quran.v[k] && !isObj(out.quran.v[k].slip)) delete out.quran.v[k].slip; });
+    out.quran.marks = objOr(out.quran.marks);
+    Object.keys(out.quran.marks).forEach(k => { if (!isObj(out.quran.marks[k]) || !Object.keys(out.quran.marks[k]).length) delete out.quran.marks[k]; });
     if (!Array.isArray(out.quran.list)) out.quran.list = [];
     if (q.prefs && q.prefs.mushafScale && q.prefs.arK == null) out.quran.prefs.arK = q.prefs.mushafScale;
     if (out.quran.prefs.text === 'both') out.quran.prefs.text = 'translit';
@@ -252,6 +255,21 @@
       store.save();
     },
     qVerse(key) { return S.quran.v[key] || null; },
+    /* a verse begun (a record made for it): words marked before move onto it, and clear the way a slip does */
+    _adopt(key, r) {
+      const m = S.quran.marks[key];
+      if (!m) return r;
+      r.slip = Object.assign({}, m, r.slip);
+      r.slipOk = 0; r.slipDay = Q.dayKey();
+      delete S.quran.marks[key];
+      return r;
+    },
+    /* a verse back to not begun: its marked words stay */
+    _drop(key) {
+      const r = S.quran.v[key];
+      if (r && r.slip && Object.keys(r.slip).length) S.quran.marks[key] = r.slip;
+      delete S.quran.v[key];
+    },
     /* Memorized means you learned it (line by line) or said so. Revision keeps it fresh;
        a slip in revision brings the verse back sooner but never takes "memorized" away. */
     qStatus(key) {
@@ -261,7 +279,7 @@
     },
     /* a verse finished in the Learn coach */
     qLearned(key) {
-      const r = S.quran.v[key] || (S.quran.v[key] = { s: 1, due: Q.dayKey(Q.addDays(new Date(), 1)), n: 0, miss: 0, last: Date.now() });
+      const r = S.quran.v[key] || (S.quran.v[key] = store._adopt(key, { s: 1, due: Q.dayKey(Q.addDays(new Date(), 1)), n: 0, miss: 0, last: Date.now() }));
       if (!r.mem) { r.mem = Date.now(); store._day().q = (store._day().q || 0) + 1; }
       S.quran.list = [Number(key.split(':')[0]), ...S.quran.list.filter(x => x !== Number(key.split(':')[0]))];
       store.save();
@@ -273,7 +291,7 @@
       for (let v = 1; v <= count; v++) { const r = S.quran.v[n + ':' + v]; before.v[v] = r ? JSON.parse(JSON.stringify(r)) : null; }
       for (let v = 1; v <= count; v++) {
         const key = n + ':' + v;
-        const r = S.quran.v[key] || (S.quran.v[key] = { s: 2, due: Q.dayKey(Q.addDays(new Date(), 3)), n: 0, miss: 0, last: Date.now() });
+        const r = S.quran.v[key] || (S.quran.v[key] = store._adopt(key, { s: 2, due: Q.dayKey(Q.addDays(new Date(), 3)), n: 0, miss: 0, last: Date.now() }));
         if (!r.mem) { r.mem = Date.now(); r.marked = true; }   // marked in one tap, not learned here
       }
       S.quran.done[n] = { at: Date.now() };
@@ -282,7 +300,7 @@
       return before;
     },
     qRestoreSurah(n, count, before) {
-      for (let v = 1; v <= count; v++) { if (before.v[v]) S.quran.v[n + ':' + v] = before.v[v]; else delete S.quran.v[n + ':' + v]; }
+      for (let v = 1; v <= count; v++) { if (before.v[v]) S.quran.v[n + ':' + v] = before.v[v]; else store._drop(n + ':' + v); }
       if (before.done) S.quran.done[n] = before.done; else delete S.quran.done[n];
       S.quran.list = before.list;
       store.save();
@@ -290,7 +308,7 @@
     /* take a surah off your memorized list: its verses go back to not started */
     qUnmemorizeSurah(n, count) {
       // verses you learned line by line stay; the ones only marked in one tap go back to not started
-      for (let v = 1; v <= count; v++) { const r = S.quran.v[n + ':' + v]; if (r && (r.marked || !Object.keys(r).length || r.n === 0 && !r.miss && r.s === 2)) delete S.quran.v[n + ':' + v]; }
+      for (let v = 1; v <= count; v++) { const r = S.quran.v[n + ':' + v]; if (r && (r.marked || !Object.keys(r).length || r.n === 0 && !r.miss && r.s === 2)) store._drop(n + ':' + v); }
       delete S.quran.done[n];
       store.save();
     },
@@ -325,7 +343,7 @@
        same day (a missed verse asked again in Revise, a second Test) right after hearing it, it may come back sooner,
        never later, and doesn't count toward a slipped word's "right twice" */
     qGrade(key, grade) {
-      const r = S.quran.v[key] || (S.quran.v[key] = { s: 0, due: Q.dayKey(), n: 0, miss: 0, last: 0 });
+      const r = S.quran.v[key] || (S.quran.v[key] = store._adopt(key, { s: 0, due: Q.dayKey(), n: 0, miss: 0, last: 0 }));
       const today = Q.dayKey(), sameDay = !!(r.n && r.last && Q.dayKey(new Date(r.last)) === today), was = { s: r.s, due: r.due };
       if (!sameDay) r.n++;
       r.last = Date.now();
@@ -346,23 +364,28 @@
     /* verses missed in Revise and not yet steady again (stage under 3): most missed first */
     qShaky() {
       const slips = r => (r.slip ? Object.keys(r.slip).length : 0);
-      return Object.entries(S.quran.v).filter(([, r]) => r && ((r.miss > 0 && (r.s || 0) < 3) || slips(r)))
+      const early = Object.entries(S.quran.marks).map(([k, slip]) => [k, { miss: 0, slip }]);   // marked in verses not begun
+      return Object.entries(S.quran.v).concat(early).filter(([, r]) => r && ((r.miss > 0 && (r.s || 0) < 3) || slips(r)))
         .sort(([a, x], [b, y]) => y.miss - x.miss || slips(y) - slips(x) || (([p1, q1], [p2, q2]) => p1 - p2 || q1 - q2)(a.split(':').map(Number), b.split(':').map(Number)))
         .map(([k, r]) => ({ key: k, miss: r.miss, words: r.slip ? Object.keys(r.slip).map(Number).sort((p, q) => p - q).map(i => r.slip[i]) : [] }));
     },
-    /* a word you slipped on in a verse you know ("surah:verse", word index, its Arabic): marked, or unmarked
-       if it was; it clears itself once the verse is graded Got it twice in a row, on later days. Returns whether it is marked now */
+    /* a word you slipped on, or your teacher corrected ("surah:verse", word index, its Arabic): marked, or unmarked
+       if it was; it clears itself once the verse is graded Got it twice in a row, on later days. A verse not begun keeps
+       its marks apart (S.quran.marks), so they leave its schedule alone. Returns whether it is marked now */
     qSlip(key, i, ar) {
       const r = S.quran.v[key];
-      if (!r) return false;
-      const sl = r.slip || (r.slip = {});
+      const sl = r ? r.slip || (r.slip = {}) : S.quran.marks[key] || (S.quran.marks[key] = {});
       const on = sl[i] == null;
       if (on) sl[i] = String(ar); else delete sl[i];
-      if (!Object.keys(sl).length) delete r.slip;
-      r.slipOk = 0; r.slipDay = Q.dayKey();
+      if (r) {
+        if (!Object.keys(sl).length) delete r.slip;
+        r.slipOk = 0; r.slipDay = Q.dayKey();
+      } else if (!Object.keys(sl).length) delete S.quran.marks[key];
       store.save();
       return on;
     },
+    /* the words marked in a verse: { word index: Arabic } or null */
+    qSlips(key) { const r = S.quran.v[key]; return (r ? r.slip : S.quran.marks[key]) || null; },
     qDue(onDay = Q.dayKey()) {
       return Object.entries(S.quran.v).filter(([, r]) => r.due <= onDay).map(([k]) => k)
         .sort((a, b) => { const [x1, y1] = a.split(':').map(Number), [x2, y2] = b.split(':').map(Number); return x1 - x2 || y1 - y2; });

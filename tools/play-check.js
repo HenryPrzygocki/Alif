@@ -444,6 +444,29 @@ async function playAlone(p, n, v, opts = {}) {
     const s2 = await p9.evaluate(() => Q.offline.size(78, 'afasy')), h2 = heads;
     report(!s1.estimated && Math.abs(s1.bytes - 4749758) < 50000 && s2.bytes === s1.bytes && h2 === 0, `An-Naba with ʿAfāsī, Keep offline's size: ${s1.estimated ? 'about ' : ''}${r2(s1.bytes / 1e6)} MB (${h1} sizes asked), then ${h2} asked the next time`, 'should be what is kept, 4.75 MB, and asked once');
     await ctx9.close();
+    // a word your teacher corrected, marked from Read (review 118): only "Say it from memory" could mark a word, and only
+    // in a verse learned; now the tapped word's card marks it, in a verse not begun too, without starting its schedule
+    const ctx10 = await phone(), p10 = await ctx10.newPage();
+    await p10.goto(base + '#today'); await p10.waitForFunction(() => window.Q && Q.store);
+    await p10.evaluate(() => { Q.store.qSetLast({ n: 114, tab: 'listen' }); Q.audio.word = () => Promise.resolve(); location.hash = '#surah-114'; });
+    await p10.waitForTimeout(1200);
+    const qul = () => p10.locator('.qverse[data-verse="1"] button.qw[data-i="0"]');
+    await qul().click(); await p10.waitForTimeout(200);
+    await p10.locator('.wfocus .mark-word').click(); await p10.waitForTimeout(200);
+    const onRead = await qul().evaluate(e => e.classList.contains('slip'));
+    const st = await p10.evaluate(() => [Q.store.qStatus('114:1'), Q.store.qShaky().map(s => s.key + ' ' + s.words.join(' ')).join(', ')]);
+    await p10.locator('.qtab', { hasText: 'Memorize' }).click(); await p10.waitForTimeout(800);
+    const onMem = await p10.locator('.qverse button.qw.slip').count();
+    // begun, then undone: the mark goes with the verse and comes back with it
+    const kept = await p10.evaluate(() => { const b = Q.store.qMemorizeSurah(114, 6), a = Object.values(Q.store.qSlips('114:1') || {}).join();
+      Q.store.qRestoreSurah(114, 6, b); return a + ' / ' + Q.store.qStatus('114:1') + ' ' + Object.values(Q.store.qSlips('114:1') || {}).join(); });
+    await p10.locator('.qtab', { hasText: 'Read' }).click(); await p10.waitForTimeout(600);
+    await qul().click(); await p10.waitForTimeout(200); await p10.locator('.wfocus .mark-word').click(); await p10.waitForTimeout(200);
+    const off = await p10.evaluate(() => [Q.store.qShaky().length, document.querySelectorAll('button.qw.slip').length].join());
+    report(onRead && st[0] === 'new' && st[1] === '114:1 قُلۡ' && onMem === 1 && kept === 'قُلۡ / new قُلۡ' && off === '0,0',
+      `قُلۡ in 114:1 marked from Read, An-Nās not begun: ${onRead ? 'underlined' : 'not underlined'}, verse ${st[0]}, slipping "${st[1]}", ${onMem} underlined in Memorize; begun then undone: ${kept}; pressed again: ${off} left`,
+      'should be underlined in Read and Memorize, listed as slipping, the verse still not begun, and gone on the second press');
+    await ctx10.close();
   }
 
   await browser.close(); app.close();

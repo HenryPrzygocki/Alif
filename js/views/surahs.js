@@ -125,7 +125,7 @@
     const mode = opt.mode || p.text;
     const verse = doc.verses[v - 1];
     const tr = Q.quran.translit(doc, v);
-    const rec = store().state.quran.v[doc.n + ':' + v], slips = opt.slips === false ? null : rec && rec.slip;   // words you slipped on: underlined
+    const slips = opt.slips === false ? null : store().qSlips(doc.n + ':' + v);   // words you slipped on, or marked: underlined
     const line = h('div', { class: 'qline mode-' + mode + (opt.size ? ' size-' + opt.size : ''), dir: 'rtl' });   // words always run right to left, as in the mushaf
     verse.words.forEach((ar, i) => {
       const state = opt.hide ? opt.hide(i) : 'show';
@@ -256,7 +256,20 @@
           h('button', { class: 'btn sm', type: 'button', onclick: () => say(1) }, '▶ Again'),
           h('button', { class: 'btn sm', type: 'button', onclick: () => say(3), title: 'Plays it 3 times with a pause after each so you can repeat' }, 'Repeat ×3'),
           h('button', { class: 'btn sm', type: 'button', onclick: () => say(5) }, '×5'),
+          markBtn(),
           h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': 'Close', onclick: () => { stopW(); el.hidden = true; } }, '✕')));
+    }
+    /* mark the word you got wrong, or your teacher corrected: underlined wherever the verse shows, and kept in
+       Revise's "Verses that keep slipping" until you say the verse right on two later days */
+    function markBtn() {
+      const key = doc.n + ':' + cur.v, on = () => !!(store().qSlips(key) || {})[cur.i];
+      return h('button', { class: 'btn sm mark-word' + (on() ? ' on' : ''), type: 'button', 'aria-pressed': String(on()),
+        title: 'A word you got wrong, or your teacher corrected', onclick: () => {
+          const now = store().qSlip(key, cur.i, doc.verses[cur.v - 1].words[cur.i]);
+          document.querySelectorAll(`.qverse[data-verse="${cur.v}"] button.qw[data-i="${cur.i}"]`).forEach(w => w.classList.toggle('slip', now));
+          if (now) Q.toast('Marked: underlined, and in Revise until you say the verse right on two later days.');
+          draw();
+        } }, on() ? '✓ Marked' : 'Mark');
     }
     return {
       el,
@@ -2140,7 +2153,7 @@
         h('div', { class: 'qverse-main' }, wordLine(doc, v, { size: 'lg', hide, onWord: (w, btn) => {
           if (!revealed) return;
           // a word you slipped on: marked (tap again to unmark), and heard
-          if (store().qStatus(key) !== 'new') btn.classList.toggle('slip', store().qSlip(key, w, verse.words[w]));
+          btn.classList.toggle('slip', store().qSlip(key, w, verse.words[w]));
           Q.audio.word(n, v, w, prefs().reciter).catch(audioProblem);
         } }),
           revealed && prefs().trans ? h('p', { class: 'qtrans' }, Q.quran.translation(verse)) : null,
@@ -2166,7 +2179,7 @@
             h('button', { class: 'btn grade again', type: 'button', onclick: () => grade('again') }, h('kbd', null, '1'), 'Missed it'),
             h('button', { class: 'btn grade hard', type: 'button', onclick: () => grade('hard') }, h('kbd', null, '2'), 'Shaky'),
             h('button', { class: 'btn grade good', type: 'button', onclick: () => grade('good') }, h('kbd', null, '3'), 'Got it'),
-            store().qStatus(key) !== 'new' ? h('p', { class: 'small muted slip-hint' }, `${Q.tapWord} a word you slipped on to mark it.`) : null)
+            h('p', { class: 'small muted slip-hint' }, `${Q.tapWord} a word you slipped on to mark it.`))
           : h('div', { class: 'row grade-row' }, firstHint,
             h('button', { class: 'btn primary lg', type: 'button', onclick: reveal }, 'Reveal and listen', h('kbd', null, 'Space'))));
     }

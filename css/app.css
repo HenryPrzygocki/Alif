@@ -713,7 +713,10 @@ hr.soft { border: 0; border-top: 1px dashed var(--line); margin: 6px 0; width: 1
 @media (max-width: 760px) {
   .wfocus { grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; padding: 8px 12px; }
   .wfocus > .row { grid-column: 1 / -1; flex-wrap: wrap; }
-  .wfocus > .row .btn.ghost { margin-left: auto; }
+  /* close in the corner, so Again, Repeat, ×5 and Mark keep one line */
+  .wfocus { position: relative; }
+  .wfocus > .row .btn.ghost { position: absolute; top: 2px; right: 2px; }
+  .wfocus > div:not(.row) { padding-right: 30px; }
   .wfocus .qw-ar { font-size: calc(36px * var(--ar-k, 1)); }
   .wfocus .tr { font-size: 19px; }
 }
@@ -763,6 +766,7 @@ hr.soft { border: 0; border-top: 1px dashed var(--line); margin: 6px 0; width: 1
 .grade-row { justify-content: flex-end; gap: 8px; }
 /* a word you slipped on in Revise or Test: marked under the Arabic until the verse is solid again */
 .qw.slip .qw-ar { border-bottom: 2px dotted var(--bad); }
+.btn.mark-word.on { border-color: var(--bad); color: var(--bad); }
 .slip-hint { flex-basis: 100%; text-align: right; margin: 0; }
 .slip-words { font-size: 1.25em; }
 .btn.grade kbd { margin-right: 2px; }
