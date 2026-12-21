@@ -238,22 +238,32 @@
     t.classList.toggle('has-action', !!action);
     t.classList.add('show');
     clearTimeout(Q.toast._t);
-    Q.toast._t = setTimeout(hide, action ? 7000 : 2200);
+    // long enough to read: about 14 letters a second, 2.2 s at least, 7 s with a button or for the longest
+    Q.toast._t = setTimeout(hide, action ? 7000 : Math.min(7000, Math.max(2200, (typeof msg === 'string' ? msg.length : 0) * 70)));
   };
 
   /* Send something to the teacher (WhatsApp, Mail… from the share sheet): the recording as an audio file with the
-     text when the phone can share files, else the text alone, else the text copied. name: the file name without its end */
+     text when the device can share files (Android); where it can't (Chrome or Firefox on Linux), the recording is
+     saved as a file and the text copied, to attach and paste yourself; with no recording, the text shared or copied.
+     name: the file name without its end */
   Q.sendToTeacher = async function (text, blob, name) {
+    const copy = async () => { try { await navigator.clipboard.writeText(text); return true; } catch (err) { return false; } };
     if (blob) {
       const type = blob.type || 'audio/webm';
       const ext = /mp4|aac|m4a/.test(type) ? 'm4a' : /ogg/.test(type) ? 'ogg' : /mpeg/.test(type) ? 'mp3' : 'webm';
-      const file = typeof File === 'function' ? new File([blob], `${name || 'recitation'}.${ext}`, { type }) : null;
+      const fname = `${name || 'recitation'}.${ext}`;
+      const file = typeof File === 'function' ? new File([blob], fname, { type }) : null;
       if (file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
         try { await navigator.share({ files: [file], text }); return; } catch (err) { if (err && err.name === 'AbortError') return; }
       }
+      const a = Q.h('a', { href: URL.createObjectURL(blob), download: fname });
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      Q.toast((await copy()) ? `Saved ${fname} and copied the message: send both to your teacher` : `Saved ${fname}: send it to your teacher`);
+      return;
     }
     try { if (navigator.share) { await navigator.share({ text }); return; } } catch (err) { if (err && err.name === 'AbortError') return; }
-    try { await navigator.clipboard.writeText(text); Q.toast('Copied: paste it to your teacher'); } catch (err) { Q.toast(text); }
+    if (await copy()) Q.toast('Copied: paste it to your teacher'); else Q.toast(text);
   };
   /* a surah's name for a file: "Al-Ikhlas" → "al-ikhlas" */
   Q.slug = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');

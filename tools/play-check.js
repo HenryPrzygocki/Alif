@@ -467,6 +467,21 @@ async function playAlone(p, n, v, opts = {}) {
       `قُلۡ in 114:1 marked from Read, An-Nās not begun: ${onRead ? 'underlined' : 'not underlined'}, verse ${st[0]}, slipping "${st[1]}", ${onMem} underlined in Memorize; begun then undone: ${kept}; pressed again: ${off} left`,
       'should be underlined in Read and Memorize, listed as slipping, the verse still not begun, and gone on the second press');
     await ctx10.close();
+    // Send to my teacher where files can't be shared (Chrome or Firefox on Linux): only the text was copied and the recording
+    // stayed behind (review 119); now it is saved as a file and the text copied. Where they can (Android), the share sheet as before
+    const ctx11 = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block', acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'] });
+    const p11 = await ctx11.newPage(), saved = [];
+    p11.on('download', d => saved.push(d.suggestedFilename()));
+    await p11.goto(base + '#today'); await p11.waitForFunction(() => window.Q && Q.sendToTeacher);
+    const send = () => p11.evaluate(() => Q.sendToTeacher('Al-Ikhlas 112:1, my recitation', new Blob(['x'], { type: 'audio/webm;codecs=opus' }), 'al-ikhlas-112-1'));
+    await send(); await p11.waitForTimeout(500);
+    const linux = [saved.join(), await p11.evaluate(() => navigator.clipboard.readText())].join(' + ');
+    await p11.evaluate(() => { window.shared = []; navigator.canShare = () => true; navigator.share = d => { shared.push((d.files || []).map(f => f.name).join() + ' + ' + d.text); return Promise.resolve(); }; });
+    saved.length = 0; await send(); await p11.waitForTimeout(500);
+    const sheet = await p11.evaluate(() => shared.join()), savedToo = saved.length;
+    report(linux === 'al-ikhlas-112-1.webm + Al-Ikhlas 112:1, my recitation' && sheet === 'al-ikhlas-112-1.webm + Al-Ikhlas 112:1, my recitation' && savedToo === 0,
+      `Send to my teacher, no file sharing (Linux): saved and copied "${linux}"; with a share sheet: shared "${sheet}", ${savedToo} saved`, 'should save the recording and copy the text, and share both where files can be shared');
+    await ctx11.close();
   }
 
   await browser.close(); app.close();
