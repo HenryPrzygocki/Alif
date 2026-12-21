@@ -605,6 +605,23 @@ async function playAlone(p, n, v, opts = {}) {
     report(/2 saved verses \(1 with a note\), 1 word marked/.test(nowLine) && /In the backup:[^.]*0 saved verses, 0 words marked/.test(boxR),
       `Restore with an empty backup on a device with saved verses: "${nowLine}"`, 'should name the saved verses, their notes and the marked words that Replace would take');
     await ctxR.close();
+    // a verse link (#surah-112-3-3, sent to you or your own Share) set the saved "Verses" choice to "from the link", so
+    // Al-Mulk on "Chosen 1–5" then opened on Whole surah and played 30 verses (review 136)
+    const ctxL = await phone(), pL = await ctxL.newPage();
+    await pL.goto(base + '#today'); await pL.waitForFunction(() => window.Q && Q.store);
+    await pL.evaluate(() => { Q.storage.set('alif.readPick', { 67: [1, 5] }); Q.store.setQPref('readRange', 'pick'); });
+    await pL.goto(base + '#surah-112-3-3'); await pL.reload(); await pL.waitForFunction(() => window.Q && Q.store); await pL.waitForTimeout(1500);
+    const versesL = async () => { await pL.locator('.qplayer button', { hasText: 'Options' }).click(); await pL.waitForTimeout(300);
+      const t = await pL.evaluate(() => [...document.querySelectorAll('.qplayer [aria-pressed="true"]')].map(e => e.innerText)[0] || ''); await pL.locator('.qplayer button', { hasText: 'Hide' }).click(); return t; };
+    const l112 = await versesL();
+    await pL.evaluate(() => { location.hash = '#surah-67'; }); await pL.waitForTimeout(2000);
+    const l67 = await versesL();
+    await pL.reload(); await pL.waitForFunction(() => window.Q && Q.store); await pL.waitForTimeout(1500);
+    const l67b = await versesL();
+    report(l112 === 'verse 3 · from the link' && l67 === 'Chosen' && l67b === 'Chosen', `after #surah-112-3-3: 112 plays "${l112}"; Al-Mulk then "${l67}", after a reload "${l67b}"`,
+      'should play the linked verse there and leave the verses chosen on Al-Mulk as they were');
+    await pL.evaluate(() => { Q.storage.set('alif.readPick', {}); Q.store.setQPref('readRange', 'all'); });
+    await ctxL.close();
     // Restore could only replace this device's progress with the backup's, so using Alif on two devices meant losing one
     // side (review 125); now "Combine both" keeps both, settings as here, Undo as before; combining a copy of itself adds nothing
     const ctxA = await phone(), pA = await ctxA.newPage();

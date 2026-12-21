@@ -967,6 +967,9 @@
 
 
   const linkRange = {};   // surah -> [from, to], opened from a link like #surah-67-1-5
+  // whether that surah plays its link's verses: for this visit and this surah only, never the saved "Verses" choice, so a
+  // link (yours to try, or one sent to you) leaves "Chosen 1–5" on the surah you memorize as it was (review 136)
+  const linkOn = {};
   function listenTab(doc, body, setRun) {
     const n = doc.n, count = doc.verses.length;
     const p = prefs();
@@ -1006,7 +1009,7 @@
     if (at && at.link) {
       // from a link: a verse past the end opens the surah's start and says so; a range becomes the verses played
       if (!(jumpTo >= 1 && jumpTo <= count)) { jumpTo = null; Q.toast(`${doc.name} has ${count} verses`); }
-      else if (at.to && at.to >= jumpTo) { linkRange[n] = [jumpTo, Math.min(count, at.to)]; store().setQPref('readRange', 'link'); }
+      else if (at.to && at.to >= jumpTo) { linkRange[n] = [jumpTo, Math.min(count, at.to)]; linkOn[n] = true; }
     }
     if (jumpTo) pos = Math.min(count, Math.max(1, jumpTo));
     else if (readState[n] && readState[n].pos > 1) { pos = readState[n].pos; jumpTo = pos; }
@@ -1189,7 +1192,7 @@
     /* "Verses: from … to …": the stretch you are working on, to play and loop (kept per surah, on this phone) */
     const picks = Q.storage.get('alif.readPick', {}) || {};
     const pickOf = () => { const p = picks[n]; return Array.isArray(p) && p[0] >= 1 && p[1] <= count && p[0] <= p[1] ? p : null; };
-    const range = () => (prefs().readRange === 'pick' && pickOf()) || (prefs().readRange === 'link' && linkRange[n]) || (prefs().readRange === 'learned' && learnedRange()) || [1, count];
+    const range = () => (linkOn[n] && linkRange[n]) || (prefs().readRange === 'pick' && pickOf()) || (prefs().readRange === 'learned' && learnedRange()) || [1, count];
     // Play (not a tapped verse) starts inside the range: your place, or the range's first verse
     const startPos = () => { const [a, b] = range(); return pos < a || pos > b ? a : pos; };
     const hearMeaning = () => (prefs().hearMeaning === 'en' || prefs().hearMeaning === 'pt' ? prefs().hearMeaning : null);
@@ -1404,8 +1407,8 @@
     /* which verses Play and "Start again" go through: the whole surah, a link's, what you have learned, or ones you choose */
     function drawVersesField() {
       const [a, b] = range(), r = prefs().readRange;
-      const on = r === 'pick' && pickOf() ? 'pick' : r === 'link' && linkRange[n] ? 'link' : r === 'learned' && learnedRange() ? 'learned' : 'all';
-      const choose = key => { store().setQPref('readRange', key); drawVersesField(); };
+      const on = linkOn[n] && linkRange[n] ? 'link' : r === 'pick' && pickOf() ? 'pick' : r === 'learned' && learnedRange() ? 'learned' : 'all';
+      const choose = key => { linkOn[n] = key === 'link'; if (key !== 'link') store().setQPref('readRange', key); drawVersesField(); };
       const btn = (key, label) => h('button', { type: 'button', 'aria-pressed': String(on === key), onclick: () => {
         if (key === 'pick' && !pickOf()) { picks[n] = [pos, Math.min(count, pos + 4)]; Q.storage.set('alif.readPick', picks); }   // from your verse, five verses
         choose(key);
@@ -1457,7 +1460,7 @@
       // through those verses as they do when it is chosen there, and Options shows what is playing
       const r = Q.autoPlayRange; Q.autoPlay = null; Q.autoPlayRange = null;
       const learned = r && learnedRange() && learnedRange().join() === r.join();
-      if (learned && prefs().readRange !== 'learned') { store().setQPref('readRange', 'learned'); drawVersesField(); }
+      if (learned && (prefs().readRange !== 'learned' || linkOn[n])) { linkOn[n] = false; store().setQPref('readRange', 'learned'); drawVersesField(); }
       setTimeout(() => { if (list.isConnected) whole() ? playWhole() : learned ? playFrom(r[0]) : r ? playFrom(r[0], r[1]) : playFrom(1); }, 400);
     }
 

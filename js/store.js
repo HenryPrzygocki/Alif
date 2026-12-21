@@ -82,6 +82,9 @@
     if (!Array.isArray(out.quran.list)) out.quran.list = [];
     if (q.prefs && q.prefs.mushafScale && q.prefs.arK == null) out.quran.prefs.arK = q.prefs.mushafScale;
     if (out.quran.prefs.text === 'both') out.quran.prefs.text = 'translit';
+    // a link once set the saved "Verses" choice to its own range (review 136); that choice lives for the visit now, so a
+    // save left on it goes back to the verses you chose, on surahs that have some (the others play whole, as before)
+    if (out.quran.prefs.readRange === 'link') out.quran.prefs.readRange = 'pick';
     delete out.quran.prefs.guideSeen;   // no longer used: the guide always starts folded
     // revision reminders are opt-in now: turn them off once for data saved before
     if (!out.quran.prefs.remindOptIn) { out.quran.prefs.remind = false; out.quran.prefs.remindOptIn = true; }
