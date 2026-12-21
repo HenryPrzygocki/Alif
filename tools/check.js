@@ -172,7 +172,9 @@ function check(name, problems) {
   const asked = { 'kahf 10': '18:10', 'al-kahf 10': '18:10', 'surat al-baqarah, verse 255': '2:255', 'yasin 58': '36:58', 'nas 3': '114:3', 'an-nasr 3': '110:3',
     'rehman 13': '55:13', 'yaseen 1': '36:1', 'anbiya 30': '21:30', 'kauthar 1': '108:1', 'kafiroon 6': '109:6', 'baqarah versículo 255': '2:255', 'surata al-mulk 1': '67:1', 'amma 1': '78:1', 'mumin 3': '40:3',
     '36 58': '36:58', '2:255': '2:255', '18:1-10': '18:1-10', '18:1–10': '18:1-10', 'kahf 1-10': '18:1-10', 'al-kahf 1–10': '18:1-10', 'surah 18 1-10': '18:1-10',
-    'mulk 1 - 5': '67:1-5', '67:1-5': '67:1-5', 'al-kahf 10': '18:10', 'surah 18 10': '18:10', '18:10-1': '-', '18:10-10': '18:10', 'moses 5': '-', 'surah 18': '-', 'page 50': '-', 'juz 30': '-', 'mulk': '-', 'the 3': '-', 'there 3': '-', 'allah 5': '-' };
+    'mulk 1 - 5': '67:1-5', '67:1-5': '67:1-5', 'al-kahf 10': '18:10', 'surah 18 10': '18:10', '18:10-1': '-', '18:10-10': '18:10',
+    'al-kahf, verses 1-10': '18:1-10', 'kahf 1 to 10': '18:1-10', 'kahf 1 a 10': '18:1-10', 'kahf 1 até 10': '18:1-10', 'sura 2, 255': '2:255', '3:190-3:200': '3:190-200',
+    'al-imran 190 to 200': '3:190-200', 'surah 18 verse 10': '18:10', '18, verses 1-10': '18:1-10', 'kahf versiculos 1-10': '18:1-10', 'kahf ayat 1-10': '18:1-10', '3:190-4:5': '-', 'nas a 3': '-', 'moses 5': '-', 'surah 18': '-', 'page 50': '-', 'juz 30': '-', 'mulk': '-', 'the 3': '-', 'there 3': '-', 'allah 5': '-' };
   check('verse search by name: "kahf 10", "rehman 13", "yaseen 1", "baqarah versículo 255" open the verse, "kahf 1-10" verses 1–10 (not 18:110); "surah 18", "page 50", "moses 5", "there 3" do not', !vq ? ['verseQuery not found in js/views/surahs.js'] :
     Object.entries(asked).map(([q, want]) => { const r = vq(q, index), got = r ? r.n + ':' + r.v + (r.to ? '-' + r.to : '') : '-'; return got !== want && `"${q}" gives ${got}, not ${want}`; }));
 

@@ -381,11 +381,14 @@
   /* and a range, as a teacher gives it: "18:1-10", "kahf 1–10", "surah 18 1-10" (review 140: the hyphen was dropped with
      the name's, and "kahf 1-10" opened 18:110) */
   function verseQuery(f, index) {
-    const raw = String(f).trim().toLowerCase().replace(/[–—]/g, '-');
+    // a range said in words ("1 to 10", Portuguese "1 a 10", "1 até 10") or in full ("3:190-3:200") is the same range
+    const raw = String(f).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[–—]/g, '-')
+      .replace(/(\d)\s+(?:to|a|ate|through)\s+(?=\d)/, '$1-').replace(/^(.*?)(\d{1,3})\s*:\s*(\d{1,3})\s*-\s*\2\s*:\s*(\d{1,3})$/, '$1$2:$3-$4');
     for (const [re, n, v, name] of NAMED_VERSES) if (re.test(raw.replace(/[-'’ʾ]/g, ''))) return { n, v, name };
     const r = raw.match(/^(.*\d)\s*-\s*(\d{1,3})$/), to = r ? Number(r[2]) : null;
-    const q = (r ? r[1] : raw).replace(/[-'’ʾ]/g, '').replace(/^(?:surah|surat|sura|soorah|surata?)\.?\s+(?=\d)/, '');
-    const m = q.match(/^(\d{1,3})\s*[:.\s]\s*(\d{1,3})$/);
+    const q = (r ? r[1] : raw).replace(/[-'’ʾ]/g, '').replace(/^(?:surah|surat|sura|soorah|surata?)\.?\s+(?=\d)/, '')
+      .replace(/^(\d{1,3})\s*,?\s*(?:verses?|versiculos?|ayahs?|ayat|v)\.?\s*(?=\d)/, '$1 ');   // "18 verse 10", "18, verses 1-10"
+    const m = q.match(/^(\d{1,3})\s*[:.,\s]\s*(\d{1,3})$/);
     const at = m ? (Number(m[1]) >= 1 && Number(m[1]) <= 114 && Number(m[2]) >= 1 ? { n: Number(m[1]), v: Number(m[2]) } : null) : index ? namedVerse(q, index) : null;
     if (!at || !to) return at;
     return to > at.v ? Object.assign(at, { to }) : to === at.v ? at : null;
@@ -393,8 +396,8 @@
   // the name, as the list finds it (spelling forgiven: "rehman 13", "yaseen 1"), then the verse; "versículo" as in Portuguese
   function namedVerse(q, index) {
     q = q.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    const m = q.match(/^(?:(?:surah|surat|sura|soorah|surata?)\.?\s+)?(.*?[a-z].*?)[\s:.,]+(?:(?:verse|versiculo|ayah?|ayat|v)\.?\s*)?(\d{1,3})$/);
-    if (!m || /^(?:p|pg|page|pagina|pag|juz|jus|para|parte|ajza|verse|versiculo|ayah?|ayat|surah|surat|sura|soorah|surata?)\.?$/.test(m[1])) return null;
+    const m = q.match(/^(?:(?:surah|surat|sura|soorah|surata?)\.?\s+)?(.*?[a-z].*?)[\s:.,]+(?:(?:verses?|versiculos?|ayahs?|ayat|v)\.?\s*)?(\d{1,3})$/);
+    if (!m || /^(?:p|pg|page|pagina|pag|juz|jus|para|parte|ajza|verses?|versiculos?|ayahs?|ayat|surah|surat|sura|soorah|surata?)\.?$/.test(m[1])) return null;
     const one = surahNamed(index, m[1]), v = Number(m[2]);
     return one && v >= 1 ? { n: one.n, v } : null;
   }
