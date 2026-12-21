@@ -577,6 +577,16 @@ async function playAlone(p, n, v, opts = {}) {
     await ctxT.close();
     report(/did not answer/i.test(failedT) && /Try again/.test(failedT) && /PATIENCE.* · \d+/i.test(afterT), `"patience" with its first search cut: "${failedT.replace(/\s+/g, ' ')}"; then Try again: ${afterT}`,
       'should offer Try again, and list the verses when it answers');
+    // a verse looked up after a range ("mulk 1-5", then "mulk 20") showed "Verse 20 of 30", but Play went back to the
+    // range's first verse and played 1–5 (review 141): it starts at the verse looked up, as a tapped verse does
+    const ctxLU = await phone(), pLU = await ctxLU.newPage();
+    const openLU = async q => { await pLU.goto(base + '#surahs'); await pLU.waitForSelector('#surah-search'); await pLU.fill('#surah-search', q); await pLU.waitForTimeout(700); await pLU.click('.srow.page-row'); await pLU.waitForTimeout(2500); };
+    await openLU('mulk 1-5'); await openLU('mulk 20');
+    const beforeLU = (await pLU.evaluate(() => document.body.innerText.match(/Verse \d+ of 30/) || ['none']))[0];
+    await pLU.locator('button', { hasText: /Play/ }).first().click(); await pLU.waitForTimeout(5000);
+    const playsLU = (await pLU.evaluate(() => document.body.innerText.match(/Verse \d+ of 30|Bismillah/) || ['none']))[0];
+    await pLU.evaluate(() => { if (Q.audio.stop) Q.audio.stop(); }).catch(() => {}); await ctxLU.close();
+    report(beforeLU === 'Verse 20 of 30' && /^Verse (20|21) of 30$/.test(playsLU), `after "mulk 1-5", "mulk 20" opened: ${beforeLU}; Play: ${playsLU}`, 'should play from verse 20, not the range opened before');
     // Back from a verse the search found came back to an empty box, and each return asked the network again (review 140)
     const ctxK = await phone(), pK = await ctxK.newPage(); let callsK = 0; await ctxK.route('**/api.alquran.cloud/**', r => { callsK++; r.continue(); });
     await pK.goto(base + '#surahs'); await pK.waitForSelector('#surah-search'); await pK.fill('#surah-search', 'patience');

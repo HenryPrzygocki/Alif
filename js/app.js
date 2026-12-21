@@ -24,7 +24,7 @@
   const SUB_ROUTES = [
     // #surah-2-255 (one verse) and #surah-67-1-5 (a range) open Read there: links a teacher can send
     { re: /^surah-(\d+)(?:-(\d+)(?:-(\d+))?)?$/, parent: 'surahs', view: m => root => {
-      if (m[2] && m[1] >= 1 && m[1] <= 114) Q.openAt(Number(m[1]), Number(m[2]), { to: m[3] ? Number(m[3]) : null, link: true });
+      if (m[2] && m[1] >= 1 && m[1] <= 114) Q.openAt(Number(m[1]), Number(m[2]), { to: m[3] ? Number(m[3]) : null, link: true, asked: true });
       return Q.views.surah(root, Number(m[1]));
     }, title: () => 'Surah' },
   ];
@@ -114,7 +114,8 @@
      there, the verse not left in the address, so a reload does not jump back to it. Then Q.go('surah-' + n), or a link
      to '#surah-' + n */
   Q.openAt = (n, v, extra) => { Q.store.qSetLast({ n, tab: 'listen' }); Q.readAt = v ? Object.assign({ n, v }, extra) : null; };
-  Q.goAt = (n, v, extra) => { Q.openAt(n, v, extra); Q.go('surah-' + n); };
+  // asked: a verse looked up (found, saved, a link), which Play starts at; Continue reading is a place, not asked for
+  Q.goAt = (n, v, extra) => { Q.openAt(n, v, Object.assign({ asked: true }, extra)); Q.go('surah-' + n); };
 
   function railFoot() {
     const r = Q.ramadan();

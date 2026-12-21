@@ -1090,6 +1090,9 @@
       if (!(jumpTo >= 1 && jumpTo <= count)) { jumpTo = null; Q.toast(`${doc.name} has ${count} verses`); }
       else if (at.to && at.to >= jumpTo) { linkRange[n] = [jumpTo, Math.min(count, at.to)]; linkOn[n] = true; linkVia[n] = at.via || 'the link'; }
     }
+    // a verse looked up ("mulk 20", a saved verse, a link) is the one Play starts at, even outside the verses you play
+    // (a range opened earlier, "Chosen 1–5"): it plays on from there, as a tapped verse does (review 141)
+    const askedAt = at && at.asked && jumpTo ? Math.min(count, Math.max(1, jumpTo)) : null;
     if (jumpTo) pos = Math.min(count, Math.max(1, jumpTo));
     else if (readState[n] && readState[n].pos > 1) { pos = readState[n].pos; jumpTo = pos; }
     else {
@@ -1281,7 +1284,7 @@
     const pickOf = () => { const p = picks[n]; return Array.isArray(p) && p[0] >= 1 && p[1] <= count && p[0] <= p[1] ? p : null; };
     const range = () => (linkOn[n] && linkRange[n]) || (prefs().readRange === 'pick' && pickOf()) || (prefs().readRange === 'learned' && learnedRange()) || [1, count];
     // Play (not a tapped verse) starts inside the range: your place, or the range's first verse
-    const startPos = () => { const [a, b] = range(); return pos < a || pos > b ? a : pos; };
+    const startPos = () => { const [a, b] = range(); return (pos < a || pos > b) && pos !== askedAt ? a : pos; };
     const hearMeaning = () => (prefs().hearMeaning === 'en' || prefs().hearMeaning === 'pt' ? prefs().hearMeaning : null);
     /* once: "Just this verse", played once whatever "When it ends" says (on the surah's last verse, or the range's, it
        would otherwise start the surah again or go on to the next one) */
