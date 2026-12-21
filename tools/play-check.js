@@ -495,6 +495,17 @@ async function playAlone(p, n, v, opts = {}) {
       `An-Naba's size with one in four sizes not answering: ${f1.estimated ? 'about ' : ''}${r2(f1.bytes / 1e6)} MB, ${kept1 ? 'remembered' : 'not remembered'}; answered: ${r2(f2.bytes / 1e6)} MB, ${kept2 ? 'remembered' : 'not remembered'}`,
       'should be about 4.75 MB and asked again, then exact and remembered');
     await ctx12.close();
+    // a save holding a verse's record and its marks apart (an open tab on the release before Mark learned a verse marked in
+    // another, or such a backup): the mark was listed in Revise but not underlined, and nothing cleared it (review 119)
+    const ctx13 = await phone(), p13 = await ctx13.newPage();
+    await p13.goto(base + '#today'); await p13.waitForFunction(() => window.Q && Q.store);
+    await p13.evaluate(() => { Q.store.save(true); const s = JSON.parse(localStorage.getItem('huruf.v1')); s.quran.v['112:2'] = { s: 1, due: '2099-01-01', n: 0, miss: 0, last: 1, mem: 1 };
+      s.quran.marks = { '112:2': { 1: 'ٱلصَّمَدُ' } }; localStorage.setItem('huruf.v1', JSON.stringify(s)); });
+    await p13.reload(); await p13.waitForFunction(() => window.Q && Q.store);
+    const ghost = await p13.evaluate(() => { const a = [Object.keys(Q.store.state.quran.marks).length, Object.values(Q.store.qSlips('112:2') || {}).join(), Q.store.qShaky().length];
+      Q.store.qSlip('112:2', 1, 'ٱلصَّمَدُ'); return a.concat(Q.store.qShaky().length).join(' · '); });
+    report(ghost === '0 · ٱلصَّمَدُ · 1 · 0', `a save with 112:2 begun and its mark kept apart: marks apart, on the verse, listed, listed after Mark off: ${ghost}`, 'should be 0 · ٱلصَّمَدُ · 1 · 0 (on the verse, cleared by one press)');
+    await ctx13.close();
   }
 
   await browser.close(); app.close();

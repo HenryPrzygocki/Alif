@@ -68,6 +68,8 @@
     Object.keys(out.quran.v).forEach(k => { if (!isObj(out.quran.v[k])) delete out.quran.v[k]; else if ('slip' in out.quran.v[k] && !isObj(out.quran.v[k].slip)) delete out.quran.v[k].slip; });
     out.quran.marks = objOr(out.quran.marks);
     Object.keys(out.quran.marks).forEach(k => { if (!isObj(out.quran.marks[k]) || !Object.keys(out.quran.marks[k]).length) delete out.quran.marks[k]; });
+    // a verse with a record keeps its marks on it (a tab still on an older version may have begun a verse marked here)
+    Object.keys(out.quran.marks).forEach(k => { const r = out.quran.v[k]; if (!r) return; r.slip = Object.assign({}, out.quran.marks[k], isObj(r.slip) ? r.slip : null); r.slipOk = 0; r.slipDay = r.slipDay || Q.dayKey(); delete out.quran.marks[k]; });
     if (!Array.isArray(out.quran.list)) out.quran.list = [];
     if (q.prefs && q.prefs.mushafScale && q.prefs.arK == null) out.quran.prefs.arK = q.prefs.mushafScale;
     if (out.quran.prefs.text === 'both') out.quran.prefs.text = 'translit';

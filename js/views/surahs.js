@@ -267,7 +267,8 @@
         title: 'A word you got wrong, or your teacher corrected', onclick: () => {
           const now = store().qSlip(key, cur.i, doc.verses[cur.v - 1].words[cur.i]);
           document.querySelectorAll(`.qverse[data-verse="${cur.v}"] button.qw[data-i="${cur.i}"]`).forEach(w => w.classList.toggle('slip', now));
-          if (now) Q.toast('Marked: underlined, and in Revise until you say the verse right on two later days.');
+          if (now) Q.toast(store().qStatus(key) === 'new' ? 'Marked: underlined, and in Revise until the verse is learned and said right on two later days.'
+            : 'Marked: underlined, and in Revise until you say the verse right on two later days.');
           draw();
         } }, on() ? '✓ Marked' : 'Mark');
     }
