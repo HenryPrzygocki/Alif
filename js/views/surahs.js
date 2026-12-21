@@ -1113,6 +1113,7 @@
     /* reciters with whole-surah recordings only: play the surah from start to end, with pause and resume */
     const whole = () => Q.RECITER[prefs().reciter] && Q.RECITER[prefs().reciter].chapter ? Q.RECITER[prefs().reciter] : null;
     let resumeAt = (readState[n] && readState[n].resumeAt) || 0;
+    let runEnd = null;   // the verse this Play stops after
     const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
     const playBtn = h('button', { class: 'btn primary', type: 'button', onclick: () => run ? stopRun() : whole() ? playWhole() : playFrom(startPos(), undefined, false, true) });
     // phones: the open options cover half the screen, so fold them away once it plays
@@ -1274,7 +1275,8 @@
       if (el) { el.classList.add('current'); if (scroll) showVerse(el, true); }
       if (run) lockScreen();
       if (run && v > 0) store().qSetRead(n, v, pageOf(doc, v));   // the verse being recited is where you are, screen on or off
-      status.textContent = (v ? `Verse ${v} of ${count}` : 'Bismillah') + roundNote();
+      // and where it stops, when that is before the surah's end (review 144: the phone showed only "Verse 2 of 30" for 1–5)
+      status.textContent = (v ? `Verse ${v} of ${count}` : 'Bismillah') + (run && runEnd && runEnd < count && v < runEnd ? ` · to ${runEnd}` : '') + roundNote();
     }
     function yourTurn(v, ms) {
       if (turnEl) turnEl.remove();
@@ -1304,6 +1306,7 @@
       if (loops()) countFor([ra, rb, prefs().loop, times()].join());
       // "Build up": each time through grows by a verse from where it starts; paused, Play goes on with the step it was on
       const buildOn = !once && prefs().build === true, bkey = [ra, rb, end].join();
+      runEnd = once || buildOn ? null : end;   // Build up says its own step ("· 1–4"); one verse needs no end
       let resumeUpTo = 0;
       if (resume && buildOn && built && built.key === bkey && start >= built.first && start <= built.upTo) { start = built.first; resumeUpTo = built.upTo; }
       let pass = 0;   // passes in this Play: looping a few verses, the Bismillah only before the first
@@ -1422,7 +1425,8 @@
     function drawButton() {
       const b = !run && !whole() && goesOn();
       const label = run ? '❚❚ Pause' : whole() ? (resumeAt ? '▶ Resume' : '▶ Play surah') : b ? `▶ Go on: ${b.upTo > b.first ? b.first + '–' + b.upTo : b.first}` : playsWhat();
-      const short = run ? '❚❚ Pause' : resumeAt || b ? '▶ Resume' : '▶ Play';      // phones: the verse number is already beside it
+      // phones: the verse number is already beside it; the verses chosen are not (review 144), so "▶ 1–5"
+      const short = run ? '❚❚ Pause' : resumeAt || b ? '▶ Resume' : /^▶ Play \d+–\d+$/.test(label) ? label.replace('Play ', '') : '▶ Play';   // "▶ 190–200": as wide as "▶ Resume"
       playBtn.setAttribute('aria-label', label.replace(/^[▶❚ ]+/, ''));
       playBtn.replaceChildren(h('span', { class: 'lbl-long' }, label), h('span', { class: 'lbl-short', 'aria-hidden': 'true' }, short));
       lockScreen();

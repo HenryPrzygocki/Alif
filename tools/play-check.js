@@ -281,6 +281,7 @@ async function playAlone(p, n, v, opts = {}) {
     await p.evaluate(() => { location.hash = '#surahs'; }); await p.waitForTimeout(300);
     await p.evaluate(() => { location.hash = '#surah-113'; }); await p.waitForTimeout(1500);
     // "How many times: 3×" (here 2×): counted on the player, and it stops after the last time, back at verse 1
+    // (the verses 1–3 opened above stay chosen, so the player says where each time ends: "· to 3")
     await p.evaluate(() => { Q.audio.stop(); Q.store.setQPref('loopTimes', 2); });
     await p.evaluate(() => { location.hash = '#surahs'; }); await p.waitForTimeout(300);
     await p.evaluate(() => { location.hash = '#surah-113'; }); await p.waitForTimeout(1500);
@@ -294,8 +295,8 @@ async function playAlone(p, n, v, opts = {}) {
     await p.waitForTimeout(1500);
     const counted = await p.evaluate(() => { clearInterval(window.__iv); return { said: window.__said, playing: Q.audio.playing, at: (document.querySelector('.qverse.current') || {}).dataset }; });
     const times = t => counted.said.filter(x => x && x.includes(t)).length;
-    report(times('Verse 1 of 5 · time 1 of 2') === 1 && times('Verse 1 of 5 · time 2 of 2') === 1 && times('Done: 2 times') && !times('time 3') && !counted.playing && counted.at && counted.at.verse === '1',
-      `113 twice, paused once: ${times('Done: 2 times') ? `verse 1 heard as time 1 ${times('Verse 1 of 5 · time 1 of 2')}×, as time 2 ${times('Verse 1 of 5 · time 2 of 2')}×, then stopped` : 'did not stop'}${counted.playing ? ', still playing' : ''}`, 'should count on over the pause and stop after the second time, at verse 1');
+    report(times('Verse 1 of 5 · to 3 · time 1 of 2') === 1 && times('Verse 1 of 5 · to 3 · time 2 of 2') === 1 && times('Done: 2 times') && !times('time 3') && !counted.playing && counted.at && counted.at.verse === '1',
+      `113:1–3 twice, paused once: ${times('Done: 2 times') ? `verse 1 heard as time 1 ${times('Verse 1 of 5 · to 3 · time 1 of 2')}×, as time 2 ${times('Verse 1 of 5 · to 3 · time 2 of 2')}×, then stopped` : 'did not stop'}${counted.playing ? ', still playing' : ''}`, 'should count on over the pause and stop after the second time, at verse 1');
     await p.evaluate(() => Q.store.setQPref('loopTimes', 0));
     await p.evaluate(() => { Q.audio.stop(); Q.store.setQPref('speed', 1); });
     // 113:5 alone, as you play it: the verse's number, then "▶ Just this verse". It is cut from his surah recording,
@@ -583,14 +584,14 @@ async function playAlone(p, n, v, opts = {}) {
     const openLU = async q => { await pLU.goto(base + '#surahs'); await pLU.waitForSelector('#surah-search'); await pLU.fill('#surah-search', q); await pLU.waitForTimeout(700); await pLU.click('.srow.page-row'); await pLU.waitForTimeout(2500); };
     // and the button says what Play will play (review 143: "Play surah" for the verses chosen)
     const ariaLU = () => pLU.evaluate(() => { const x = document.querySelector('button.btn.primary > .lbl-long'); return x ? x.closest('button').getAttribute('aria-label') : 'none'; });
-    await openLU('112:1-2'); const label12 = await ariaLU();
+    await openLU('112:1-2'); const label12 = await ariaLU(), short12 = await pLU.evaluate(() => (document.querySelector('button.btn.primary > .lbl-short') || {}).innerText);
     await openLU('mulk 1-5'); await openLU('mulk 20'); const label20 = await ariaLU();
     const beforeLU = (await pLU.evaluate(() => document.body.innerText.match(/Verse \d+ of 30/) || ['none']))[0];
     await pLU.locator('button', { hasText: /Play/ }).first().click(); await pLU.waitForTimeout(5000);
     const playsLU = (await pLU.evaluate(() => document.body.innerText.match(/Verse \d+ of 30|Bismillah/) || ['none']))[0];
     await pLU.evaluate(() => { if (Q.audio.stop) Q.audio.stop(); }).catch(() => {}); await ctxLU.close();
-    report(beforeLU === 'Verse 20 of 30' && /^Verse (20|21) of 30$/.test(playsLU) && label12 === 'Play 1–2' && label20 === 'Play from verse 20',
-      `after "mulk 1-5", "mulk 20" opened: ${beforeLU}, its button "${label20}"; Play: ${playsLU}; "112:1-2" opened: its button "${label12}"`, 'should play from verse 20, not the range opened before, and each button say what it plays');
+    report(beforeLU === 'Verse 20 of 30' && /^Verse (20|21) of 30$/.test(playsLU) && label12 === 'Play 1–2' && short12 === '▶ 1–2' && label20 === 'Play from verse 20',
+      `after "mulk 1-5", "mulk 20" opened: ${beforeLU}, its button "${label20}"; Play: ${playsLU}; "112:1-2" opened: its button "${label12}", on the phone "${short12}"`, 'should play from verse 20, not the range opened before, and each button say what it plays');
     // Back from a verse the search found came back to an empty box, and each return asked the network again (review 140)
     const ctxK = await phone(), pK = await ctxK.newPage(); let callsK = 0; await ctxK.route('**/api.alquran.cloud/**', r => { callsK++; r.continue(); });
     await pK.goto(base + '#surahs'); await pK.waitForSelector('#surah-search'); await pK.fill('#surah-search', 'patience');
