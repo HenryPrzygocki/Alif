@@ -531,6 +531,10 @@ async function playAlone(p, n, v, opts = {}) {
     await speedRow.locator('button', { hasText: '0.5×' }).click(); await p15.reload(); await p15.waitForFunction(() => window.Q && Q.store);
     const keptSpeed = await p15.evaluate(() => Q.store.state.quran.prefs.speed);
     report(speeds === '0.5× 0.75× 1× 1.25× 1.5×' && wide <= 412 && keptSpeed === 0.5, `Speed offers ${speeds}, page ${wide} px wide on a 412 px phone; 0.5× chosen, after a reload ${keptSpeed}`, 'should offer 0.5× to 1.5×, fit the phone, and keep the choice');
+    // a verse, page or juz found sat in the surah rows' grid, its text in half the phone's width beside three empty columns (review 129)
+    await p15.evaluate(() => { location.hash = '#surahs'; }); await p15.waitForSelector('#surah-search'); await p15.fill('#surah-search', 'page 50'); await p15.waitForTimeout(700);
+    const across = await p15.evaluate(() => { const r = document.querySelector('.page-row'); return r ? Math.round(100 * r.querySelector('.srow-name').getBoundingClientRect().width / r.getBoundingClientRect().width) : 0; });
+    report(across >= 80, `"page 50" found: its text takes ${across}% of the row on a 412 px phone`, 'should run across the row (it was about half), as a verse found does');
     await ctx15.close();
     // Restore could only replace this device's progress with the backup's, so using Alif on two devices meant losing one
     // side (review 125); now "Combine both" keeps both, settings as here, Undo as before; combining a copy of itself adds nothing

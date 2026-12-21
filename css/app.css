@@ -593,6 +593,7 @@ hr.soft { border: 0; border-top: 1px dashed var(--line); margin: 6px 0; width: 1
 .sname { font-size: 26px; line-height: 1.5; color: var(--ink); }
 .srows { display: grid; }
 .srow { display: grid; grid-template-columns: 34px minmax(0, 1fr) 80px 96px 120px; gap: 12px; align-items: center; padding: 8px 6px; border-bottom: 1px solid var(--line-2); color: var(--ink); text-decoration: none; border-radius: 6px; }
+.srow.page-row { grid-template-columns: 34px minmax(0, 1fr); }   /* a verse, page or juz found: its text across the row (no Arabic name or counts) */
 .srow:hover { background: var(--line-2); }
 .srow-name { display: grid; min-width: 0; }
 .srow .sname { font-size: 24px; text-align: right; }
@@ -778,6 +779,7 @@ hr.soft { border: 0; border-top: 1px dashed var(--line); margin: 6px 0; width: 1
 @media (max-width: 980px) {
   .tcards { grid-template-columns: minmax(0, 1fr); }
   .srow { grid-template-columns: 30px minmax(0, 1fr) 90px; }
+  .srow.page-row { grid-template-columns: 30px minmax(0, 1fr); }
   .srow .num, .srow .sname { display: none; }
 }
 @media (max-width: 760px) {

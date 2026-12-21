@@ -8,7 +8,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 |---|---|
 | (a) asked for, got only in part | 2026-12-21 07:43 UTC |
 | (b) wrong results | 2026-12-21 06:59 UTC |
-| (c) using it the owner's way, on the owner's screens | 2026-12-21 05:48 UTC |
+| (c) using it the owner's way, on the owner's screens | 2026-12-21 07:46 UTC |
 | (d) when something fails | 2026-12-21 06:41 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-21 05:53 UTC |
 | (f) what can go | 2026-12-21 05:59 UTC |
@@ -38,6 +38,8 @@ Review 127, angle (b), 2026-12-21, tried what was added since review 120 (Combin
 
 Review 128, angle (a), 2026-12-21, checked each of your requests again (Pages: every run since the 2026-12-15 server error succeeded and the live version matches; Keep offline for 112 with ʿAfāsī played from the kept file with the network off, single verses whole and back to back; the 2 s breath at each speed; the lock-screen code; word highlighting off) and found nothing new: each is done or waits on you below.
 
+Review 129, angle (c), 2026-12-21, used the Quran page, the verse search ("wife"), Al-Ikhlāṣ's Read page and the player's options on a Pixel 7 and a 1366×768 laptop, and found one thing; it is done (below).
+
 Review 106, angle (b), 2026-12-20, found two wrong results in Revise's schedule; both are done (below). Review 105, angle (d), 2026-12-20, found every failure it tried handled (a surah never opened, Play with no connection, odd links, unreadable or full storage). Review 104, angle (g), 2026-12-20, found nothing new worth adding: what similar apps offer (Quran.com, Tarteel, Ayat, hifz apps) Alif has, or it waits under Needs the owner. Review 103's three are done (below).
 
 ## Needs the owner
@@ -52,6 +54,8 @@ Review 106, angle (b), 2026-12-20, found two wrong results in Revise's schedule;
 - **Remove the switched-off letter "Hear" / record-your-teacher code, or keep it for later?** It is off by design (js/voice.js: "SWITCHED OFF for now … no good recording of each letter yet") and nothing can turn it on, but about 7 KB and some 120 lines still ship with the Alphabet pages (letters.js recorder, practice.js "Hear" buttons, voice.js LETTER_AUDIO, the .rec-* styles). Removing it saves that space (git keeps the code); keeping it makes switching on easy once letter recordings exist. Your recitation recordings on surah pages are not affected either way. (Review 36 notes that js/voice.js loads on every page, and that "make sure that the dongle is optimized for space" may already be a yes; it is left for you to say.)
 
 ## Done
+
+- 2026-12-21 · **A verse found reads across the row** (review 129, angle (c)). A verse, page or juz the search found was laid out like a surah row, with three empty columns where a surah has its Arabic name and counts, so on a phone its text had 182 of 338 px and a long verse ran down a narrow column: the first 30 verses for "wife" were 8,194 px tall, about 11 screens. Now its text runs across the row: 284 px on the phone, 958 of 1,016 on the laptop, and the same 30 verses are 5,457 px, a third shorter. Checked on Pixel 7 and at 1366×768 with "wife", "page 50", "juz 30" and "2:255", no sideways scroll; play-check has the case.
 
 - 2026-12-21 · **"wife" finds "wives" too** (review 127, angle (b)). The English verse search asks a service that matches letters, so a plural not made by an ending was never reached: "wife" found 33 verses and missed the 37 that say "wives" (33:28), "woman" missed "women", "man" "men", "foot" "feet". Now such a word asks for both forms (man/men, woman/women, wife/wives, foot/feet, tooth/teeth, life/lives, leaf/leaves, wolf/wolves, thief/thieves, brother/brethren, half/halves) and lists the verses together, each once, in the Quran's order. Checked on Pixel 7 against the service: "wife" lists 69 verses in 29 surahs, 33:28 among them, in order; "men" 185 with "man"'s; "bee" still 1. check.js covers the table and that each form passes its own filter.
 

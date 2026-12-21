@@ -605,8 +605,7 @@
           } },
             h('span', { class: 'snum' }, '▤'),
             h('span', { class: 'srow-name' }, h('b', null, `${vm.name} ${vm.n}:${vq.v}`),
-              h('span', { class: 'small muted' }, ok ? (vq.name || 'Open at this verse') : `${vm.name} has ${vm.verses} verses`)),
-            h('span'), h('span'), h('span')));
+              h('span', { class: 'small muted' }, ok ? (vq.name || 'Open at this verse') : `${vm.name} has ${vm.verses} verses`))));
         }
         // "juz 30" (or para 30): where that juz begins
         const jq = juzQuery(filter);
@@ -617,8 +616,7 @@
             e.preventDefault(); store().qSetLast({ n: jm.n, tab: 'listen' }); Q.readAt = { n: jm.n, v }; Q.go('surah-' + jm.n);
           } },
             h('span', { class: 'snum' }, '▤'),
-            h('span', { class: 'srow-name' }, h('b', null, 'Juz ' + jq), h('span', { class: 'small muted' }, `begins at ${jm.name}${v > 1 ? ' ' + jm.n + ':' + v : ''}`)),
-            h('span'), h('span'), h('span')));
+            h('span', { class: 'srow-name' }, h('b', null, 'Juz ' + jq), h('span', { class: 'small muted' }, `begins at ${jm.name}${v > 1 ? ' ' + jm.n + ':' + v : ''}`))));
         }
         const pg = named ? 0 : pageQuery(filter);   // "surah 18" is the surah, not page 18
         const pm = pg && index.find(m => m.p && m.p[0] <= pg && pg <= m.p[1]);
@@ -631,8 +629,7 @@
             Q.go('surah-' + pm.n);
           } },
             h('span', { class: 'snum' }, '▤'),
-            h('span', { class: 'srow-name' }, h('b', null, 'Page ' + pg), h('span', { class: 'small muted' }, 'of the mushaf, in ' + pm.name)),
-            h('span'), h('span'), h('span'));
+            h('span', { class: 'srow-name' }, h('b', null, 'Page ' + pg), h('span', { class: 'small muted' }, 'of the mushaf, in ' + pm.name)));
           if (/^\d+$/.test(filter.trim())) rows.append(row); else rows.prepend(row);   // a bare number is a surah first
         }
         if (!items.length && !pm && !jm && !vm) rows.append(h('p', { class: 'empty' }, 'No surah matches “' + filter + '”.'));
@@ -714,8 +711,7 @@
             e.preventDefault(); store().qSetLast({ n, tab: 'listen' }); Q.readAt = { n, v }; Q.go('surah-' + n);
           } },
             h('span', { class: 'snum ayah', 'aria-hidden': 'true' }, Q.toArabicDigits(v)),   // the verse's number in its marker, as in the mushaf
-            h('span', { class: 'srow-name' }, h('b', null, `${name(n)} ${n}:${v}`), h('span', { class: 'small muted' }, text)),
-            h('span'), h('span'), h('span'));
+            h('span', { class: 'srow-name' }, h('b', null, `${name(n)} ${n}:${v}`), h('span', { class: 'small muted' }, text)));
           let shown = 0;
           const moreBtn = h('button', { class: 'btn ghost sm verse-more', type: 'button', onclick: () => { more(); } });
           const more = () => {
