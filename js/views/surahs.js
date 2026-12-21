@@ -683,13 +683,16 @@
           return d && d.data && Array.isArray(d.data.matches) ? d.data.matches.filter(x => word.test(String(x.text || ''))).map(x => ({ n: x.surah && x.surah.number, v: x.numberInSurah, text: String(x.text || '') })) : null;
         };
         const w = q.trim().toLowerCase(), pl = PLURALS[w] || Object.keys(PLURALS).find(k => PLURALS[k] === w);
-        const [m, more] = await Promise.all([ask(q), pl ? ask(pl) : null]);
-        if (m && more) {   // joined, each verse once, in the Quran's order
-          const seen = new Set(m.map(x => x.n + ':' + x.v));
-          more.forEach(x => { if (!seen.has(x.n + ':' + x.v)) m.push(x); });
+        const [one, other] = await Promise.all([ask(q), pl ? ask(pl) : null]);
+        const m = one && other ? [...one] : one || other;
+        if (one && other) {   // joined, each verse once, in the Quran's order
+          const seen = new Set(one.map(x => x.n + ':' + x.v));
+          other.forEach(x => { if (!seen.has(x.n + ':' + x.v)) m.push(x); });
           m.sort((a, b) => a.n - b.n || a.v - b.v);
         }
-        return { m, missing: m ? 0 : 114 };
+        // one of the two not answering (a weak signal): what came, and which form is missing, never a part shown as all
+        const lacking = pl && m && !(one && other) ? (one ? pl : q.trim().toLowerCase()) : null;
+        return { m, missing: m ? 0 : 114, lacking };
       }
       function verseSearch(rows, q, named) {
         clearTimeout(vsTimer); const my = ++vsAsked;
@@ -700,10 +703,10 @@
         const box = h('div', { class: 'verse-hits' }, h('p', { class: 'small muted' }, `Looking for verses that mention “${q}”…`));
         rows.append(box);
         vsTimer = setTimeout(async () => {
-          const { m, missing } = await (pt ? ptMatches(q) : enMatches(q)).catch(() => ({ m: null, missing: 114 }));   // never a box left saying "Looking…"
+          const { m, missing, lacking } = await (pt ? ptMatches(q) : enMatches(q)).catch(() => ({ m: null, missing: 114 }));   // never a box left saying "Looking…"
           if (my !== vsAsked || !box.isConnected) return;
           const offline = navigator.onLine === false;
-          if (!m || (!m.length && missing)) { box.replaceChildren(h('p', { class: 'small muted' }, offline ? 'Searching the verses needs a connection the first time.' : 'The verse search did not answer. Try again in a moment.')); return; }
+          if (!m || (!m.length && (missing || lacking))) { box.replaceChildren(h('p', { class: 'small muted' }, offline ? 'Searching the verses needs a connection the first time.' : 'The verse search did not answer. Try again in a moment.')); return; }
           if (!m.length && named) { box.remove(); return; }   // a surah's name: no need to say no verse says it
           if (!m.length) { box.replaceChildren(h('p', { class: 'small muted' }, `No verse mentions “${q}” in the ${lang} meaning.`)); return; }
           const name = n => (index.find(x => x.n === n) || {}).name || 'Surah ' + n;
@@ -722,7 +725,9 @@
             if (left > 0) moreBtn.textContent = `Show ${Math.min(30, left)} more · ${left} left`; else moreBtn.remove();
           };
           const surahs = new Set(m.map(x => x.n)).size;
-          box.replaceChildren(h('p', { class: 'eyebrow' }, `Verses that mention “${q}” · ${m.length}${surahs > 1 ? ' in ' + surahs + ' surahs' : ''}`), moreBtn,
+          box.replaceChildren(h('p', { class: 'eyebrow' }, `Verses that mention “${q}” · ${m.length}${surahs > 1 ? ' in ' + surahs + ' surahs' : ''}`),
+            lacking ? h('p', { class: 'small muted verse-lacking' }, `Not yet the verses that say “${lacking}”: the search did not answer for it. Try again in a moment.`) : null,
+            moreBtn,
             missing ? h('p', { class: 'small muted' }, `${missing} ${missing === 1 ? 'surah' : 'surahs'} could not be searched with no connection.`) : null);
           more();
         }, 600);

@@ -560,6 +560,17 @@ async function playAlone(p, n, v, opts = {}) {
       `Share: 112:3 from its number sends "${sharedS.replace(/\n+/g, ' / ').slice(0, 90)}…"; 112:1 from the Mushaf card with no share sheet copies "${copiedS.replace(/\n+/g, ' / ').slice(0, 40)}…"`,
       'should send the Arabic, the meaning, the surah and verse and a link to it; copy the same where the browser cannot share');
     await ctxS.close();
+    // "wife" asks for "wives" too; when one of the two did not answer, the other's verses showed as if they were all (review 133)
+    const plural = [];
+    for (const fail of ['wives', 'wife']) {
+      const ctxW = await phone(); await ctxW.route(`**/search/${fail}/**`, r => r.abort()); const pW = await ctxW.newPage();
+      await pW.goto(base + '#surahs'); await pW.waitForSelector('#surah-search'); await pW.fill('#surah-search', 'wife');
+      await pW.waitForSelector('.verse-hits .eyebrow, .verse-hits p:not(.eyebrow)', { timeout: 15000 }).catch(() => {}); await pW.waitForTimeout(2500);
+      plural.push(fail + ' not answering: ' + (await pW.locator('.verse-hits').innerText().catch(() => '')).split('\n').filter(l => /Verses that|did not answer/i.test(l)).join(' / '));
+      await ctxW.close();
+    }
+    report(/wives not answering: VERSES THAT MENTION “WIFE” · \d+.*Not yet the verses that say “wives”/i.test(plural[0]) && /wife not answering: VERSES THAT MENTION “WIFE” · \d+.*Not yet the verses that say “wife”/i.test(plural[1]),
+      plural.join('; '), 'should show what came and say which form did not');
     // no verse could be kept to come back to, with what the teacher said about it (review 132): ☆ Save on the verse number
     // and on the Mushaf card; the Quran page lists them with a note; kept over a reload, a backup, and Combine's removals
     const ctxV = await phone(), pV = await ctxV.newPage(), errsV = []; pV.on('pageerror', e => errsV.push(e.message));
