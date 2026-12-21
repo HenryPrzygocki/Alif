@@ -12,7 +12,7 @@ Open items first, most useful first. Each one is fixed, tested and saved on its 
 | (d) when something fails | 2026-12-21 09:08 UTC |
 | (e) are the texts, numbers and tests true | 2026-12-21 11:01 UTC |
 | (f) what can go | 2026-12-21 11:23 UTC |
-| (g) new things worth most | 2026-12-21 08:46 UTC |
+| (g) new things worth most | 2026-12-21 11:58 UTC |
 
 ## Open
 
@@ -57,6 +57,8 @@ Review 136, angle (c), 2026-12-21, used Save, Share, Saved verses, a shared link
 Review 137, angle (e), 2026-12-21, checked every Done entry since review 130 against the running app on a Pixel 7 (about 70 surah-name verse searches; the English search's counts against the service: hell 113, fire 185, hear 136, know 562, star 23; a verse link, Share, Saved verses and notes), README's feature table and its account of play-check, the items waiting on you, and both test tools (check.js passed; play-check 54 ok in 5 min 55 s), and found two things untrue; both are done (below).
 
 Review 138, angle (f), 2026-12-21, read everything added since review 131 (19 commits: the verse search and its word lists, a verse by surah name, Save, Share, notes, Restore's removal records, the per-file hashes, both test tools) and checked every CSS class, function and store member for use (none unused; every tool, data folder and timings file used), and found three things, and a wrong result in passing; all four are done (below).
+
+Review 139, angle (g), 2026-12-21, looked for what Quran.com, Tarteel, Ayat, Hifz Musaa'id, HeifzLoop and the daily sabaq / sabqi / manzil routine offer (words hidden while memorizing, joining verses, set repeats, the meaning spoken, revising earlier verses, look-alike verses, pace, offline, recording for the teacher, Save, Share, notes) and found each already here or waiting on you below; nothing new. It weighed a one-tap "say verses 1–N from memory" on Learn's card while revision reminders are off and left it out, unshown to fall short.
 
 Review 106, angle (b), 2026-12-20, found two wrong results in Revise's schedule; both are done (below). Review 105, angle (d), 2026-12-20, found every failure it tried handled (a surah never opened, Play with no connection, odd links, unreadable or full storage). Review 104, angle (g), 2026-12-20, found nothing new worth adding: what similar apps offer (Quran.com, Tarteel, Ayat, hifz apps) Alif has, or it waits under Needs the owner. Review 103's three are done (below).
 
