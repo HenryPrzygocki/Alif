@@ -677,6 +677,8 @@
       }
       /* a plural not made by an ending (the service matches letters, so "wife" never reaches "wives"): both are asked for */
       const PLURALS = { man: 'men', woman: 'women', wife: 'wives', foot: 'feet', tooth: 'teeth', life: 'lives', leaf: 'leaves', wolf: 'wolves', thief: 'thieves', brother: 'brethren', half: 'halves' };
+      /* and a past not made by an ending ("hear": 16 verses say only "heard", 72:1; "know": 24 only "knew"; review 134) */
+      const PASTS = { hear: 'heard', know: 'knew', see: 'saw', give: 'gave', come: 'came', forgive: 'forgave' };
       async function enMatches(q) {
         const ask = async q => {
           let d = null;
@@ -689,7 +691,7 @@
           const word = wordRe(q);
           return d && d.data && Array.isArray(d.data.matches) ? d.data.matches.filter(x => word.test(String(x.text || ''))).map(x => ({ n: x.surah && x.surah.number, v: x.numberInSurah, text: String(x.text || '') })) : null;
         };
-        const w = q.trim().toLowerCase(), pl = PLURALS[w] || Object.keys(PLURALS).find(k => PLURALS[k] === w);
+        const w = q.trim().toLowerCase(), formIn = map => map[w] || Object.keys(map).find(k => map[k] === w), pl = formIn(PLURALS) || formIn(PASTS);
         const [one, other] = await Promise.all([ask(q), pl ? ask(pl) : null]);
         const m = one && other ? [...one] : one || other;
         if (one && other) {   // joined, each verse once, in the Quran's order

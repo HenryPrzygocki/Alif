@@ -157,6 +157,10 @@ function check(name, problems) {
     ...Object.entries(misses).flatMap(([q, ws]) => ws.filter(w => wordRe(q).test(`and the ${w} was`)).map(w => `${q} finds "${w}"`))]);
   // a plural not made by an ending is asked for as well ("wife" lists 33:28, which says "wives"): the table, and each form kept by its own filter
   const plm = sv.match(/const PLURALS = (\{[^}]*\});/), PLURALS = plm ? new Function('return ' + plm[1])() : null;
+  const psm = sv.match(/const PASTS = (\{[^}]*\});/), PASTS = psm ? new Function('return ' + psm[1])() : null;
+  check('verse search: "hear" asks for "heard" too, and know/knew', !PASTS || !wordRe ? ['PASTS or wordRe not found in js/views/surahs.js'] : [
+    ...[['hear', 'heard'], ['know', 'knew'], ['see', 'saw']].filter(([a, b]) => PASTS[a] !== b).map(([a, b]) => `${a} does not ask for ${b}`),
+    ...Object.entries(PASTS).flatMap(([a, b]) => [a, b].filter(w => !wordRe(w).test(`and the ${w} was`)).map(w => `${w} is dropped by its own filter`))]);
   check('verse search: "wife" asks for "wives" too, and man/men, woman/women, foot/feet, tooth/teeth', !PLURALS || !wordRe ? ['PLURALS or wordRe not found in js/views/surahs.js'] : [
     ...[['man', 'men'], ['woman', 'women'], ['wife', 'wives'], ['foot', 'feet'], ['tooth', 'teeth']].filter(([a, b]) => PLURALS[a] !== b).map(([a, b]) => `${a} does not ask for ${b}`),
     ...Object.entries(PLURALS).flatMap(([a, b]) => [a, b].filter(w => !wordRe(w).test(`and the ${w} was`)).map(w => `${w} is dropped by its own filter`))]);
