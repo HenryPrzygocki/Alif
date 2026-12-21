@@ -323,7 +323,8 @@
         }, text)))),
       h('div', { class: 'field' }, h('span', { class: 'label', title: 'How the transliteration is spelled' }, 'Transliteration'), Q.schemeSwitch(() => onChange('scheme'))),
       opts.audio === false ? null : reciter,
-      opts.audio === false ? null : seg('Speed', 'speed', [[0.75, '0.75×'], [1, '1×']]),
+      // slower to copy how a hard verse is said, faster to listen through surahs you know (the breaths follow the speed)
+      opts.audio === false ? null : seg('Speed', 'speed', [[0.5, '0.5×'], [0.75, '0.75×'], [1, '1×'], [1.25, '1.25×'], [1.5, '1.5×']]),
       opts.audio === false || !opts.n ? null : offlineRow(opts.n),
       h('div', { class: 'stack', style: { gap: '4px' } },
         toggle('Word meanings', 'meaning')));

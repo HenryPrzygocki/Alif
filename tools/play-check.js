@@ -521,6 +521,17 @@ async function playAlone(p, n, v, opts = {}) {
     const mulk = (famText.match(/Al-Mulk[^%]*?(\d+)% of its words/) || [])[1], top = (famText.match(/(\d+)% of its words/) || [])[1];
     report(top != null && Number(top) < 100 && (mulk == null || Number(mulk) < 100), `"Words you know" with Al-Mulk half learned and Al-Ikhlāṣ known: first at ${top}%, Al-Mulk ${mulk == null ? 'not in the first rows' : mulk + '%'}`, 'should rank by surahs known in full: none at 100%');
     await ctx14.close();
+    // Speed offered 0.75× and 1× only; the hifẓ apps go from 0.5× (to copy a hard verse) to faster (review 125)
+    const ctx15 = await phone(), p15 = await ctx15.newPage();
+    await p15.goto(base + '#today'); await p15.waitForFunction(() => window.Q && Q.store);
+    await p15.evaluate(() => { Q.store.qSetLast({ n: 113, tab: 'listen' }); location.hash = '#surah-113'; }); await p15.waitForTimeout(1200);
+    await p15.locator('.qdisplay-details > summary').first().click(); await p15.waitForTimeout(300);
+    const speedRow = p15.locator('.field', { hasText: 'Speed' }).last();
+    const speeds = (await speedRow.locator('button').allInnerTexts()).join(' '), wide = await p15.evaluate(() => document.documentElement.scrollWidth);
+    await speedRow.locator('button', { hasText: '0.5×' }).click(); await p15.reload(); await p15.waitForFunction(() => window.Q && Q.store);
+    const keptSpeed = await p15.evaluate(() => Q.store.state.quran.prefs.speed);
+    report(speeds === '0.5× 0.75× 1× 1.25× 1.5×' && wide <= 412 && keptSpeed === 0.5, `Speed offers ${speeds}, page ${wide} px wide on a 412 px phone; 0.5× chosen, after a reload ${keptSpeed}`, 'should offer 0.5× to 1.5×, fit the phone, and keep the choice');
+    await ctx15.close();
   }
 
   await browser.close(); app.close();
