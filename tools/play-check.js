@@ -569,6 +569,24 @@ async function playAlone(p, n, v, opts = {}) {
       return [Object.values(s.qSlips('112:2') || {}).join() || '-', `113:1 stage ${r.s}, ${r.n} recited`, `${peek} day counted`].join(' · ');
     });
     report(same === 'ٱلصَّمَدُ · 113:1 stage 4, 3 recited · 1 day counted', `the same verses on both devices, combined: ${same}`, 'should keep the word marked on the other device, the revisions over a tick, and count only days that count');
+    // what was removed since the backup came back with Combine: nothing recorded a removal (review 127). A word to fix
+    // read right twice, a surah taken off, a mark taken away stay so, either way round; one added again later comes back
+    const gone = await pB.evaluate(() => {
+      const s = Q.store, st = () => [s.fixList().includes('بَتَ') ? 'fix' : '-', s.qDone(103) ? 'done' : '-', s.qStatus('103:1'),
+        Object.values(s.qSlips('114:1') || {}).join() || '-'].join(' ');
+      s.reset(); s.fixAdd([['بَتَ', 'bata']]); s.qMemorizeSurah(103, 3); s.qSlip('114:1', 0, 'قُلۡ'); s.save(true);
+      const old = s.exportJSON(), had = st();
+      s.fixAnswer('بَتَ', true); s.fixAnswer('بَتَ', true); s.qUnmemorizeSurah(103, 3); s.qSlip('114:1', 0, 'قُلۡ'); s.save(true);
+      const after = s.exportJSON();
+      s.combineJSON(old); const kept = st(); s.combineJSON(old); const twice = st();
+      s.importJSON(old); s.combineJSON(after); const other = st();
+      const re = JSON.parse(old); re.quran.markAt['114:1:0'] = Date.now() + 5000;
+      s.importJSON(after); s.combineJSON(JSON.stringify(re)); const again = st();
+      return [had, kept, twice, other, again].join(' / ');
+    });
+    report(gone === 'fix done memorized قُلۡ / - - new - / - - new - / - - new - / - - new قُلۡ',
+      `fix word, surah 103, its verse, a mark: then ${gone.split(' / ')[0]}; removed, then the old backup combined: ${gone.split(' / ')[1]}; twice: ${gone.split(' / ')[2]}; the other way round: ${gone.split(' / ')[3]}; marked again there later: ${gone.split(' / ')[4]}`,
+      'should keep each removal removed, either way round and twice, and bring back only what was added again after');
     await ctxB.close();
     // the phone taking the sound away (a call, a voice message, headphones pulled out: Chrome pauses the page's audio) went
     // unnoticed: mid-verse it stayed on Pause and the lock screen's Play did nothing; in the breath of "Start again" the next

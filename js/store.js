@@ -26,6 +26,8 @@
       draft: '',
       quran: freshQuran(),
       iqra: { log: [] },   // pages read in Iqra mode: { b, p, n, w, at }
+      gone: {},        // what was removed, and when ("v:112:1", "done:108", "fix:بَتَ", "mark:114:1:0"): so combining a
+                       // backup from another device does not bring it back, unless it was added there again since
     };
   }
   function freshQuran() {
@@ -35,6 +37,7 @@
       prefs: { text: 'translit', meaning: false, trans: true, reciter: 'husary', verseReciter: 'husary', speed: 1, repeat: 1, gap: false, hearMeaning: false, loop: false, basmala: true, transLang: 'en', remind: false, arK: 1, trK: 1, tajweed: false, readRange: 'all',
         reps: 3, join: 'prev' },   // memorize: times to listen and repeat, join with the 2 verses before or all
       marks: {},       // "surah:verse" -> { word index: Arabic }: words marked in a verse not begun yet (its slip once begun)
+      markAt: {},      // "surah:verse:word" -> when it was marked (for combining with another device)
       done: {},        // surah -> { at } when you said "I've memorized this surah"
       last: null,      // { n, tab, verse }
     };
@@ -67,6 +70,8 @@
     out.quran.v = objOr(out.quran.v);
     Object.keys(out.quran.v).forEach(k => { if (!isObj(out.quran.v[k])) delete out.quran.v[k]; else if ('slip' in out.quran.v[k] && !isObj(out.quran.v[k].slip)) delete out.quran.v[k].slip; });
     out.quran.marks = objOr(out.quran.marks);
+    ['gone'].forEach(k => { out[k] = objOr(out[k]); Object.keys(out[k]).forEach(x => { if (typeof out[k][x] !== 'number') delete out[k][x]; }); });
+    out.quran.markAt = objOr(out.quran.markAt); Object.keys(out.quran.markAt).forEach(x => { if (typeof out.quran.markAt[x] !== 'number') delete out.quran.markAt[x]; });
     Object.keys(out.quran.marks).forEach(k => { if (!isObj(out.quran.marks[k]) || !Object.keys(out.quran.marks[k]).length) delete out.quran.marks[k]; });
     // a verse with a record keeps its marks on it (a tab still on an older version may have begun a verse marked here)
     Object.keys(out.quran.marks).forEach(k => { const r = out.quran.v[k]; if (!r) return; r.slip = Object.assign({}, out.quran.marks[k], isObj(r.slip) ? r.slip : null); r.slipOk = 0; r.slipDay = r.slipDay || Q.dayKey(); delete out.quran.marks[k]; });
@@ -257,8 +262,12 @@
       store.save();
     },
     qVerse(key) { return S.quran.v[key] || null; },
+    /* something removed, or added again (see gone) */
+    _gone(k) { S.gone[k] = Date.now(); },
+    _back(k) { delete S.gone[k]; },
     /* a verse begun (a record made for it): words marked before move onto it, and clear the way a slip does */
     _adopt(key, r) {
+      store._back('v:' + key);
       const m = S.quran.marks[key];
       if (!m) return r;
       r.slip = Object.assign({}, m, r.slip);
@@ -270,6 +279,7 @@
     _drop(key) {
       const r = S.quran.v[key];
       if (r && r.slip && Object.keys(r.slip).length) S.quran.marks[key] = r.slip;
+      if (r) store._gone('v:' + key);
       delete S.quran.v[key];
     },
     /* Memorized means you learned it (line by line) or said so. Revision keeps it fresh;
@@ -296,14 +306,14 @@
         const r = S.quran.v[key] || (S.quran.v[key] = store._adopt(key, { s: 2, due: Q.dayKey(Q.addDays(new Date(), 3)), n: 0, miss: 0, last: Date.now() }));
         if (!r.mem) { r.mem = Date.now(); r.marked = true; }   // marked in one tap, not learned here
       }
-      S.quran.done[n] = { at: Date.now() };
+      S.quran.done[n] = { at: Date.now() }; store._back('done:' + n);
       S.quran.list = [n, ...S.quran.list.filter(x => x !== n)];
       store.save();
       return before;
     },
     qRestoreSurah(n, count, before) {
       for (let v = 1; v <= count; v++) { if (before.v[v]) S.quran.v[n + ':' + v] = before.v[v]; else store._drop(n + ':' + v); }
-      if (before.done) S.quran.done[n] = before.done; else delete S.quran.done[n];
+      if (before.done) { S.quran.done[n] = before.done; store._back('done:' + n); } else if (S.quran.done[n]) { delete S.quran.done[n]; store._gone('done:' + n); }
       S.quran.list = before.list;
       store.save();
     },
@@ -311,7 +321,7 @@
     qUnmemorizeSurah(n, count) {
       // verses you learned line by line stay; the ones only marked in one tap go back to not started
       for (let v = 1; v <= count; v++) { const r = S.quran.v[n + ':' + v]; if (r && (r.marked || !Object.keys(r).length || r.n === 0 && !r.miss && r.s === 2)) store._drop(n + ':' + v); }
-      delete S.quran.done[n];
+      if (S.quran.done[n]) { delete S.quran.done[n]; store._gone('done:' + n); }
       store.save();
     },
     qDone(n) { return S.quran.done[n] || null; },
@@ -356,7 +366,7 @@
       if (r.slip) {
         if (grade !== 'good') r.slipOk = 0;
         else if (!sameDay && r.slipDay !== today) r.slipOk = (r.slipOk || 0) + 1;   // not the sitting it was marked in
-        if (r.slipOk >= 2) { delete r.slip; delete r.slipOk; delete r.slipDay; }
+        if (r.slipOk >= 2) { Object.keys(r.slip).forEach(i => { store._gone(`mark:${key}:${i}`); delete S.quran.markAt[`${key}:${i}`]; }); delete r.slip; delete r.slipOk; delete r.slipDay; }
       }
       const d = store._day();
       d.q = (d.q || 0) + 1;
@@ -378,7 +388,8 @@
       const r = S.quran.v[key];
       const sl = r ? r.slip || (r.slip = {}) : S.quran.marks[key] || (S.quran.marks[key] = {});
       const on = sl[i] == null;
-      if (on) sl[i] = String(ar); else delete sl[i];
+      if (on) { sl[i] = String(ar); S.quran.markAt[`${key}:${i}`] = Date.now(); store._back(`mark:${key}:${i}`); }
+      else { delete sl[i]; delete S.quran.markAt[`${key}:${i}`]; store._gone(`mark:${key}:${i}`); }
       if (r) {
         if (!Object.keys(sl).length) delete r.slip;
         r.slipOk = 0; r.slipDay = Q.dayKey();
@@ -423,13 +434,13 @@
     fixList() { return Object.keys((S.iqra && S.iqra.fix) || {}); },
     fixAdd(items) {
       const fix = S.iqra.fix || (S.iqra.fix = {});
-      items.forEach(([ar, t]) => { if (ar && !/\s/.test(ar)) fix[ar] = { t, ok: 0 }; });   // single words: phrases are read on their page
+      items.forEach(([ar, t]) => { if (ar && !/\s/.test(ar)) { fix[ar] = { t, ok: 0, at: Date.now() }; store._back('fix:' + ar); } });   // single words: phrases are read on their page
       store.save();
     },
     fixAnswer(ar, right) {
       const fix = (S.iqra && S.iqra.fix) || {}, e = fix[ar];
       if (!e) return;
-      if (!right) e.ok = 0; else if (++e.ok >= 2) delete fix[ar];
+      if (!right) e.ok = 0; else if (++e.ok >= 2) { delete fix[ar]; store._gone('fix:' + ar); }
       store.save();
     },
     /* time with the recitation (listening, repeating aloud) */
@@ -526,10 +537,11 @@
     /* a backup from another device (or browser) put together with the progress here, nothing lost on either side:
        a verse keeps the record met last (with the words marked on either), finished surahs, marked words, letters, Iqra
        pages and words to fix are joined, a day keeps the larger of each count (the same day practised on both is not
-       counted twice), the readings and sessions are joined; settings, preferences and where you were stay as here */
+       counted twice), the readings and sessions are joined; settings, preferences and where you were stay as here.
+       What one side removed (see gone) stays removed, unless it was added again later on either */
     combineJSON(text) {
       store.peekJSON(text);   // throws a plain message for a wrong file
-      const o = merge(fresh(), JSON.parse(text)), c = JSON.parse(JSON.stringify(S));
+      const o = merge(fresh(), JSON.parse(text)), here = merge(fresh(), JSON.parse(JSON.stringify(S))), c = JSON.parse(JSON.stringify(here));   // both in full shape
       const later = (a, b, t) => ((b[t] || 0) > (a[t] || 0) ? b : a);
       // verses: the record met last (learned or recited: a verse only ticked as known was never met, so it never wins
       // over one recited, as qRecitedAt has it); its first day learned, and the words marked on either
@@ -568,6 +580,32 @@
       });
       Object.entries(o.iqra.fix).forEach(([ar, e]) => { const h = c.iqra.fix[ar]; c.iqra.fix[ar] = !h ? e : Object.assign({}, h, { ok: Math.min(h.ok || 0, e.ok || 0) }); });
       if (o.createdAt && o.createdAt < c.createdAt) c.createdAt = o.createdAt;
+      // what either side removed stays removed, unless it was added (again) after that on one of them: a removal
+      // leaves its time in gone; a verse, a surah, a word to fix or a marked word has the time it was added
+      const gone = Object.assign({}, c.gone);
+      Object.entries(o.gone).forEach(([k, t]) => { if (!(gone[k] >= t)) gone[k] = t; });
+      Object.entries(o.quran.markAt).forEach(([k, t]) => { if (!(c.quran.markAt[k] >= t)) c.quran.markAt[k] = t; });
+      const out = (k, ...ts) => gone[k] >= Math.max(0, ...ts.map(t => t || 0));   // removed at or after it was added (one device, one moment: removed after)
+      const vAt = r => r ? Math.max(r.last || 0, r.mem || 0) : 0;
+      Object.keys(c.quran.v).forEach(k => {
+        if (!out('v:' + k, vAt(here.quran.v[k]), vAt(o.quran.v[k]))) return;
+        const sl = c.quran.v[k].slip;
+        if (sl && Object.keys(sl).length) c.quran.marks[k] = Object.assign({}, sl, c.quran.marks[k]);
+        delete c.quran.v[k];
+      });
+      Object.keys(c.quran.done).forEach(n => { if (out('done:' + n, (here.quran.done[n] || {}).at, (o.quran.done[n] || {}).at)) delete c.quran.done[n]; });
+      Object.keys(c.iqra.fix).forEach(ar => { if (out('fix:' + ar, (here.iqra.fix[ar] || {}).at, (o.iqra.fix[ar] || {}).at)) delete c.iqra.fix[ar]; });
+      const unmark = (k, sl) => { Object.keys(sl).forEach(i => { if (out(`mark:${k}:${i}`, c.quran.markAt[`${k}:${i}`])) { delete sl[i]; delete c.quran.markAt[`${k}:${i}`]; } }); return Object.keys(sl).length; };
+      Object.entries(c.quran.v).forEach(([k, r]) => { if (r.slip && !unmark(k, r.slip)) { delete r.slip; delete r.slipOk; delete r.slipDay; } });
+      Object.entries(c.quran.marks).forEach(([k, m]) => { if (!unmark(k, m)) delete c.quran.marks[k]; });
+      // a removal of what is there again is history: forget it
+      Object.keys(gone).forEach(k => {
+        const [kind, a, b, i] = k.split(':'), key = a + ':' + b;
+        const here = kind === 'v' ? c.quran.v[key] : kind === 'done' ? c.quran.done[a] : kind === 'fix' ? c.iqra.fix[k.slice(4)]
+          : kind === 'mark' ? ((c.quran.v[key] || {}).slip || c.quran.marks[key] || {})[i] : null;
+        if (here) delete gone[k];
+      });
+      c.gone = gone;
       S = merge(fresh(), c);
       store.save(true);
     },
