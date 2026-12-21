@@ -645,11 +645,14 @@
       let vsTimer = null, vsAsked = 0;
       function wordRe(q) {
         const t = q.trim().toLowerCase().replace(/[^a-z' -]/g, '').replace(/\s+/g, '\\s+'), last = t.slice(-1);
-        const stem = last === 'e' ? t.slice(0, -1) + 'e?' : t + (/[bdgklmnprt]/.test(last) ? last + '?' : '');   // believ(e)ing, sin(n)ers
+        const stem = /[^e]e$/.test(t) ? t.slice(0, -1) + 'e?' : t + (/[bdgklmnprt]/.test(last) ? last + '?' : '');   // believ(e)ing, sin(n)ers; see, bee keep theirs
         // after a vowel only: (believ)ed, freed, believer(s), seen, known; "ly" on a longer word (kindly, not early from ear)
         // and the words made from it: children, punishment, judg(e)ment, prophethood (review 120: "child" found 12 verses of 107)
         const ends = ['s', 'es', 'ed', 'er', 'ers', 'ing', 'ings', 'ness', 'en', 'ful', 'ren', 'ment', 'ments', 'hood'].concat(/[aeiouwy]$/.test(t) ? ['d', 'r', 'rs', 'n'] : [], t.length > 3 ? ['ly'] : []);
-        return new RegExp(`\\b${stem}(${ends.join('|')})?\\b`, 'i');
+        // and not a word of its own that only looks made from it (review 127: "bee" found 285 verses with been, being)
+        const own = { be: ['been', 'being'], seed: ['seed', 'seeds'], manner: ['manner', 'manners'], former: ['former'], even: ['even'], ever: ['ever'], witness: ['witness'] };
+        const not = Object.entries(own).filter(([w]) => w !== t).flatMap(([, ws]) => ws);
+        return new RegExp(`\\b(?!(?:${not.join('|')})\\b)${stem}(${ends.join('|')})?\\b`, 'i');
       }
       /* Portuguese, on text without its accents (plain()): the word and its plural (pai, pais; oração, orações; animal,
          animais; homem, homens; mulher, mulheres), not a longer word (mar, not Maria or marido) */

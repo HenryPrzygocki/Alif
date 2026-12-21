@@ -148,10 +148,11 @@ function check(name, problems) {
   const wordRe = wi < 0 ? null : new Function(sv.slice(wi, sv.indexOf('\n      }\n', wi) + 8) + '; return wordRe;')();
   const finds = { war: ['war', 'wars', 'warred', 'warring'], kin: ['kin'], ear: ['ear', 'ears'], pray: ['prayer', 'prayed', 'prays', 'praying', 'prayers'],
     believe: ['believe', 'believed', 'believer', 'believers', 'believing'], forgive: ['forgiveness', 'forgiven', 'forgiving', 'forgiver'],
-    know: ['known', 'knowing', 'knows'], see: ['seen', 'sees'], sin: ['sins', 'sinners', 'sinful'], kind: ['kindly', 'kinds'], ant: ['ants'],
+    know: ['known', 'knowing', 'knows'], see: ['see', 'seen', 'sees', 'seeing'], bee: ['bee', 'bees'], free: ['freed', 'freely'], man: ['man'], form: ['form', 'forms', 'formed'], sin: ['sins', 'sinners', 'sinful'], kind: ['kindly', 'kinds'], ant: ['ants'],
     child: ['children'], punish: ['punishment', 'punishments'], judge: ['judgement', 'judgment'], prophet: ['prophethood'] };
-  const misses = { die: ['disobedient'], patient: ['impatient'], war: ['warn', 'warned', 'ward'], kin: ['kind', 'kindred', 'king'], ear: ['earn', 'early', 'earth'], pray: ['spray'], ant: ['servant', 'anti'], sin: ['since', 'sing'] };
-  check('verse search: the word and its endings (child, children; punish, punishment), not a longer word ("war" not "warn", "kin" not "kind", "ear" not "early")', !wordRe ? ['wordRe not found in js/views/surahs.js'] : [
+  const misses = { die: ['disobedient'], patient: ['impatient'], war: ['warn', 'warned', 'ward'], kin: ['kind', 'kindred', 'king'], ear: ['earn', 'early', 'earth'], pray: ['spray'], ant: ['servant', 'anti'], sin: ['since', 'sing'],
+    bee: ['been', 'be', 'being'], see: ['seed', 'seeds'], man: ['manner', 'manners'], form: ['former'] };
+  check('verse search: the word and its endings (child, children; punish, punishment), not a longer word ("war" not "warn", "kin" not "kind", "ear" not "early", "bee" not "been", "see" not "seed")', !wordRe ? ['wordRe not found in js/views/surahs.js'] : [
     ...Object.entries(finds).flatMap(([q, ws]) => ws.filter(w => !wordRe(q).test(`and the ${w} was`)).map(w => `${q} misses "${w}"`)),
     ...Object.entries(misses).flatMap(([q, ws]) => ws.filter(w => wordRe(q).test(`and the ${w} was`)).map(w => `${q} finds "${w}"`))]);
 
