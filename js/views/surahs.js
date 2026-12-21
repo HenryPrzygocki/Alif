@@ -425,11 +425,11 @@
   const norm = x => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\u0600-\u06ff]/g, '');
   const matches = (m, f) => { const q = norm(f); return !q || [m.name, m.en, m.pt, m.ar, ...(ALIASES[m.n] || [])].some(t => norm(t).includes(q)) || String(m.n) === f.trim()
     || (q.length >= 4 && (SPELLED[m.n] || []).some(t => t.startsWith(q))); };
-  // other names people use
   /* other spellings, too short in consonants to be found like "rehman" (review 137); from their start and 4 letters only,
      as "you", "use" and "see" are inside them */
   const SPELLED = { 12: ['yousuf', 'yousef'], 21: ['anbiya'], 23: ['muminoon'], 36: ['yaseen'], 78: ['nabaa'] };
-  const ALIASES = { 1: ['alhamd', 'fatiha'], 9: ['baraah'], 17: ['bani israil'], 36: ['yasin'], 40: ['mumin'], 67: ['tabarak'], 76: ['dahr', 'ad-dahr'], 78: ['amma'], 94: ['inshirah', 'alam nashrah'], 111: ['lahab', 'tabbat'], 112: ['tawhid', 'qul huwa'] };
+  // other names people use (the name's own spellings, "fatiha", "yasin", "dahr", are found from it)
+  const ALIASES = { 1: ['alhamd'], 9: ['baraah'], 17: ['bani israil'], 40: ['mumin'], 67: ['tabarak'], 76: ['ad-dahr'], 78: ['amma'], 94: ['inshirah', 'alam nashrah'], 111: ['lahab', 'tabbat'], 112: ['tawhid', 'qul huwa'] };
   /* the same name spelled another way: "ikhlass", "falak", "kauthar", "rehman" (two-consonant ones, "yaseen", by SPELLED). Compare the consonants:
      no article, th/dh/kh/gh/sh/q folded, vowels and doubled letters dropped */
   const ARTICLE = /^(al|an|ar|as|ash|at|ad|az|adh)(?=[a-z]{3})/;
@@ -810,8 +810,8 @@
                 e.preventDefault(); Q.goAt(sn, sv);
               } }, h('span', { class: 'snum' }, '★'), h('span', { class: 'srow-name' }, h('b', null, `${meta ? meta.name : 'Surah ' + sn} ${key}`))),
               h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': `Take ${key} out of Saved verses`, onclick: () => {
-                const was = store().qSaved(key); store().qSave(key, false); Q.go('surahs');
-                Q.toast('Taken out of Saved verses', { label: 'Undo', fn: () => { store().qSave(key, true); if (was.note) store().qSaveNote(key, was.note); Q.go('surahs'); } });
+                const undo = store().qUnsave(key); Q.go('surahs');
+                Q.toast('Taken out of Saved verses', { label: 'Undo', fn: () => { undo(); Q.go('surahs'); } });
               } }, '✕')),
             noteBox(key));
         })));
@@ -1151,10 +1151,9 @@
         if (on && !box) { box = noteBox(key); place(box); box.fit(); } else if (!on && box) { box.remove(); box = null; }
       };
       b.onclick = () => {
-        const on = !store().qSaved(key), was = store().qSaved(key);
-        store().qSave(key, on); draw();
-        if (on) Q.toast(`Saved ${doc.name} ${key}: it is under Saved verses on the Quran page`);
-        else Q.toast('Taken out of Saved verses', { label: 'Undo', fn: () => { store().qSave(key, true); if (was.note) store().qSaveNote(key, was.note); draw(); } });
+        if (!store().qSaved(key)) { store().qSave(key, true); draw(); Q.toast(`Saved ${doc.name} ${key}: it is under Saved verses on the Quran page`); return; }
+        const undo = store().qUnsave(key); draw();
+        Q.toast('Taken out of Saved verses', { label: 'Undo', fn: () => { undo(); draw(); } });
       };
       draw();
       if (place) requestAnimationFrame(draw);  // once it is on the page

@@ -412,6 +412,11 @@
       else if (S.quran.saved[key]) { delete S.quran.saved[key]; store._gone('save:' + key); }
       store.save();
     },
+    // taken out, with what brings it back (Undo): saved again, with its note
+    qUnsave(key) {
+      const was = S.quran.saved[key]; store.qSave(key, false);
+      return () => { store.qSave(key, true); if (was && was.note) store.qSaveNote(key, was.note); };
+    },
     qSaveNote(key, note) { const e = S.quran.saved[key]; if (!e) return; e.note = String(note).slice(0, 500); e.noteAt = Date.now(); store.save(); },
     qSavedList() { return Object.entries(S.quran.saved).map(([key, e]) => Object.assign({ key }, e)).sort((a, b) => b.at - a.at); },
     qSlips(key) { const r = S.quran.v[key]; return (r ? r.slip : S.quran.marks[key]) || null; },
